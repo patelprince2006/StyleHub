@@ -1,0 +1,502 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  PublicRegisterInput,
+  publicRegisterSchema,
+  UserRole,
+} from '@stylehub/shared';
+import { AnimatePresence, motion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Building2,
+  Check,
+  Eye,
+  EyeOff,
+  Loader2,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { PageTransition } from '@/components/animations/PageTransition';
+import { Navbar } from '@/components/layout/navbar';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { FeedbackBanner } from '@/components/ui/toast-banner';
+import { ApiClientError } from '@/lib/api-client';
+import { cn } from '@/lib/utils';
+import { useAuth } from '@/providers/auth-provider';
+import { useToast } from '@/providers/toast-provider';
+
+const STEPS = [
+  { id: 1, label: 'Account Type' },
+  { id: 2, label: 'Identity' },
+  { id: 3, label: 'Security' },
+];
+
+function RegisterFormContent() {
+  const searchParams = useSearchParams();
+  const { register: registerAccount } = useAuth();
+  const { toast } = useToast();
+
+  const initialRole =
+    searchParams.get('role') === UserRole.SALON_OWNER
+      ? UserRole.SALON_OWNER
+      : UserRole.CUSTOMER;
+
+  const [step, setStep] = useState(1);
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    trigger,
+    watch,
+    formState: { errors, isSubmitting },
+  } = useForm<PublicRegisterInput>({
+    resolver: zodResolver(publicRegisterSchema),
+    mode: 'onTouched',
+    defaultValues: {
+      role: initialRole,
+      acceptTerms: undefined,
+    },
+  });
+
+  useEffect(() => {
+    setValue('role', initialRole);
+  }, [initialRole, setValue]);
+
+  const selectedRole = watch('role');
+  const passwordValue = watch('password') || '';
+
+  const handleNextStep = async () => {
+    if (step === 1) {
+      const ok = await trigger('role');
+      if (ok) setStep(2);
+    } else if (step === 2) {
+      const ok = await trigger(['name', 'phone', 'email']);
+      if (ok) setStep(3);
+    }
+  };
+
+  const onSubmit = async (values: PublicRegisterInput) => {
+    setErrorMessage(null);
+    try {
+      const user = await registerAccount(values);
+      toast({
+        variant: 'success',
+        title: 'Account Created',
+        message: `Welcome to StyleHub, ${user.name}!`,
+      });
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Registration failed. Please check your details and try again.';
+      setErrorMessage(msg);
+      toast({ variant: 'error', title: 'Registration Error', message: msg });
+    }
+  };
+
+  const passwordChecks = [
+    { label: '8+ characters', met: passwordValue.length >= 8 },
+    { label: 'Uppercase letter', met: /[A-Z]/.test(passwordValue) },
+    { label: 'Lowercase letter', met: /[a-z]/.test(passwordValue) },
+    { label: 'Number', met: /\d/.test(passwordValue) },
+  ];
+
+  return (
+    <PageTransition className="mx-auto w-full max-w-3xl">
+      <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] p-6 shadow-[0_30px_100px_rgba(0,0,0,0.65)] sm:p-10">
+        <div className="mb-8 text-center">
+          <Badge variant="bronze" className="mb-3">
+            Guided Onboarding
+          </Badge>
+          <h1 className="font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-4xl">
+            Create Your{' '}
+            <span className="font-serif italic font-medium text-[#E8D4B0]">
+              StyleHub
+            </span>{' '}
+            Account
+          </h1>
+          <p className="mt-2 text-sm text-[#A5A5AC]">
+            Customers and Salon Owners register here. Stylists are provisioned directly by their salon owner.
+          </p>
+        </div>
+
+        {/* Animated Multi-Step Progress Indicator */}
+        <div className="mb-9">
+          <div className="relative mx-auto flex max-w-md items-center justify-between">
+            <div className="absolute left-0 right-0 top-4 h-0.5 bg-white/10" />
+            <motion.div
+              className="absolute left-0 top-4 h-0.5 bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0]"
+              animate={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            />
+
+            {STEPS.map((item) => {
+              const completed = step > item.id;
+              const current = step === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    if (item.id < step) setStep(item.id);
+                  }}
+                  className="relative z-10 flex flex-col items-center gap-2"
+                >
+                  <div
+                    className={cn(
+                      'flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold transition-all',
+                      completed
+                        ? 'border-[#C9A46A] bg-[#C9A46A] text-[#08090D]'
+                        : current
+                          ? 'border-[#E8D4B0] bg-[#171A23] text-[#E8D4B0] shadow-[0_0_20px_rgba(201,164,106,0.35)]'
+                          : 'border-white/15 bg-[#11131A] text-[#A5A5AC]',
+                    )}
+                  >
+                    {completed ? <Check className="h-4 w-4" /> : item.id}
+                  </div>
+                  <span
+                    className={cn(
+                      'text-[11px] font-medium uppercase tracking-[0.14em]',
+                      current || completed ? 'text-[#E8D4B0]' : 'text-[#A5A5AC]',
+                    )}
+                  >
+                    {item.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {errorMessage && (
+          <FeedbackBanner type="error" message={errorMessage} className="mb-6" />
+        )}
+
+        <form onSubmit={handleSubmit(onSubmit)}>
+          <AnimatePresence mode="wait">
+            {step === 1 && (
+              <motion.div
+                key="step-1"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-6"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue('role', UserRole.CUSTOMER, { shouldValidate: true })
+                    }
+                    className={cn(
+                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-all',
+                      selectedRole === UserRole.CUSTOMER
+                        ? 'border-[#C9A46A] bg-[#171A23] shadow-[0_12px_36px_rgba(201,164,106,0.14)]'
+                        : 'border-white/10 bg-[#08090D]/60 hover:border-white/25',
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        'mb-4 flex h-12 w-12 items-center justify-center rounded-xl border transition-colors',
+                        selectedRole === UserRole.CUSTOMER
+                          ? 'border-[#C9A46A]/45 bg-[#C9A46A]/15 text-[#E8D4B0]'
+                          : 'border-white/10 bg-[#171A23] text-[#A5A5AC]',
+                      )}
+                    >
+                      <User className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-heading text-xl font-semibold text-[#F8F7F4]">
+                      Customer
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#A5A5AC]">
+                      Save your location, explore style blueprints, and prepare for Phase 2 live salon bookings.
+                    </p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setValue('role', UserRole.SALON_OWNER, { shouldValidate: true })
+                    }
+                    className={cn(
+                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-all',
+                      selectedRole === UserRole.SALON_OWNER
+                        ? 'border-[#C9A46A] bg-[#171A23] shadow-[0_12px_36px_rgba(201,164,106,0.14)]'
+                        : 'border-white/10 bg-[#08090D]/60 hover:border-white/25',
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        'mb-4 flex h-12 w-12 items-center justify-center rounded-xl border transition-colors',
+                        selectedRole === UserRole.SALON_OWNER
+                          ? 'border-[#C9A46A]/45 bg-[#C9A46A]/15 text-[#E8D4B0]'
+                          : 'border-white/10 bg-[#171A23] text-[#A5A5AC]',
+                      )}
+                    >
+                      <Building2 className="h-5 w-5" />
+                    </div>
+                    <h3 className="font-heading text-xl font-semibold text-[#F8F7F4]">
+                      Salon Owner
+                    </h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-[#A5A5AC]">
+                      Register your studio, upload branding &amp; hours, submit for verification, and onboard stylists.
+                    </p>
+                  </button>
+                </div>
+
+                <div className="flex justify-end">
+                  <Button type="button" size="lg" onClick={handleNextStep}>
+                    Continue as{' '}
+                    {selectedRole === UserRole.SALON_OWNER ? 'Salon Owner' : 'Customer'}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="step-2"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-5"
+              >
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      placeholder="Elena Rodriguez"
+                      {...register('name')}
+                    />
+                    {errors.name && (
+                      <p className="text-xs text-rose-400">{errors.name.message}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone Number</Label>
+                    <Input
+                      id="phone"
+                      placeholder="+1 555 234 5678"
+                      {...register('phone')}
+                    />
+                    {errors.phone && (
+                      <p className="text-xs text-rose-400">{errors.phone.message}</p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="email">Email Address</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="elena@atelier.com"
+                    {...register('email')}
+                  />
+                  {errors.email && (
+                    <p className="text-xs text-rose-400">{errors.email.message}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(1)}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button type="button" size="lg" onClick={handleNextStep}>
+                    Next: Security
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="step-3"
+                initial={{ opacity: 0, x: 16 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -16 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-5"
+              >
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="password">Password</Label>
+                    <div className="relative">
+                      <Input
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        placeholder="Create strong password"
+                        className="pr-10"
+                        {...register('password')}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-3 text-[#A5A5AC] hover:text-[#F8F7F4]"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
+                      </button>
+                    </div>
+                    {errors.password && (
+                      <p className="text-xs text-rose-400">
+                        {errors.password.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Input
+                      id="confirmPassword"
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="Re-enter password"
+                      {...register('confirmPassword')}
+                    />
+                    {errors.confirmPassword && (
+                      <p className="text-xs text-rose-400">
+                        {errors.confirmPassword.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Live Password Strength Indicators */}
+                <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#171A23] p-4 sm:grid-cols-4">
+                  {passwordChecks.map((check) => (
+                    <div
+                      key={check.label}
+                      className={cn(
+                        'flex items-center gap-1.5 text-xs',
+                        check.met ? 'text-emerald-300' : 'text-[#A5A5AC]',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'h-2 w-2 rounded-full',
+                          check.met ? 'bg-emerald-400' : 'bg-white/20',
+                        )}
+                      />
+                      {check.label}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#171A23]/60 p-4 text-sm text-[#A5A5AC]">
+                    <input
+                      type="checkbox"
+                      className="mt-1 h-4 w-4 rounded border-white/20 accent-[#C9A46A]"
+                      {...register('acceptTerms')}
+                    />
+                    <span>
+                      I agree to the{' '}
+                      <Link href="/terms" className="text-[#E8D4B0] underline">
+                        Terms of Service
+                      </Link>{' '}
+                      and{' '}
+                      <Link href="/privacy" className="text-[#E8D4B0] underline">
+                        Privacy Policy
+                      </Link>
+                      , and confirm that all registration details provided are accurate.
+                    </span>
+                  </label>
+                  {errors.acceptTerms && (
+                    <p className="text-xs text-rose-400">
+                      {errors.acceptTerms.message}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setStep(2)}
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    Back
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="lg"
+                    disabled={isSubmitting}
+                    className="flex-1 sm:flex-initial"
+                  >
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Creating Account...
+                      </>
+                    ) : selectedRole === UserRole.SALON_OWNER ? (
+                      <>
+                        <ShieldCheck className="h-4 w-4" />
+                        Create Salon Owner Account
+                      </>
+                    ) : (
+                      'Create Customer Account'
+                    )}
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </form>
+
+        <p className="mt-8 border-t border-white/10 pt-6 text-center text-sm text-[#A5A5AC]">
+          Already have an account?{' '}
+          <Link
+            href="/login"
+            className="font-semibold text-[#E8D4B0] hover:text-[#C9A46A]"
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
+    </PageTransition>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F8F7F4]">
+      <Navbar />
+      <main className="flex flex-1 items-center justify-center px-4 pb-12 pt-24 sm:px-6">
+        <Suspense
+          fallback={
+            <div className="h-96 w-full max-w-3xl animate-pulse rounded-3xl bg-white/[0.06]" />
+          }
+        >
+          <RegisterFormContent />
+        </Suspense>
+      </main>
+    </div>
+  );
+}

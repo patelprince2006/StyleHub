@@ -1,0 +1,34 @@
+{
+  "name": "stylehub-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "StyleHub – Smart Salon Management and Booking Platform (Phase 1)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w @stylehub/api\" \"npm run dev -w @stylehub/web\"",
+    "dev:api": "npm run dev -w @stylehub/api",
+    "dev:web": "npm run dev -w @stylehub/web",
+    "build": "npm run build -w @stylehub/shared && npm run build -w @stylehub/api && npm run build -w @stylehub/web",
+    "build:shared": "npm run build -w @stylehub/shared",
+    "build:api": "npm run build -w @stylehub/api",
+    "build:web": "npm run build -w @stylehub/web",
+    "test": "npm run test -w @stylehub/shared && npm run test -w @stylehub/api && npm run test -w @stylehub/web",
+    "test:api": "npm run test -w @stylehub/api",
+    "test:web": "npm run test -w @stylehub/web",
+    "lint": "npm run lint -w @stylehub/api && npm run lint -w @stylehub/web",
+    "prisma:generate": "npm run prisma:generate -w @stylehub/api",
+    "prisma:migrate": "npm run prisma:migrate -w @stylehub/api",
+    "prisma:seed": "npm run prisma:seed -w @stylehub/api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
