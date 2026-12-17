@@ -11,7 +11,7 @@ interface ImageUploadFieldProps {
   label: string;
   value: string;
   onChange: (url: string) => void;
-  folder: 'avatars' | 'salons/logos' | 'salons/covers';
+  folder: 'avatars' | 'salons/logos' | 'salons/covers' | 'salons/gallery' | 'services';
   aspectHint?: string;
 }
 
@@ -51,15 +51,15 @@ export function ImageUploadField({
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <Label>{label}</Label>
-        {aspectHint && <span className="text-xs text-[#A5A5AC]">{aspectHint}</span>}
+        {aspectHint && <span className="text-xs text-ink-muted">{aspectHint}</span>}
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-[#11131A]">
+        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-line-strong bg-elevated">
           {value ? (
             <img src={value} alt={label} className="h-full w-full object-cover" />
           ) : (
-            <ImagePlus className="h-5 w-5 text-[#C9A46A]/70" />
+            <ImagePlus className="h-5 w-5 text-champagne/70" />
           )}
         </div>
 
@@ -92,7 +92,7 @@ export function ImageUploadField({
               </>
             ) : (
               <>
-                <Upload className="h-4 w-4 text-[#C9A46A]" />
+                <Upload className="h-4 w-4 text-champagne" />
                 Cloudinary Upload
               </>
             )}
@@ -100,7 +100,7 @@ export function ImageUploadField({
         </div>
       </div>
 
-      {uploadError && <p className="text-xs text-rose-400">{uploadError}</p>}
+      {uploadError && <p className="text-xs text-rose-500 dark:text-rose-400">{uploadError}</p>}
     </div>
   );
 }

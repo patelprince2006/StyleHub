@@ -9,9 +9,11 @@ interface FeedbackBannerProps {
 
 export function FeedbackBanner({ type, message, className }: FeedbackBannerProps) {
   const styles = {
-    success: 'bg-emerald-500/10 border-emerald-500/30 text-emerald-200',
-    error: 'bg-rose-500/10 border-rose-500/30 text-rose-200',
-    info: 'bg-[#C9A46A]/10 border-[#C9A46A]/35 text-[#E8D4B0]',
+    success:
+      'bg-emerald-500/10 border-emerald-500/30 text-emerald-800 dark:text-emerald-200',
+    error:
+      'bg-rose-500/10 border-rose-500/30 text-rose-800 dark:text-rose-200',
+    info: 'bg-champagne/10 border-champagne/35 text-accent-ink',
   };
 
   const Icon =

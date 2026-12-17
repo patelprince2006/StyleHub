@@ -2,7 +2,13 @@ import { BadRequestException, Injectable, ServiceUnavailableException } from '@n
 import { ConfigService } from '@nestjs/config';
 import { v2 as cloudinary } from 'cloudinary';
 
-const ALLOWED_FOLDERS = ['avatars', 'salons/logos', 'salons/covers'] as const;
+const ALLOWED_FOLDERS = [
+  'avatars',
+  'salons/logos',
+  'salons/covers',
+  'salons/gallery',
+  'services',
+] as const;
 type UploadFolder = (typeof ALLOWED_FOLDERS)[number];
 
 @Injectable()

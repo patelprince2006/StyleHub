@@ -21,6 +21,12 @@ enum VerificationStatus {
   SUSPENDED
 }
 
+enum SalonOperationalStatus {
+  OPEN
+  CLOSED
+  TEMPORARILY_CLOSED
+}
+
 enum DayOfWeek {
   MONDAY
   TUESDAY
@@ -29,6 +35,34 @@ enum DayOfWeek {
   FRIDAY
   SATURDAY
   SUNDAY
+}
+
+enum BookingStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  CANCELLED
+  COMPLETED
+  NO_SHOW
+}
+
+enum GenderFocus {
+  ALL
+  MEN
+  WOMEN
+  UNISEX
+}
+
+enum NotificationType {
+  BOOKING_RECEIVED
+  BOOKING_ACCEPTED
+  BOOKING_REJECTED
+  BOOKING_RESCHEDULED
+  BOOKING_CANCELLED
+  BOOKING_COMPLETED
+  BOOKING_REMINDER
+  SALON_VERIFICATION
+  SYSTEM
 }
 
 model User {
@@ -44,11 +78,16 @@ model User {
   updatedAt    DateTime @updatedAt
 
   // Relations
-  customerProfile CustomerProfile?
-  ownedSalons     Salon[]          @relation("SalonOwner")
-  workerProfile   WorkerProfile?
-  adminActivities AdminActivity[]  @relation("AdminActor")
-  refreshTokens   RefreshToken[]
+  customerProfile  CustomerProfile?
+  ownedSalons      Salon[]          @relation("SalonOwner")
+  workerProfile    WorkerProfile?
+  adminActivities  AdminActivity[]  @relation("AdminActor")
+  refreshTokens    RefreshToken[]
+  customerBookings Booking[]        @relation("CustomerBookings")
+  reviews          Review[]         @relation("CustomerReviews")
+  notifications    Notification[]
+  favorites        Favorite[]
+  fcmTokens        FcmDeviceToken[]
 
   @@index([role])
   @@index([isActive])
@@ -71,37 +110,55 @@ model CustomerProfile {
 }
 
 model Salon {
-  id                 String             @id @default(cuid())
-  ownerId            String
-  name               String
-  email              String
-  phone              String
-  description        String
-  category           String
-  logo               String?
-  coverImage         String?
-  address            String
-  city               String
-  state              String
-  postalCode         String
-  latitude           Float?
-  longitude          Float?
-  verificationStatus VerificationStatus @default(PENDING)
-  rejectionReason    String?
-  isActive           Boolean            @default(true)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
+  id                        String                 @id @default(cuid())
+  ownerId                   String
+  name                      String
+  email                     String
+  phone                     String
+  description               String
+  category                  String
+  genderFocus               GenderFocus            @default(ALL)
+  logo                      String?
+  coverImage                String?
+  gallery                   String[]               @default([])
+  address                   String
+  city                      String
+  state                     String
+  postalCode                String
+  latitude                  Float?
+  longitude                 Float?
+  verificationStatus        VerificationStatus     @default(PENDING)
+  operationalStatus         SalonOperationalStatus @default(OPEN)
+  manualClosureReason       String?
+  slotIntervalMinutes       Int                    @default(15)
+  bufferMinutes             Int                    @default(0)
+  cancellationWindowMinutes Int                    @default(120)
+  cancellationPolicy        String?
+  averageRating             Float                  @default(0)
+  reviewCount               Int                    @default(0)
+  rejectionReason           String?
+  isActive                  Boolean                @default(true)
+  createdAt                 DateTime               @default(now())
+  updatedAt                 DateTime               @updatedAt
 
   // Relations
-  owner        User                @relation("SalonOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  workingHours SalonWorkingHours[]
-  workers      WorkerProfile[]
+  owner         User                @relation("SalonOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  workingHours  SalonWorkingHours[]
+  holidays      SalonHoliday[]
+  workers       WorkerProfile[]
+  services      Service[]
+  bookings      Booking[]
+  reviews       Review[]
+  favorites     Favorite[]
+  notifications Notification[]
 
   @@index([ownerId])
   @@index([verificationStatus])
+  @@index([operationalStatus])
   @@index([category])
   @@index([city])
   @@index([isActive])
+  @@index([latitude, longitude])
 }
 
 model SalonWorkingHours {
@@ -110,12 +167,30 @@ model SalonWorkingHours {
   dayOfWeek   DayOfWeek
   openingTime String
   closingTime String
+  breakStart  String?
+  breakEnd    String?
   isClosed    Boolean   @default(false)
 
   salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
   @@unique([salonId, dayOfWeek])
   @@index([salonId])
+}
+
+model SalonHoliday {
+  id               String   @id @default(cuid())
+  salonId          String
+  date             String // YYYY-MM-DD in Asia/Kolkata
+  title            String
+  isClosed         Boolean  @default(true)
+  specialOpenTime  String?
+  specialCloseTime String?
+  createdAt        DateTime @default(now())
+
+  salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
+
+  @@unique([salonId, date])
+  @@index([salonId, date])
 }
 
 model WorkerProfile {
@@ -125,13 +200,186 @@ model WorkerProfile {
   specialization String
   experience     Int      @default(0)
   bio            String?
+  averageRating  Float    @default(0)
+  reviewCount    Int      @default(0)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salon     Salon            @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  schedules WorkerSchedule[]
+  leaves    WorkerLeave[]
+  services  WorkerService[]
+  bookings  Booking[]
+  reviews   Review[]
+
+  @@index([salonId])
+}
+
+model WorkerSchedule {
+  id          String    @id @default(cuid())
+  workerId    String
+  dayOfWeek   DayOfWeek
+  startTime   String
+  endTime     String
+  breakStart  String?
+  breakEnd    String?
+  isAvailable Boolean   @default(true)
+
+  worker WorkerProfile @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@unique([workerId, dayOfWeek])
+  @@index([workerId])
+}
+
+model WorkerLeave {
+  id        String   @id @default(cuid())
+  workerId  String
+  startDate String // YYYY-MM-DD
+  endDate   String // YYYY-MM-DD
+  reason    String?
+  createdAt DateTime @default(now())
+
+  worker WorkerProfile @relation(fields: [workerId], references: [id], onDelete: Cascade)
+
+  @@index([workerId, startDate, endDate])
+}
+
+model Service {
+  id              String      @id @default(cuid())
+  salonId         String
+  name            String
+  category        String
+  description     String
+  price           Float
+  durationMinutes Int
+  genderFocus     GenderFocus @default(ALL)
+  image           String?
+  isActive        Boolean     @default(true)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  salon    Salon           @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  workers  WorkerService[]
+  bookings Booking[]
+
+  @@index([salonId, isActive])
+  @@index([category])
+  @@index([price])
+}
+
+model WorkerService {
+  id        String @id @default(cuid())
+  workerId  String
+  serviceId String
+
+  worker  WorkerProfile @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  service Service       @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@unique([workerId, serviceId])
+  @@index([serviceId])
+}
+
+model Booking {
+  id                  String        @id @default(cuid())
+  bookingCode         String        @unique
+  customerId          String
+  salonId             String
+  workerId            String
+  serviceId           String
+  serviceNameSnapshot String
+  priceSnapshot       Float
+  durationSnapshot    Int
+  bookingDate         String // YYYY-MM-DD in Asia/Kolkata
+  startTimeLocal      String // HH:mm in Asia/Kolkata
+  endTimeLocal        String // HH:mm in Asia/Kolkata
+  startTimeUtc        DateTime
+  endTimeUtc          DateTime
+  timezone            String        @default("Asia/Kolkata")
+  status              BookingStatus @default(PENDING)
+  notes               String?
+  rejectionReason     String?
+  cancellationReason  String?
+  rescheduleCount     Int           @default(0)
+  completedAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  customer      User           @relation("CustomerBookings", fields: [customerId], references: [id], onDelete: Cascade)
+  salon         Salon          @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  worker        WorkerProfile  @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  review        Review?
+  notifications Notification[]
+
+  @@index([customerId, status])
+  @@index([salonId, bookingDate, status])
+  @@index([workerId, startTimeUtc, endTimeUtc])
+  @@index([status, startTimeUtc])
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  salonId    String
+  customerId String
+  workerId   String?
+  bookingId  String?  @unique
+  rating     Int
+  comment    String
+  createdAt  DateTime @default(now())
+
+  salon    Salon          @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  customer User           @relation("CustomerReviews", fields: [customerId], references: [id], onDelete: Cascade)
+  worker   WorkerProfile? @relation(fields: [workerId], references: [id], onDelete: SetNull)
+  booking  Booking?       @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+
+  @@index([salonId, createdAt])
+  @@index([workerId])
+  @@index([customerId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String
+  message   String
+  bookingId String?
+  salonId   String?
+  isRead    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  salon   Salon?   @relation(fields: [salonId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  salonId   String
+  createdAt DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   salon Salon @relation(fields: [salonId], references: [id], onDelete: Cascade)
 
-  @@index([salonId])
+  @@unique([userId, salonId])
+  @@index([userId])
+}
+
+model FcmDeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   @default("web")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model AdminActivity {

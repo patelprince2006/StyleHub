@@ -26,9 +26,9 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('StyleHub Smart Salon Platform API')
     .setDescription(
-      'Phase 1 REST API for Authentication, RBAC, User Profiles, Salon Registration & Verification, Staff Management, and Admin Operations.',
+      'Phase 2 REST & Socket.IO API for Authentication, RBAC, Geolocation Salon Discovery, Services, Availability (Asia/Kolkata), Appointment Bookings, Reviews, Favorites, and Real-Time Notifications.',
     )
-    .setVersion('1.0.0')
+    .setVersion('2.0.0')
     .addBearerAuth(
       {
         type: 'http',

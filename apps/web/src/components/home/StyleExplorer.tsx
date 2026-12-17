@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -36,39 +35,34 @@ export function StyleExplorer({
 
   const handleTryInStudio = (style: HairstyleItem) => {
     onSelectStyle(style);
-    const el = document.getElementById('ai-studio');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    }
   };
 
   return (
     <section
       id="explore-style"
-      className="relative overflow-hidden border-t border-white/10 bg-[#08090D] py-24 sm:py-32"
+      className="relative overflow-hidden border-t border-line bg-canvas py-20 sm:py-28"
     >
-      {/* Ambient top glow */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-[radial-gradient(ellipse_at_top,rgba(201,164,106,0.11),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(201,164,106,0.12),transparent_70%)]"
       />
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mb-12 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+          <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#C9A46A]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
                 <Scissors className="h-3.5 w-3.5" />
                 <span>Curated Lookbook · 01</span>
               </div>
-              <h2 className="font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-5xl">
-                Explore Your{' '}
-                <span className="font-serif italic font-medium text-[#E8D4B0]">
-                  Signature Style
+              <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+                Trending{' '}
+                <span className="font-serif italic font-medium text-accent-ink">
+                  Hairstyles
                 </span>
               </h2>
-              <p className="text-sm leading-relaxed text-[#A5A5AC] sm:text-base">
-                Swipe through six precision-crafted grooming silhouettes. Select any cut to send its geometry straight into the AI Hairstyle Studio.
+              <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
+                Browse six precision-crafted grooming silhouettes. Select any cut to discover verified salons offering that style.
               </p>
             </div>
 
@@ -108,32 +102,27 @@ export function StyleExplorer({
           const isHovered = hoveredId === style.id;
 
           return (
-            <motion.div
+            <div
               key={style.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.5, delay: index * 0.06 }}
               className="w-[82vw] shrink-0 snap-start sm:w-[340px] lg:w-[370px]"
             >
-              <TiltCard maxTilt={7} className="h-full rounded-3xl">
+              <TiltCard className="h-full rounded-3xl">
                 <article
                   onMouseEnter={() => setHoveredId(style.id)}
                   onMouseLeave={() => setHoveredId(null)}
                   className={cn(
-                    'group relative flex h-[490px] flex-col justify-between overflow-hidden rounded-3xl border bg-[#171A23] transition-all duration-300',
+                    'group relative flex h-[480px] flex-col justify-between overflow-hidden rounded-3xl border bg-[#171A23] transition-colors duration-200',
                     isSelected
-                      ? 'border-[#C9A46A] shadow-[0_0_40px_rgba(201,164,106,0.22)]'
-                      : 'border-white/10 hover:border-[#C9A46A]/50',
+                      ? 'border-champagne shadow-[0_12px_32px_rgba(201,164,106,0.22)]'
+                      : 'border-line hover:border-champagne/60',
                   )}
                 >
-                  {/* Full-bleed portrait with smooth zoom */}
                   <img
                     src={style.image}
                     alt={style.name}
                     loading="lazy"
                     className={cn(
-                      'absolute inset-0 h-full w-full object-cover transition-transform duration-700',
+                      'absolute inset-0 h-full w-full object-cover transition-transform duration-500',
                       isHovered ? 'scale-105' : 'scale-100',
                     )}
                   />
@@ -141,10 +130,10 @@ export function StyleExplorer({
 
                   {/* Top Badges */}
                   <div className="relative z-10 flex items-center justify-between p-5">
-                    <span className="rounded-full border border-white/15 bg-[#08090D]/70 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[#E8D4B0] backdrop-blur-md">
+                    <span className="rounded-full border border-white/20 bg-[#08090D]/80 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.16em] text-[#E8D4B0]">
                       0{index + 1} · {style.tag}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-[#08090D]/70 px-2.5 py-1 text-[11px] text-[#A5A5AC] backdrop-blur-md">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-[#08090D]/80 px-2.5 py-1 text-[11px] text-[#D4D4D8]">
                       <Clock className="h-3 w-3 text-[#C9A46A]" />
                       {style.duration}
                     </span>
@@ -157,12 +146,12 @@ export function StyleExplorer({
                         <Badge
                           key={shape}
                           variant="outline"
-                          className="border-white/15 bg-[#08090D]/75 text-[10px] text-[#F8F7F4]/90 backdrop-blur-sm"
+                          className="border-white/20 bg-[#08090D]/80 text-[10px] text-[#F8F7F4]"
                         >
                           {shape}
                         </Badge>
                       ))}
-                      <Badge variant="bronze" className="text-[10px]">
+                      <Badge className="border-[#C9A46A]/45 bg-[#C9A46A]/20 text-[10px] text-[#E8D4B0]">
                         {style.maintenance} Upkeep
                       </Badge>
                     </div>
@@ -171,7 +160,7 @@ export function StyleExplorer({
                       <h3 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
                         {style.name}
                       </h3>
-                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#A5A5AC]">
+                      <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-[#D4D4D8]">
                         {style.description}
                       </p>
                     </div>
@@ -182,16 +171,20 @@ export function StyleExplorer({
                         size="sm"
                         variant={isSelected ? 'default' : 'outline'}
                         onClick={() => handleTryInStudio(style)}
-                        className="w-full rounded-xl backdrop-blur-md"
+                        className={cn(
+                          'w-full rounded-xl',
+                          !isSelected &&
+                            'border-white/25 bg-[#08090D]/80 text-[#F8F7F4] hover:border-[#C9A46A] hover:bg-[#08090D]',
+                        )}
                       >
                         <Sparkles className="h-3.5 w-3.5" />
-                        {isSelected ? 'Selected in AI Studio' : 'Try in AI Studio'}
+                        Find Salons for Cut
                       </Button>
                     </div>
                   </div>
                 </article>
               </TiltCard>
-            </motion.div>
+            </div>
           );
         })}
       </div>

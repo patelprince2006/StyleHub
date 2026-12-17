@@ -292,7 +292,7 @@ export default function AdminDashboardPage() {
                     tone="amber"
                     label="Pending Approvals"
                     value={stats?.pendingSalons ?? 0}
-                    icon={<Clock className="h-5 w-5 text-amber-300" />}
+                    icon={<Clock className="h-5 w-5 text-amber-600 dark:text-amber-300" />}
                     sublabel={
                       <button
                         type="button"
@@ -300,7 +300,7 @@ export default function AdminDashboardPage() {
                           setSalonStatusFilter(VerificationStatus.PENDING);
                           setActiveTab('salons');
                         }}
-                        className="font-semibold text-amber-300 hover:underline"
+                        className="font-semibold text-amber-700 dark:text-amber-300 hover:underline"
                       >
                         Review queue &rarr;
                       </button>
@@ -311,7 +311,7 @@ export default function AdminDashboardPage() {
                     tone="emerald"
                     label="Approved Salons"
                     value={stats?.approvedSalons ?? 0}
-                    icon={<CheckCircle2 className="h-5 w-5 text-emerald-300" />}
+                    icon={<CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />}
                     sublabel="Ready for public listing"
                   />
                 </div>
@@ -321,7 +321,7 @@ export default function AdminDashboardPage() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
-                        <BarChart3 className="h-4 w-4 text-[#C9A46A]" />
+                        <BarChart3 className="h-4 w-4 text-champagne" />
                         Salon Verification Distribution
                       </CardTitle>
                       <CardDescription>
@@ -334,16 +334,16 @@ export default function AdminDashboardPage() {
                         return (
                           <div key={item.label} className="space-y-1.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-[#F8F7F4]">
+                              <span className="font-medium text-ink">
                                 {item.label}
                               </span>
-                              <span className="text-[#A5A5AC]">
+                              <span className="text-ink-muted">
                                 {item.count} ({pct}%)
                               </span>
                             </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                            <div className="h-2 overflow-hidden rounded-full bg-subtle">
                               <div
-                                className={`h-full rounded-full ${item.color} transition-all duration-500`}
+                                className={`h-full rounded-full ${item.color} transition-all duration-300`}
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -356,7 +356,7 @@ export default function AdminDashboardPage() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
-                        <Users className="h-4 w-4 text-[#C9A46A]" />
+                        <Users className="h-4 w-4 text-champagne" />
                         Platform Role Composition
                       </CardTitle>
                       <CardDescription>
@@ -369,16 +369,16 @@ export default function AdminDashboardPage() {
                         return (
                           <div key={item.label} className="space-y-1.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-[#F8F7F4]">
+                              <span className="font-medium text-ink">
                                 {item.label}
                               </span>
-                              <span className="text-[#A5A5AC]">
+                              <span className="text-ink-muted">
                                 {item.count} ({pct}%)
                               </span>
                             </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-white/10">
+                            <div className="h-2 overflow-hidden rounded-full bg-subtle">
                               <div
-                                className={`h-full rounded-full ${item.color} transition-all duration-500`}
+                                className={`h-full rounded-full ${item.color} transition-all duration-300`}
                                 style={{ width: `${pct}%` }}
                               />
                             </div>
@@ -399,21 +399,21 @@ export default function AdminDashboardPage() {
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <div className="divide-y divide-white/10">
+                      <div className="divide-y divide-line">
                         {dashboardQuery.data?.recentUsers.map((u) => (
                           <div
                             key={u.id}
                             className="flex items-center justify-between py-3 text-sm"
                           >
                             <div>
-                              <p className="font-medium text-[#F8F7F4]">{u.name}</p>
-                              <p className="text-xs text-[#A5A5AC]">{u.email}</p>
+                              <p className="font-medium text-ink">{u.name}</p>
+                              <p className="text-xs text-ink-muted">{u.email}</p>
                             </div>
                             <div className="text-right">
                               <Badge variant="outline">
                                 {formatRoleLabel(u.role)}
                               </Badge>
-                              <p className="mt-1 text-[11px] text-[#A5A5AC]">
+                              <p className="mt-1 text-[11px] text-ink-muted">
                                 {formatDate(u.createdAt)}
                               </p>
                             </div>
@@ -426,7 +426,7 @@ export default function AdminDashboardPage() {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
-                        <Activity className="h-4 w-4 text-[#C9A46A]" />
+                        <Activity className="h-4 w-4 text-champagne" />
                         Admin Audit Trail
                       </CardTitle>
                       <CardDescription>
@@ -435,20 +435,20 @@ export default function AdminDashboardPage() {
                     </CardHeader>
                     <CardContent>
                       {dashboardQuery.data?.recentActivity.length === 0 ? (
-                        <p className="py-6 text-center text-sm text-[#A5A5AC]">
+                        <p className="py-6 text-center text-sm text-ink-muted">
                           No administrative actions recorded yet.
                         </p>
                       ) : (
-                        <div className="divide-y divide-white/10">
+                        <div className="divide-y divide-line">
                           {dashboardQuery.data?.recentActivity.map((act) => (
                             <div key={act.id} className="space-y-1.5 py-3 text-sm">
                               <div className="flex items-center justify-between">
                                 <Badge variant="bronze">{act.action}</Badge>
-                                <span className="text-[11px] text-[#A5A5AC]">
+                                <span className="text-[11px] text-ink-muted">
                                   {formatDate(act.createdAt)}
                                 </span>
                               </div>
-                              <p className="text-xs text-[#A5A5AC]">
+                              <p className="text-xs text-ink-muted">
                                 {act.description}
                               </p>
                             </div>
@@ -475,7 +475,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <div className="relative">
-                    <Search className="absolute left-3 top-3.5 h-4 w-4 text-[#A5A5AC]" />
+                    <Search className="absolute left-3 top-3.5 h-4 w-4 text-ink-muted" />
                     <Input
                       placeholder="Search salon, city, owner..."
                       className="w-56 pl-9"
@@ -492,7 +492,7 @@ export default function AdminDashboardPage() {
                       setSalonStatusFilter(e.target.value as VerificationStatus | '');
                       setSalonPage(1);
                     }}
-                    className="h-11 rounded-xl border border-white/10 bg-[#11131A] px-3 text-sm text-[#F8F7F4] focus:border-[#C9A46A] focus:outline-none"
+                    className="h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-champagne focus:outline-none"
                   >
                     <option value="">All Statuses</option>
                     <option value={VerificationStatus.PENDING}>Pending</option>
@@ -507,14 +507,14 @@ export default function AdminDashboardPage() {
               {salonsQuery.isLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : !salonsQuery.data?.data?.length ? (
-                <div className="py-12 text-center text-sm text-[#A5A5AC]">
+                <div className="py-12 text-center text-sm text-ink-muted">
                   No salons match your current filter.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#A5A5AC]">
+                      <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-muted">
                         <th className="py-3 pr-4">Salon</th>
                         <th className="py-3 pr-4">Owner</th>
                         <th className="py-3 pr-4">Location</th>
@@ -522,21 +522,21 @@ export default function AdminDashboardPage() {
                         <th className="py-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/10">
+                    <tbody className="divide-y divide-line">
                       {salonsQuery.data.data.map((salon) => (
                         <tr
                           key={salon.id}
-                          className="transition-colors hover:bg-white/[0.02]"
+                          className="transition-colors hover:bg-elevated/60"
                         >
                           <td className="py-4 pr-4">
-                            <p className="font-semibold text-[#F8F7F4]">{salon.name}</p>
-                            <p className="text-xs text-[#A5A5AC]">{salon.category}</p>
+                            <p className="font-semibold text-ink">{salon.name}</p>
+                            <p className="text-xs text-ink-muted">{salon.category}</p>
                           </td>
                           <td className="py-4 pr-4">
-                            <p className="text-[#F8F7F4]">{salon.owner?.name}</p>
-                            <p className="text-xs text-[#A5A5AC]">{salon.email}</p>
+                            <p className="text-ink">{salon.owner?.name}</p>
+                            <p className="text-xs text-ink-muted">{salon.email}</p>
                           </td>
-                          <td className="py-4 pr-4 text-xs text-[#A5A5AC]">
+                          <td className="py-4 pr-4 text-xs text-ink-muted">
                             {salon.city}, {salon.state}
                           </td>
                           <td className="py-4 pr-4">
@@ -602,7 +602,7 @@ export default function AdminDashboardPage() {
               )}
 
               {salonsQuery.data?.meta && salonsQuery.data.meta.totalPages > 1 && (
-                <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#A5A5AC]">
+                <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-xs text-ink-muted">
                   <span>
                     Page {salonsQuery.data.meta.page} of{' '}
                     {salonsQuery.data.meta.totalPages}
@@ -643,7 +643,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="flex flex-wrap gap-3">
                   <div className="relative">
-                    <Search className="absolute left-3 top-3.5 h-4 w-4 text-[#A5A5AC]" />
+                    <Search className="absolute left-3 top-3.5 h-4 w-4 text-ink-muted" />
                     <Input
                       placeholder="Search name or email..."
                       className="w-56 pl-9"
@@ -660,7 +660,7 @@ export default function AdminDashboardPage() {
                       setUserRoleFilter(e.target.value as UserRole | '');
                       setUserPage(1);
                     }}
-                    className="h-11 rounded-xl border border-white/10 bg-[#11131A] px-3 text-sm text-[#F8F7F4] focus:border-[#C9A46A] focus:outline-none"
+                    className="h-11 rounded-xl border border-line bg-surface px-3 text-sm text-ink focus:border-champagne focus:outline-none"
                   >
                     <option value="">All Roles</option>
                     <option value={UserRole.CUSTOMER}>Customers</option>
@@ -675,14 +675,14 @@ export default function AdminDashboardPage() {
               {usersQuery.isLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : !usersQuery.data?.data?.length ? (
-                <div className="py-12 text-center text-sm text-[#A5A5AC]">
+                <div className="py-12 text-center text-sm text-ink-muted">
                   No users found.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead>
-                      <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#A5A5AC]">
+                      <tr className="border-b border-line text-xs uppercase tracking-wider text-ink-muted">
                         <th className="py-3 pr-4">User</th>
                         <th className="py-3 pr-4">Role</th>
                         <th className="py-3 pr-4">Joined</th>
@@ -690,28 +690,28 @@ export default function AdminDashboardPage() {
                         <th className="py-3 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-white/10">
+                    <tbody className="divide-y divide-line">
                       {usersQuery.data.data.map((u) => (
                         <tr
                           key={u.id}
-                          className="transition-colors hover:bg-white/[0.02]"
+                          className="transition-colors hover:bg-elevated/60"
                         >
                           <td className="py-4 pr-4">
-                            <p className="font-semibold text-[#F8F7F4]">{u.name}</p>
-                            <p className="text-xs text-[#A5A5AC]">{u.email}</p>
+                            <p className="font-semibold text-ink">{u.name}</p>
+                            <p className="text-xs text-ink-muted">{u.email}</p>
                           </td>
                           <td className="py-4 pr-4">
                             <Badge variant="outline">{formatRoleLabel(u.role)}</Badge>
                           </td>
-                          <td className="py-4 pr-4 text-xs text-[#A5A5AC]">
+                          <td className="py-4 pr-4 text-xs text-ink-muted">
                             {formatDate(u.createdAt)}
                           </td>
                           <td className="py-4 pr-4">
                             <Badge
                               className={
                                 u.isActive
-                                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
-                                  : 'border-zinc-500/30 bg-zinc-500/15 text-zinc-300'
+                                  ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'border-zinc-500/30 bg-zinc-500/15 text-zinc-700 dark:text-zinc-300'
                               }
                             >
                               {u.isActive ? 'Active' : 'Deactivated'}
@@ -742,7 +742,7 @@ export default function AdminDashboardPage() {
               )}
 
               {usersQuery.data?.meta && usersQuery.data.meta.totalPages > 1 && (
-                <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs text-[#A5A5AC]">
+                <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-xs text-ink-muted">
                   <span>
                     Page {usersQuery.data.meta.page} of {usersQuery.data.meta.totalPages}
                   </span>
@@ -793,18 +793,18 @@ export default function AdminDashboardPage() {
                   className="h-44 w-full rounded-xl object-cover"
                 />
               )}
-              <p className="text-[#A5A5AC]">{inspectSalon.description}</p>
-              <div className="grid gap-3 rounded-2xl border border-white/10 bg-[#171A23] p-4 sm:grid-cols-2">
+              <p className="text-ink-muted">{inspectSalon.description}</p>
+              <div className="grid gap-3 rounded-2xl border border-line bg-elevated p-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs text-[#A5A5AC]">Address</p>
-                  <p className="font-medium text-[#F8F7F4]">
+                  <p className="text-xs text-ink-muted">Address</p>
+                  <p className="font-medium text-ink">
                     {inspectSalon.address}, {inspectSalon.city}, {inspectSalon.state}{' '}
                     {inspectSalon.postalCode}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-[#A5A5AC]">Contact</p>
-                  <p className="font-medium text-[#F8F7F4]">
+                  <p className="text-xs text-ink-muted">Contact</p>
+                  <p className="font-medium text-ink">
                     {inspectSalon.email} · {inspectSalon.phone}
                   </p>
                 </div>

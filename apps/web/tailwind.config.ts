@@ -10,6 +10,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Semantic theme-aware surface & text tokens
+        canvas: 'var(--bg-canvas)',
+        surface: 'var(--bg-surface)',
+        elevated: 'var(--bg-elevated)',
+        subtle: 'var(--bg-subtle)',
+        ink: {
+          DEFAULT: 'var(--text-primary)',
+          muted: 'var(--text-muted)',
+        },
+        'accent-ink': 'var(--text-accent)',
+        line: {
+          DEFAULT: 'var(--border-subtle)',
+          strong: 'var(--border-strong)',
+        },
         obsidian: {
           DEFAULT: '#08090D',
           950: '#08090D',
@@ -27,7 +41,6 @@ const config: Config = {
           DEFAULT: '#F8F7F4',
           muted: '#A5A5AC',
         },
-        // Backwards-compatible aliases mapped to the dark-luxury system
         bronze: {
           300: '#E8D4B0',
           400: '#D6B884',
@@ -88,7 +101,7 @@ const config: Config = {
       },
       backgroundImage: {
         'gold-radial':
-          'radial-gradient(circle at 50% 0%, rgba(201,164,106,0.18), transparent 65%)',
+          'radial-gradient(circle at 50% 0%, rgba(201,164,106,0.16), transparent 65%)',
         'gold-linear':
           'linear-gradient(135deg, #E8D4B0 0%, #C9A46A 50%, #9E7940 100%)',
       },

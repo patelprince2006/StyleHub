@@ -18,21 +18,30 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
+  Bell,
   Building2,
+  CalendarDays,
+  CalendarRange,
   CheckCircle2,
   Clock,
+  IndianRupee,
   LayoutDashboard,
   Loader2,
   Plus,
+  Scissors,
   Settings,
   ShieldCheck,
-  Sparkles,
-  UserPlus,
   Users,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PageTransition } from '@/components/animations/PageTransition';
+import { NotificationsPanel } from '@/components/dashboard/NotificationsPanel';
+import { OwnerAppointmentsPanel } from '@/components/dashboard/owner/OwnerAppointmentsPanel';
+import { OwnerAvailabilityPanel } from '@/components/dashboard/owner/OwnerAvailabilityPanel';
+import { OwnerCalendarPanel } from '@/components/dashboard/owner/OwnerCalendarPanel';
+import { OwnerServicesPanel } from '@/components/dashboard/owner/OwnerServicesPanel';
+import { OwnerWorkersPanel } from '@/components/dashboard/owner/OwnerWorkersPanel';
 import { StatsCard } from '@/components/dashboard/StatsCard';
 import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-shell';
 import { Badge } from '@/components/ui/badge';
@@ -50,7 +59,6 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { ImageUploadField } from '@/components/ui/image-upload-field';
 import { Input } from '@/components/ui/input';
@@ -59,7 +67,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
 import { apiClient, ApiClientError } from '@/lib/api-client';
-import { cn, getVerificationBadgeStyle } from '@/lib/utils';
+import { cn, formatINR, getVerificationBadgeStyle } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -93,7 +101,19 @@ export default function OwnerDashboardPage() {
     queryKey: ['owner-workers', primarySalon?.id],
     queryFn: async () =>
       (await apiClient.workers.getMySalonForOwner({ salonId: primarySalon?.id })).data,
+    enabled: Boolean(primarySalon),
+  });
+
+  const overviewQuery = useQuery({
+    queryKey: ['owner-overview', primarySalon?.id],
+    queryFn: async () =>
+      (await apiClient.bookings.getSalonOverview(primarySalon!.id)).data,
     enabled: Boolean(primarySalon?.id),
+  });
+
+  const notificationsUnreadQuery = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: async () => (await apiClient.notifications.unreadCount()).data,
   });
 
   const salonForm = useForm<CreateSalonInput>({
@@ -233,19 +253,6 @@ export default function OwnerDashboardPage() {
     },
   });
 
-  const toggleWorkerActiveMutation = useMutation({
-    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      apiClient.workers.update(id, { isActive }),
-    onSuccess: async () => {
-      toast({
-        variant: 'info',
-        title: 'Roster Updated',
-        message: 'Staff member active status updated.',
-      });
-      await queryClient.invalidateQueries({ queryKey: ['owner-workers'] });
-    },
-  });
-
   const updateOwnerProfileMutation = useMutation({
     mutationFn: (values: UpdateProfileInput) => apiClient.users.updateProfile(values),
     onSuccess: async () => {
@@ -265,17 +272,32 @@ export default function OwnerDashboardPage() {
   const navItems: SidebarNavItem[] = [
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
     {
-      id: 'salon',
-      label: primarySalon ? 'Salon Profile & Hours' : 'Register Salon',
-      icon: <Building2 className="h-4 w-4" />,
+      id: 'appointments',
+      label: 'Appointments',
+      icon: <CalendarDays className="h-4 w-4" />,
+      badge: overviewQuery.data?.pendingCount || undefined,
     },
+    { id: 'calendar', label: 'Calendar', icon: <CalendarRange className="h-4 w-4" /> },
     {
-      id: 'team',
-      label: 'Staff & Stylists',
+      id: 'workers',
+      label: 'Workers',
       icon: <Users className="h-4 w-4" />,
       badge: workersQuery.data?.length ?? primarySalon?._count?.workers ?? 0,
     },
-    { id: 'settings', label: 'Account Settings', icon: <Settings className="h-4 w-4" /> },
+    { id: 'services', label: 'Services', icon: <Scissors className="h-4 w-4" /> },
+    { id: 'availability', label: 'Availability', icon: <Clock className="h-4 w-4" /> },
+    {
+      id: 'salon',
+      label: primarySalon ? 'Salon Profile' : 'Register Salon',
+      icon: <Building2 className="h-4 w-4" />,
+    },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell className="h-4 w-4" />,
+      badge: notificationsUnreadQuery.data?.unreadCount || undefined,
+    },
+    { id: 'settings', label: 'Settings', icon: <Settings className="h-4 w-4" /> },
   ];
 
   const workingHoursWatch = salonForm.watch('workingHours');
@@ -304,13 +326,13 @@ export default function OwnerDashboardPage() {
           {activeTab === 'overview' && (
             <div className="space-y-7">
               {!primarySalon ? (
-                <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-[#C9A46A]/40 bg-gradient-to-r from-[#1E1A14] via-[#171A23] to-[#11131A] p-6 sm:flex-row sm:items-center sm:p-8">
+                <div className="flex flex-col items-start justify-between gap-5 rounded-3xl border border-champagne/40 bg-gradient-to-r from-champagne/10 via-elevated to-surface p-6 sm:flex-row sm:items-center sm:p-8">
                   <div className="space-y-2">
                     <Badge variant="bronze">Action Required</Badge>
-                    <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
+                    <h2 className="font-heading text-2xl font-semibold text-ink">
                       Complete Your Salon Registration
                     </h2>
-                    <p className="max-w-xl text-sm text-[#A5A5AC]">
+                    <p className="max-w-xl text-sm text-ink-muted">
                       Submit your salon profile, imagery, location, and weekly operating hours for administrator verification.
                     </p>
                   </div>
@@ -324,10 +346,10 @@ export default function OwnerDashboardPage() {
                   className={cn(
                     'flex flex-col items-start justify-between gap-5 rounded-3xl border p-6 sm:flex-row sm:items-center sm:p-8',
                     primarySalon.verificationStatus === VerificationStatus.REJECTED
-                      ? 'border-rose-500/35 bg-rose-950/20'
+                      ? 'border-rose-500/35 bg-rose-500/10'
                       : primarySalon.verificationStatus === VerificationStatus.APPROVED
-                        ? 'border-emerald-500/35 bg-emerald-950/20'
-                        : 'border-amber-500/35 bg-amber-950/20',
+                        ? 'border-emerald-500/35 bg-emerald-500/10'
+                        : 'border-amber-500/35 bg-amber-500/10',
                   )}
                 >
                   <div className="space-y-2">
@@ -339,11 +361,11 @@ export default function OwnerDashboardPage() {
                       >
                         {primarySalon.verificationStatus}
                       </Badge>
-                      <span className="text-xs font-medium text-[#A5A5AC]">
+                      <span className="text-xs font-medium text-ink-muted">
                         {primarySalon.name}
                       </span>
                     </div>
-                    <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
+                    <h2 className="font-heading text-2xl font-semibold text-ink">
                       {primarySalon.verificationStatus === VerificationStatus.APPROVED
                         ? 'Your Salon Is Verified & Ready for Phase 2'
                         : primarySalon.verificationStatus === VerificationStatus.PENDING
@@ -353,8 +375,8 @@ export default function OwnerDashboardPage() {
                             : 'Salon Account Suspended'}
                     </h2>
                     {primarySalon.rejectionReason && (
-                      <p className="flex items-start gap-2 text-sm text-rose-200">
-                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                      <p className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-200">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
                         <span>
                           <strong>Admin Feedback:</strong> {primarySalon.rejectionReason}
                         </span>
@@ -368,52 +390,109 @@ export default function OwnerDashboardPage() {
               )}
 
               {/* Summary Cards */}
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
                 <StatsCard
                   tone="gold"
-                  label="Verification Status"
-                  value={primarySalon?.verificationStatus || 'NOT REGISTERED'}
-                  icon={<ShieldCheck className="h-5 w-5 text-[#C9A46A]" />}
-                  sublabel={
-                    primarySalon?.verificationStatus === VerificationStatus.APPROVED
-                      ? 'Eligible for Phase 2 bookings'
-                      : 'Admin review required'
-                  }
-                />
-
-                <StatsCard
-                  label="Registered Stylists"
-                  value={
-                    workersQuery.data?.length ?? primarySalon?._count?.workers ?? 0
-                  }
-                  icon={<Users className="h-5 w-5 text-[#C9A46A]" />}
+                  label="Today's Bookings"
+                  value={overviewQuery.data?.todayCount ?? 0}
+                  icon={<CalendarDays className="h-5 w-5 text-champagne" />}
                   sublabel={
                     <button
                       type="button"
-                      onClick={() => setActiveTab('team')}
-                      className="font-semibold text-[#E8D4B0] hover:underline"
+                      onClick={() => setActiveTab('appointments')}
+                      className="font-semibold text-accent-ink hover:underline"
                     >
-                      Manage staff roster &rarr;
+                      View queue &rarr;
                     </button>
                   }
                 />
 
                 <StatsCard
-                  label="Open Days / Week"
-                  value={`${
-                    primarySalon?.workingHours?.filter((h) => !h.isClosed).length ?? 0
-                  } Days`}
-                  icon={<Clock className="h-5 w-5 text-[#C9A46A]" />}
-                  sublabel="Configured weekly schedule"
+                  label="Pending Requests"
+                  value={overviewQuery.data?.pendingCount ?? 0}
+                  icon={<Clock className="h-5 w-5 text-champagne" />}
+                  sublabel="Awaiting salon response"
                 />
 
                 <StatsCard
-                  label="Booking Engine"
-                  value="Coming Phase 2"
-                  icon={<Sparkles className="h-5 w-5 text-[#C9A46A]" />}
-                  sublabel="Service menus & calendars unlock next"
+                  label="Accepted Bookings"
+                  value={overviewQuery.data?.acceptedCount ?? 0}
+                  icon={<CheckCircle2 className="h-5 w-5 text-champagne" />}
+                  sublabel="Upcoming confirmed visits"
+                />
+
+                <StatsCard
+                  label="Completed"
+                  value={overviewQuery.data?.completedCount ?? 0}
+                  icon={<ShieldCheck className="h-5 w-5 text-champagne" />}
+                  sublabel="Fulfilled appointments"
+                />
+
+                <StatsCard
+                  label="Cancelled / Rejected"
+                  value={overviewQuery.data?.cancelledCount ?? 0}
+                  icon={<AlertTriangle className="h-5 w-5 text-champagne" />}
+                  sublabel="Historical cancellations"
+                />
+
+                <StatsCard
+                  tone="gold"
+                  label="Daily Earnings"
+                  value={formatINR(overviewQuery.data?.dailyEarnings ?? 0)}
+                  icon={<IndianRupee className="h-5 w-5 text-champagne" />}
+                  sublabel="Today's accepted/completed"
                 />
               </div>
+
+              {/* Weekly Booking Overview (Real DB Data) */}
+              {primarySalon && overviewQuery.data?.weeklyOverview && (
+                <Card>
+                  <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <CardTitle>Weekly Booking Overview</CardTitle>
+                      <CardDescription>
+                        7-day appointment volume and completed revenue for {primarySalon.name}
+                      </CardDescription>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setActiveTab('availability')}
+                      >
+                        Open/Close Controls
+                      </Button>
+                      <Button size="sm" onClick={() => setActiveTab('calendar')}>
+                        Open Calendar
+                      </Button>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+                      {overviewQuery.data.weeklyOverview.map((day) => (
+                        <div
+                          key={day.date}
+                          className="rounded-xl border border-line bg-elevated p-3.5 text-xs"
+                        >
+                          <p className="font-semibold text-ink">{day.label}</p>
+                          <p className="mt-1 text-2xl font-bold text-accent-ink">
+                            {day.total}
+                          </p>
+                          <p className="text-ink-muted">
+                            {day.total === 1 ? 'booking' : 'bookings'}
+                          </p>
+                          <div className="mt-2 border-t border-line pt-2 text-[11px] text-ink-muted">
+                            <span className="block">Completed: {day.completed}</span>
+                            <span className="block font-semibold text-ink">
+                              {formatINR(day.revenue)}
+                            </span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
 
               {/* Weekly Hours Quick Summary Table */}
               {primarySalon?.workingHours && (
@@ -433,16 +512,16 @@ export default function OwnerDashboardPage() {
                         return (
                           <div
                             key={day}
-                            className="flex items-center justify-between rounded-xl border border-white/10 bg-[#11131A] px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between rounded-xl border border-line bg-elevated px-3.5 py-2.5 text-xs"
                           >
-                            <span className="font-medium capitalize text-[#F8F7F4]">
+                            <span className="font-medium capitalize text-ink">
                               {day.toLowerCase()}
                             </span>
                             <span
                               className={
                                 !row || row.isClosed
-                                  ? 'text-rose-300'
-                                  : 'text-[#E8D4B0]'
+                                  ? 'text-rose-600 dark:text-rose-300'
+                                  : 'text-accent-ink'
                               }
                             >
                               {!row || row.isClosed
@@ -458,6 +537,68 @@ export default function OwnerDashboardPage() {
               )}
             </div>
           )}
+
+          {activeTab === 'appointments' && (
+            primarySalon ? (
+              <OwnerAppointmentsPanel salonId={primarySalon.id} />
+            ) : (
+              <Card>
+                <CardContent className="p-10 text-center">
+                  <p className="font-medium text-ink">
+                    Register your salon first to receive and manage appointments.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setActiveTab('salon')}
+                  >
+                    Go to Salon Registration
+                  </Button>
+                </CardContent>
+              </Card>
+            )
+          )}
+
+          {activeTab === 'calendar' && (
+            primarySalon ? (
+              <OwnerCalendarPanel salonId={primarySalon.id} />
+            ) : (
+              <Card>
+                <CardContent className="p-10 text-center text-sm text-ink-muted">
+                  Register your salon first to view the booking calendar.
+                </CardContent>
+              </Card>
+            )
+          )}
+
+          {activeTab === 'services' && (
+            primarySalon ? (
+              <OwnerServicesPanel
+                salonId={primarySalon.id}
+                workers={workersQuery.data || []}
+              />
+            ) : (
+              <Card>
+                <CardContent className="p-10 text-center text-sm text-ink-muted">
+                  Register your salon first to publish services and pricing.
+                </CardContent>
+              </Card>
+            )
+          )}
+
+          {activeTab === 'availability' && (
+            primarySalon ? (
+              <OwnerAvailabilityPanel salon={primarySalon} />
+            ) : (
+              <Card>
+                <CardContent className="p-10 text-center text-sm text-ink-muted">
+                  Register your salon first to manage open/close status and holidays.
+                </CardContent>
+              </Card>
+            )
+          )}
+
+          {activeTab === 'notifications' && <NotificationsPanel />}
 
           {activeTab === 'salon' && (
             <Card>
@@ -505,7 +646,7 @@ export default function OwnerDashboardPage() {
                       <Label htmlFor="s-category">Salon Category *</Label>
                       <select
                         id="s-category"
-                        className="flex h-11 w-full rounded-xl border border-white/10 bg-[#11131A] px-3.5 text-sm text-[#F8F7F4] focus:border-[#C9A46A] focus:outline-none"
+                        className="flex h-11 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-ink focus:border-champagne focus:outline-none"
                         {...salonForm.register('category')}
                       >
                         {SALON_CATEGORIES.map((cat) => (
@@ -561,8 +702,8 @@ export default function OwnerDashboardPage() {
                   </div>
 
                   {/* Images */}
-                  <div className="space-y-5 border-t border-white/10 pt-6">
-                    <h4 className="font-heading text-lg font-semibold text-[#F8F7F4]">
+                  <div className="space-y-5 border-t border-line pt-6">
+                    <h4 className="font-heading text-lg font-semibold text-ink">
                       Salon Imagery
                     </h4>
                     <ImageUploadField
@@ -582,8 +723,8 @@ export default function OwnerDashboardPage() {
                   </div>
 
                   {/* Address */}
-                  <div className="space-y-5 border-t border-white/10 pt-6">
-                    <h4 className="font-heading text-lg font-semibold text-[#F8F7F4]">
+                  <div className="space-y-5 border-t border-line pt-6">
+                    <h4 className="font-heading text-lg font-semibold text-ink">
                       Address &amp; Location
                     </h4>
                     <div className="grid gap-5 sm:grid-cols-2">
@@ -669,27 +810,27 @@ export default function OwnerDashboardPage() {
                   </div>
 
                   {/* Business Opening Hours */}
-                  <div className="space-y-4 border-t border-white/10 pt-6">
+                  <div className="space-y-4 border-t border-line pt-6">
                     <div>
-                      <h4 className="font-heading text-lg font-semibold text-[#F8F7F4]">
+                      <h4 className="font-heading text-lg font-semibold text-ink">
                         Business Opening Hours
                       </h4>
-                      <p className="text-xs text-[#A5A5AC]">
+                      <p className="text-xs text-ink-muted">
                         Configure opening and closing times for each day of the week.
                       </p>
                     </div>
 
-                    <div className="divide-y divide-white/10 rounded-2xl border border-white/10 bg-[#11131A]">
+                    <div className="divide-y divide-line rounded-2xl border border-line bg-elevated">
                       {workingHoursWatch?.map((row, index) => (
                         <div
                           key={row.dayOfWeek}
                           className="grid items-center gap-3 px-4 py-3 sm:grid-cols-12"
                         >
-                          <span className="font-medium capitalize text-[#F8F7F4] sm:col-span-3">
+                          <span className="font-medium capitalize text-ink sm:col-span-3">
                             {row.dayOfWeek.toLowerCase()}
                           </span>
 
-                          <label className="flex items-center gap-2 text-xs font-medium text-[#A5A5AC] sm:col-span-3">
+                          <label className="flex items-center gap-2 text-xs font-medium text-ink-muted sm:col-span-3">
                             <input
                               type="checkbox"
                               className="h-4 w-4 accent-[#C9A46A]"
@@ -724,7 +865,7 @@ export default function OwnerDashboardPage() {
                                 });
                               }}
                             />
-                            <span className="text-xs text-[#A5A5AC]">to</span>
+                            <span className="text-xs text-ink-muted">to</span>
                             <Input
                               type="time"
                               disabled={row.isClosed}
@@ -772,253 +913,156 @@ export default function OwnerDashboardPage() {
             </Card>
           )}
 
-          {activeTab === 'team' && (
-            <div className="space-y-6">
-              {feedback && (
-                <FeedbackBanner type={feedback.type} message={feedback.message} />
+          {activeTab === 'workers' && (
+            !primarySalon ? (
+              <Card>
+                <CardContent className="p-10 text-center">
+                  <p className="font-medium text-ink">
+                    Register your salon first before adding staff members.
+                  </p>
+                  <Button
+                    variant="outline"
+                    className="mt-4"
+                    onClick={() => setActiveTab('salon')}
+                  >
+                    Go to Salon Registration
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <OwnerWorkersPanel
+                salonId={primarySalon.id}
+                workers={workersQuery.data || []}
+                isLoading={workersQuery.isLoading}
+                onOpenAddWorker={() => setWorkerDialogOpen(true)}
+              />
+            )
+          )}
+
+          <Dialog open={workerDialogOpen} onOpenChange={setWorkerDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Create Salon Worker Account</DialogTitle>
+                <DialogDescription>
+                  Provision credentials for a stylist at {primarySalon?.name}.
+                </DialogDescription>
+              </DialogHeader>
+
+              {workerFeedback && (
+                <FeedbackBanner type="error" message={workerFeedback} />
               )}
 
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
-                  <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
-                    Salon Staff &amp; Stylists
-                  </h2>
-                  <p className="text-sm text-[#A5A5AC]">
-                    Create dedicated worker accounts scoped strictly to your salon.
-                  </p>
+              <form
+                onSubmit={workerForm.handleSubmit((vals) =>
+                  createWorkerMutation.mutate({
+                    ...vals,
+                    salonId: primarySalon!.id,
+                  }),
+                )}
+                className="space-y-4"
+              >
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Full Name</Label>
+                    <Input
+                      placeholder="Julian Moreau"
+                      {...workerForm.register('name')}
+                    />
+                    {workerForm.formState.errors.name && (
+                      <p className="text-xs text-rose-400">
+                        {workerForm.formState.errors.name.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Phone</Label>
+                    <Input
+                      placeholder="+91 98200 11223"
+                      {...workerForm.register('phone')}
+                    />
+                    {workerForm.formState.errors.phone && (
+                      <p className="text-xs text-rose-400">
+                        {workerForm.formState.errors.phone.message}
+                      </p>
+                    )}
+                  </div>
                 </div>
 
-                <Dialog open={workerDialogOpen} onOpenChange={setWorkerDialogOpen}>
-                  <DialogTrigger asChild>
-                    <Button disabled={!primarySalon}>
-                      <UserPlus className="h-4 w-4" />
-                      Add Stylist / Worker
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Create Salon Worker Account</DialogTitle>
-                      <DialogDescription>
-                        Provision credentials for a stylist at {primarySalon?.name}.
-                      </DialogDescription>
-                    </DialogHeader>
-
-                    {workerFeedback && (
-                      <FeedbackBanner type="error" message={workerFeedback} />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Work Email</Label>
+                    <Input
+                      type="email"
+                      placeholder="julian@atelier.com"
+                      {...workerForm.register('email')}
+                    />
+                    {workerForm.formState.errors.email && (
+                      <p className="text-xs text-rose-400">
+                        {workerForm.formState.errors.email.message}
+                      </p>
                     )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Temporary Password</Label>
+                    <Input
+                      type="password"
+                      placeholder="Min 8 chars, upper+num"
+                      {...workerForm.register('password')}
+                    />
+                    {workerForm.formState.errors.password && (
+                      <p className="text-xs text-rose-400">
+                        {workerForm.formState.errors.password.message}
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-                    <form
-                      onSubmit={workerForm.handleSubmit((vals) =>
-                        createWorkerMutation.mutate({
-                          ...vals,
-                          salonId: primarySalon!.id,
-                        }),
-                      )}
-                      className="space-y-4"
-                    >
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label>Full Name</Label>
-                          <Input
-                            placeholder="Julian Moreau"
-                            {...workerForm.register('name')}
-                          />
-                          {workerForm.formState.errors.name && (
-                            <p className="text-xs text-rose-400">
-                              {workerForm.formState.errors.name.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label>Phone</Label>
-                          <Input
-                            placeholder="+1 555 390 1144"
-                            {...workerForm.register('phone')}
-                          />
-                          {workerForm.formState.errors.phone && (
-                            <p className="text-xs text-rose-400">
-                              {workerForm.formState.errors.phone.message}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label>Specialization</Label>
+                    <Input
+                      placeholder="Master Colorist"
+                      {...workerForm.register('specialization')}
+                    />
+                    {workerForm.formState.errors.specialization && (
+                      <p className="text-xs text-rose-400">
+                        {workerForm.formState.errors.specialization.message}
+                      </p>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label>Experience (Years)</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={60}
+                      {...workerForm.register('experience', {
+                        valueAsNumber: true,
+                      })}
+                    />
+                  </div>
+                </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label>Work Email</Label>
-                          <Input
-                            type="email"
-                            placeholder="julian@atelier.com"
-                            {...workerForm.register('email')}
-                          />
-                          {workerForm.formState.errors.email && (
-                            <p className="text-xs text-rose-400">
-                              {workerForm.formState.errors.email.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label>Temporary Password</Label>
-                          <Input
-                            type="password"
-                            placeholder="Min 8 chars, upper+num"
-                            {...workerForm.register('password')}
-                          />
-                          {workerForm.formState.errors.password && (
-                            <p className="text-xs text-rose-400">
-                              {workerForm.formState.errors.password.message}
-                            </p>
-                          )}
-                        </div>
-                      </div>
+                <div className="space-y-1.5">
+                  <Label>Bio (Optional)</Label>
+                  <Textarea
+                    placeholder="Short stylist intro..."
+                    {...workerForm.register('bio')}
+                  />
+                </div>
 
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="space-y-1.5">
-                          <Label>Specialization</Label>
-                          <Input
-                            placeholder="Master Colorist"
-                            {...workerForm.register('specialization')}
-                          />
-                          {workerForm.formState.errors.specialization && (
-                            <p className="text-xs text-rose-400">
-                              {workerForm.formState.errors.specialization.message}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label>Experience (Years)</Label>
-                          <Input
-                            type="number"
-                            min={0}
-                            max={60}
-                            {...workerForm.register('experience', {
-                              valueAsNumber: true,
-                            })}
-                          />
-                        </div>
-                      </div>
-
-                      <div className="space-y-1.5">
-                        <Label>Bio (Optional)</Label>
-                        <Textarea
-                          placeholder="Short stylist intro..."
-                          {...workerForm.register('bio')}
-                        />
-                      </div>
-
-                      <Button
-                        type="submit"
-                        className="w-full"
-                        disabled={createWorkerMutation.isPending}
-                      >
-                        {createWorkerMutation.isPending
-                          ? 'Creating...'
-                          : 'Create Worker Account'}
-                      </Button>
-                    </form>
-                  </DialogContent>
-                </Dialog>
-              </div>
-
-              {!primarySalon ? (
-                <Card>
-                  <CardContent className="p-10 text-center">
-                    <p className="font-medium text-[#F8F7F4]">
-                      Register your salon first before adding staff members.
-                    </p>
-                    <Button
-                      variant="outline"
-                      className="mt-4"
-                      onClick={() => setActiveTab('salon')}
-                    >
-                      Go to Salon Registration
-                    </Button>
-                  </CardContent>
-                </Card>
-              ) : workersQuery.isLoading ? (
-                <Skeleton className="h-44 w-full" />
-              ) : !workersQuery.data || workersQuery.data.length === 0 ? (
-                <Card>
-                  <CardContent className="p-10 text-center">
-                    <Users className="mx-auto h-8 w-8 text-[#C9A46A]" />
-                    <p className="mt-3 font-medium text-[#F8F7F4]">
-                      No staff members added yet
-                    </p>
-                    <p className="mt-1 text-sm text-[#A5A5AC]">
-                      Invite your first stylist or technician under {primarySalon.name}.
-                    </p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <Card>
-                  <CardContent className="p-0">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-sm">
-                        <thead>
-                          <tr className="border-b border-white/10 text-xs uppercase tracking-wider text-[#A5A5AC]">
-                            <th className="px-6 py-4">Stylist</th>
-                            <th className="px-6 py-4">Specialization</th>
-                            <th className="px-6 py-4">Experience</th>
-                            <th className="px-6 py-4">Status</th>
-                            <th className="px-6 py-4 text-right">Action</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/10">
-                          {workersQuery.data.map((worker) => (
-                            <tr
-                              key={worker.id}
-                              className="transition-colors hover:bg-white/[0.02]"
-                            >
-                              <td className="px-6 py-4">
-                                <p className="font-semibold text-[#F8F7F4]">
-                                  {worker.user?.name}
-                                </p>
-                                <p className="text-xs text-[#A5A5AC]">
-                                  {worker.user?.email} · {worker.user?.phone}
-                                </p>
-                              </td>
-                              <td className="px-6 py-4 text-[#E8D4B0]">
-                                {worker.specialization}
-                              </td>
-                              <td className="px-6 py-4 text-[#A5A5AC]">
-                                {worker.experience} yrs
-                              </td>
-                              <td className="px-6 py-4">
-                                <Badge
-                                  className={
-                                    worker.user?.isActive
-                                      ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
-                                      : 'border-zinc-500/30 bg-zinc-500/15 text-zinc-300'
-                                  }
-                                >
-                                  {worker.user?.isActive ? 'Active' : 'Inactive'}
-                                </Badge>
-                              </td>
-                              <td className="px-6 py-4 text-right">
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  disabled={toggleWorkerActiveMutation.isPending}
-                                  onClick={() =>
-                                    toggleWorkerActiveMutation.mutate({
-                                      id: worker.id,
-                                      isActive: !worker.user?.isActive,
-                                    })
-                                  }
-                                >
-                                  {worker.user?.isActive ? 'Deactivate' : 'Activate'}
-                                </Button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          )}
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={createWorkerMutation.isPending}
+                >
+                  {createWorkerMutation.isPending
+                    ? 'Creating...'
+                    : 'Create Worker Account'}
+                </Button>
+              </form>
+            </DialogContent>
+          </Dialog>
 
           {activeTab === 'settings' && (
             <Card>

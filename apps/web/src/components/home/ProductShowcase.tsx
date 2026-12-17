@@ -40,23 +40,23 @@ export function ProductShowcase() {
   return (
     <section
       id="products"
-      className="relative border-t border-white/10 bg-[#11131A] py-24 sm:py-32"
+      className="relative border-t border-line bg-surface py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#C9A46A]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
                 <Droplets className="h-3.5 w-3.5" />
                 <span>Atelier Apothecary · Phase 3 Marketplace Preview</span>
               </div>
-              <h2 className="font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-5xl">
+              <h2 className="font-heading text-3xl font-semibold text-ink sm:text-5xl">
                 Curated{' '}
-                <span className="font-serif italic font-medium text-[#E8D4B0]">
+                <span className="font-serif italic font-medium text-accent-ink">
                   Grooming Formulations
                 </span>
               </h2>
-              <p className="text-sm leading-relaxed text-[#A5A5AC] sm:text-base">
+              <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
                 Cold-pressed oils, matte clays, scalp cleansers, and beard serums formulated for studio-grade finishing rituals.
               </p>
             </div>
@@ -68,10 +68,10 @@ export function ProductShowcase() {
                   type="button"
                   onClick={() => setSelectedCategory(category)}
                   className={cn(
-                    'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all',
+                    'rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors',
                     selectedCategory === category
-                      ? 'border-[#C9A46A] bg-[#C9A46A] text-[#08090D]'
-                      : 'border-white/10 bg-[#171A23] text-[#A5A5AC] hover:border-white/25 hover:text-[#F8F7F4]',
+                      ? 'border-champagne bg-champagne text-[#08090D]'
+                      : 'border-line bg-elevated text-ink-muted hover:border-line-strong hover:text-ink',
                   )}
                 >
                   {category}
@@ -81,17 +81,16 @@ export function ProductShowcase() {
           </div>
         </Reveal>
 
-        {/* Staggered Editorial Product Grid */}
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {visibleProducts.map((product, index) => (
             <Reveal
               key={product.id}
-              delay={index * 0.06}
+              delay={index * 0.04}
               className={cn(
                 selectedCategory === 'All' && index === 0 && 'lg:col-span-2',
               )}
             >
-              <TiltCard maxTilt={7} className="h-full rounded-3xl">
+              <TiltCard className="h-full rounded-3xl">
                 <article
                   onClick={() => setInspectProduct(product)}
                   role="button"
@@ -103,13 +102,13 @@ export function ProductShowcase() {
                     }
                   }}
                   className={cn(
-                    'group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-white/10 bg-[#171A23] transition-colors hover:border-[#C9A46A]/50',
+                    'group relative flex h-full cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-line bg-elevated shadow-[var(--card-shadow)] transition-colors hover:border-champagne/55',
                     selectedCategory === 'All' && index === 0 && 'lg:flex-row',
                   )}
                 >
                   <div
                     className={cn(
-                      'relative overflow-hidden bg-[#08090D]',
+                      'relative overflow-hidden bg-canvas',
                       selectedCategory === 'All' && index === 0
                         ? 'h-64 lg:h-auto lg:w-1/2'
                         : 'h-64',
@@ -119,10 +118,10 @@ export function ProductShowcase() {
                       src={product.image}
                       alt={product.name}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#171A23]/80 via-transparent to-transparent" />
-                    <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 text-[11px] font-medium text-[#E8D4B0] backdrop-blur-md">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/70 via-transparent to-transparent" />
+                    <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 text-[11px] font-medium text-[#E8D4B0]">
                       {product.category}
                     </span>
                   </div>
@@ -135,24 +134,24 @@ export function ProductShowcase() {
                   >
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-[#A5A5AC]">
+                        <span className="text-xs font-medium text-ink-muted">
                           {product.volume}
                         </span>
-                        <span className="font-heading text-lg font-semibold text-[#E8D4B0]">
+                        <span className="font-heading text-lg font-semibold text-accent-ink">
                           {product.price}
                         </span>
                       </div>
-                      <h3 className="font-heading text-xl font-semibold text-[#F8F7F4]">
+                      <h3 className="font-heading text-xl font-semibold text-ink">
                         {product.name}
                       </h3>
-                      <p className="text-sm leading-relaxed text-[#A5A5AC]">
+                      <p className="text-sm leading-relaxed text-ink-muted">
                         {product.tagline}
                       </p>
                     </div>
 
-                    <div className="flex items-center justify-between border-t border-white/10 pt-4 text-xs font-medium text-[#E8D4B0]">
+                    <div className="flex items-center justify-between border-t border-line pt-4 text-xs font-medium text-accent-ink">
                       <span className="inline-flex items-center gap-1.5">
-                        <Sparkles className="h-3.5 w-3.5 text-[#C9A46A]" />
+                        <Sparkles className="h-3.5 w-3.5 text-champagne" />
                         Inspect Formulation
                       </span>
                       <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -191,15 +190,15 @@ export function ProductShowcase() {
                   className="h-52 w-full rounded-2xl object-cover"
                 />
 
-                <div className="space-y-2 rounded-2xl border border-white/10 bg-[#171A23] p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#C9A46A]">
+                <div className="space-y-2 rounded-2xl border border-line bg-elevated p-4">
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-champagne">
                     Key Botanical Actives
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {inspectProduct.ingredients.map((ing) => (
                       <span
                         key={ing}
-                        className="rounded-lg border border-white/10 bg-[#11131A] px-2.5 py-1 text-xs text-[#F8F7F4]"
+                        className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink"
                       >
                         {ing}
                       </span>
@@ -207,14 +206,14 @@ export function ProductShowcase() {
                   </div>
                 </div>
 
-                <div className="text-xs leading-relaxed text-[#A5A5AC]">
-                  <strong className="text-[#E8D4B0]">Application Ritual: </strong>
+                <div className="text-xs leading-relaxed text-ink-muted">
+                  <strong className="text-accent-ink">Application Ritual: </strong>
                   {inspectProduct.ritual}
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-[#C9A46A]/30 bg-[#C9A46A]/10 px-4 py-3 text-xs text-[#E8D4B0]">
+                <div className="flex items-center justify-between rounded-xl border border-champagne/30 bg-champagne/10 px-4 py-3 text-xs text-accent-ink">
                   <span className="flex items-center gap-2">
-                    <ShoppingBag className="h-4 w-4 text-[#C9A46A]" />
+                    <ShoppingBag className="h-4 w-4 text-champagne" />
                     Marketplace checkout launches in Phase 3
                   </span>
                   <span className="font-semibold">{inspectProduct.price}</span>

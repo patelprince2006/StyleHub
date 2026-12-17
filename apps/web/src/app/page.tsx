@@ -1,12 +1,15 @@
 'use client';
 
-import { useState } from 'react';
-import { AIStudioSection } from '@/components/home/AIStudioSection';
+import { useRouter } from 'next/navigation';
 import { FeaturedStylists } from '@/components/home/FeaturedStylists';
 import { FinalCTA } from '@/components/home/FinalCTA';
 import { HeroSection } from '@/components/home/HeroSection';
+import {
+  PopularNearbySalonsSection,
+  PopularServicesSection,
+  SpecialOffersSection,
+} from '@/components/home/HomeDynamicSections';
 import { HowItWorks } from '@/components/home/HowItWorks';
-import { NearbySalons } from '@/components/home/NearbySalons';
 import { ProductShowcase } from '@/components/home/ProductShowcase';
 import { StyleExplorer } from '@/components/home/StyleExplorer';
 import { Testimonials } from '@/components/home/Testimonials';
@@ -15,52 +18,52 @@ import { Navbar } from '@/components/layout/navbar';
 import { HAIRSTYLES, HairstyleItem } from '@/data/showcase-data';
 
 export default function HomePage() {
-  const [selectedStyleId, setSelectedStyleId] = useState<string>(HAIRSTYLES[0].id);
+  const router = useRouter();
 
   const handleSelectStyle = (style: HairstyleItem) => {
-    setSelectedStyleId(style.id);
+    router.push(`/salons?search=${encodeURIComponent(style.name)}`);
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F8F7F4]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar />
 
       <main className="flex-1">
-        {/* Section 1 – 3D Interactive Salon Hero */}
+        {/* Hero with Search, Geolocation & CTAs */}
         <HeroSection />
 
-        {/* Section 2 – Horizontal Hairstyle Discovery */}
+        {/* 1. Popular salons near you (Live DB) */}
+        <PopularNearbySalonsSection />
+
+        {/* 2. Trending hairstyles */}
         <StyleExplorer
-          selectedStyleId={selectedStyleId}
+          selectedStyleId={HAIRSTYLES[0].id}
           onSelectStyle={handleSelectStyle}
         />
 
-        {/* Section 3 – AI Hairstyle Studio Preview */}
-        <AIStudioSection
-          selectedStyleId={selectedStyleId}
-          onSelectStyle={handleSelectStyle}
-        />
+        {/* 3. Popular salon services (Live DB) */}
+        <PopularServicesSection />
 
-        {/* Section 4 – Discover Nearby Salons */}
-        <NearbySalons />
-
-        {/* Section 5 – 4-Step How It Works Journey */}
-        <HowItWorks />
-
-        {/* Section 6 – Featured Stylists & Portfolios */}
+        {/* 4. Top-rated stylists */}
         <FeaturedStylists />
 
-        {/* Section 7 – Premium Grooming Products */}
-        <ProductShowcase />
+        {/* 5. How StyleHub works */}
+        <HowItWorks />
 
-        {/* Section 8 – Testimonials & Platform Metrics */}
+        {/* 6. Customer testimonials */}
         <Testimonials />
 
-        {/* Section 9 – Final Transformation CTA */}
+        {/* 7. Special offers */}
+        <SpecialOffersSection />
+
+        {/* 8. Featured salon products */}
+        <ProductShowcase />
+
+        {/* Final CTA */}
         <FinalCTA />
       </main>
 
-      {/* Section 10 – Footer */}
+      {/* 9. Footer */}
       <Footer />
     </div>
   );

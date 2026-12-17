@@ -54,7 +54,7 @@ export default function ContactPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F8F7F4]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-28 sm:px-6 lg:px-8">
@@ -63,64 +63,64 @@ export default function ContactPage() {
             <Badge variant="bronze" className="mb-3">
               Concierge Support
             </Badge>
-            <h1 className="font-heading text-4xl font-semibold text-[#F8F7F4] sm:text-5xl">
+            <h1 className="font-heading text-4xl font-semibold text-ink sm:text-5xl">
               Get in Touch with{' '}
-              <span className="font-serif italic font-medium text-[#E8D4B0]">
+              <span className="font-serif italic font-medium text-accent-ink">
                 StyleHub
               </span>
             </h1>
-            <p className="mt-3 text-base text-[#A5A5AC]">
+            <p className="mt-3 text-base text-ink-muted">
               Have questions about salon verification, studio onboarding, or enterprise partnerships? Reach out to our concierge desk.
             </p>
           </div>
 
           <div className="grid gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-5">
-              <div className="rounded-3xl border border-white/10 bg-[#171A23] p-7">
-                <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
+              <div className="rounded-3xl border border-line bg-surface p-7 shadow-[var(--card-shadow)]">
+                <h2 className="font-heading text-2xl font-semibold text-ink">
                   Support Channels
                 </h2>
 
                 <div className="mt-6 space-y-5 text-sm">
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A46A]/35 bg-[#11131A] text-[#C9A46A]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-elevated text-champagne">
                       <Mail className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-[#F8F7F4]">Email Concierge</p>
-                      <p className="text-[#A5A5AC]">concierge@stylehub.dev</p>
+                      <p className="font-semibold text-ink">Email Concierge</p>
+                      <p className="text-ink-muted">concierge@stylehub.dev</p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A46A]/35 bg-[#11131A] text-[#C9A46A]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-elevated text-champagne">
                       <Phone className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-[#F8F7F4]">Partner Support Line</p>
-                      <p className="text-[#A5A5AC]">+1 (800) 555-0199</p>
+                      <p className="font-semibold text-ink">Partner Support Line</p>
+                      <p className="text-ink-muted">+1 (800) 555-0199</p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A46A]/35 bg-[#11131A] text-[#C9A46A]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-elevated text-champagne">
                       <MapPin className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-[#F8F7F4]">Headquarters</p>
-                      <p className="text-[#A5A5AC]">
+                      <p className="font-semibold text-ink">Headquarters</p>
+                      <p className="text-ink-muted">
                         142 Mercer Street, Suite 400, New York, NY 10012
                       </p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-3.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#C9A46A]/35 bg-[#11131A] text-[#C9A46A]">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-elevated text-champagne">
                       <Clock className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-[#F8F7F4]">Verification Hours</p>
-                      <p className="text-[#A5A5AC]">Mon – Sat · 9:00 AM – 7:00 PM EST</p>
+                      <p className="font-semibold text-ink">Verification Hours</p>
+                      <p className="text-ink-muted">Mon – Sat · 9:00 AM – 7:00 PM EST</p>
                     </div>
                   </div>
                 </div>
@@ -130,9 +130,9 @@ export default function ContactPage() {
             <div className="lg:col-span-7">
               <form
                 onSubmit={handleSubmit(onSubmit)}
-                className="space-y-5 rounded-3xl border border-white/10 bg-[#171A23] p-7 sm:p-9"
+                className="space-y-5 rounded-3xl border border-line bg-surface p-7 shadow-[var(--card-shadow)] sm:p-9"
               >
-                <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
+                <h2 className="font-heading text-2xl font-semibold text-ink">
                   Send a Message
                 </h2>
 
@@ -145,7 +145,9 @@ export default function ContactPage() {
                     <Label htmlFor="name">Full Name</Label>
                     <Input id="name" placeholder="Aria Vance" {...register('name')} />
                     {errors.name && (
-                      <p className="text-xs text-rose-400">{errors.name.message}</p>
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
+                        {errors.name.message}
+                      </p>
                     )}
                   </div>
 
@@ -158,7 +160,9 @@ export default function ContactPage() {
                       {...register('email')}
                     />
                     {errors.email && (
-                      <p className="text-xs text-rose-400">{errors.email.message}</p>
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
+                        {errors.email.message}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -171,7 +175,9 @@ export default function ContactPage() {
                     {...register('subject')}
                   />
                   {errors.subject && (
-                    <p className="text-xs text-rose-400">{errors.subject.message}</p>
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
+                      {errors.subject.message}
+                    </p>
                   )}
                 </div>
 
@@ -183,7 +189,9 @@ export default function ContactPage() {
                     {...register('message')}
                   />
                   {errors.message && (
-                    <p className="text-xs text-rose-400">{errors.message.message}</p>
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
+                      {errors.message.message}
+                    </p>
                   )}
                 </div>
 

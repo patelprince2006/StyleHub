@@ -4,6 +4,39 @@
 
 @layer base {
   :root {
+    --background: 40 33% 97%;
+    --foreground: 30 10% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 30 10% 9%;
+    --primary: 36 44% 48%;
+    --primary-foreground: 40 33% 98%;
+    --secondary: 38 28% 93%;
+    --secondary-foreground: 30 10% 9%;
+    --muted: 38 22% 91%;
+    --muted-foreground: 32 7% 36%;
+    --accent: 36 44% 48%;
+    --accent-foreground: 40 33% 98%;
+    --destructive: 0 72% 48%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 32 14% 86%;
+    --input: 36 20% 94%;
+    --ring: 36 44% 48%;
+    --radius: 0.875rem;
+
+    --bg-canvas: #FAF8F4;
+    --bg-surface: #FFFFFF;
+    --bg-elevated: #F3EFE7;
+    --bg-subtle: #EAE4D8;
+    --text-primary: #161412;
+    --text-muted: #5F5B54;
+    --text-accent: #8C6832;
+    --gold: #B38846;
+    --border-subtle: rgba(22, 20, 18, 0.1);
+    --border-strong: rgba(22, 20, 18, 0.18);
+    --card-shadow: 0 12px 32px rgba(22, 20, 18, 0.06);
+  }
+
+  .dark {
     --background: 228 25% 4%;
     --foreground: 45 24% 96%;
     --card: 225 21% 11%;
@@ -21,21 +54,36 @@
     --border: 225 16% 18%;
     --input: 225 18% 16%;
     --ring: 37 46% 60%;
-    --radius: 0.875rem;
+
+    --bg-canvas: #08090D;
+    --bg-surface: #11131A;
+    --bg-elevated: #171A23;
+    --bg-subtle: #1E222E;
+    --text-primary: #F8F7F4;
+    --text-muted: #A5A5AC;
+    --text-accent: #E8D4B0;
+    --gold: #C9A46A;
+    --border-subtle: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --card-shadow: 0 18px 44px rgba(0, 0, 0, 0.4);
   }
 
   html {
     scroll-behavior: smooth;
+    color-scheme: light;
+  }
+
+  html.dark {
     color-scheme: dark;
   }
 
   * {
-    border-color: rgba(255, 255, 255, 0.1);
+    border-color: var(--border-subtle);
   }
 
   body {
-    background-color: #08090D;
-    color: #F8F7F4;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
     font-family: var(--font-sans), system-ui, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -44,7 +92,7 @@
 
   body ::selection {
     background-color: rgba(201, 164, 106, 0.28);
-    color: #F8F7F4;
+    color: var(--text-primary);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -55,37 +103,34 @@
 
 @layer utilities {
   .luxury-card {
-    background-color: #171A23;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
     border-radius: 1.25rem;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--card-shadow);
   }
 
   .luxury-surface {
-    background-color: #11131A;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
   }
 
   .glass-panel {
-    background: rgba(17, 19, 26, 0.72);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
   }
 
   .gold-gradient-text {
-    background: linear-gradient(135deg, #F8F7F4 0%, #E8D4B0 48%, #C9A46A 100%);
+    background: linear-gradient(135deg, #5E421A 0%, #8C6832 48%, #B38846 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
-  .perspective-1000 {
-    perspective: 1000px;
-  }
-
-  .preserve-3d {
-    transform-style: preserve-3d;
+  .dark .gold-gradient-text {
+    background: linear-gradient(135deg, #F8F7F4 0%, #E8D4B0 48%, #C9A46A 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
 
   .no-scrollbar::-webkit-scrollbar {
@@ -98,23 +143,23 @@
   }
 }
 
-/* Custom sleek dark scrollbar */
+/* Theme-aware sleek scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #08090D;
+  background: var(--bg-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(201, 164, 106, 0.28);
+  background: rgba(179, 136, 70, 0.35);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(201, 164, 106, 0.5);
+  background: rgba(179, 136, 70, 0.6);
 }
 
 @keyframes scanline {

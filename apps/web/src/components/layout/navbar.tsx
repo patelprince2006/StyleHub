@@ -6,16 +6,18 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { MobileMenu, NavItemLink } from '@/components/layout/MobileMenu';
+import { NotificationBell } from '@/components/layout/NotificationBell';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn, getDashboardPathForRole } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 
 const NAV_LINKS: NavItemLink[] = [
   { href: '/', label: 'Home' },
-  { href: '/#discover-salons', label: 'Explore Salons' },
-  { href: '/#ai-studio', label: 'AI Hairstyle Studio' },
-  { href: '/#products', label: 'Products' },
+  { href: '/salons', label: 'Explore Salons' },
+  { href: '/book', label: 'Book Appointment' },
   { href: '/about', label: 'About' },
+  { href: '/contact', label: 'Contact' },
 ];
 
 export function Navbar() {
@@ -23,52 +25,43 @@ export function Navbar() {
   const { user, isLoading, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [activeAnchor, setActiveAnchor] = useState<string>('/');
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 24);
+      setScrolled(window.scrollY > 20);
     };
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  useEffect(() => {
-    if (pathname !== '/') {
-      setActiveAnchor(pathname);
-    } else {
-      setActiveAnchor('/');
-    }
-  }, [pathname]);
-
   return (
     <>
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-40 transition-all duration-300',
-          scrolled ? 'py-3 px-4 sm:px-6' : 'py-4 px-4 sm:px-6',
+          'fixed inset-x-0 top-0 z-40 transition-all duration-200',
+          scrolled ? 'px-4 py-2.5 sm:px-6' : 'px-4 py-3.5 sm:px-6',
         )}
       >
         <div
           className={cn(
-            'mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-300 sm:px-5',
+            'mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-200 sm:px-5',
             scrolled
-              ? 'border border-white/10 bg-[#08090D]/80 shadow-[0_16px_40px_rgba(0,0,0,0.55)] backdrop-blur-xl'
-              : 'border border-transparent bg-transparent',
+              ? 'border border-line bg-surface/95 shadow-md backdrop-blur-md'
+              : 'border border-line/60 bg-surface/85 backdrop-blur-sm',
           )}
         >
           {/* Logo */}
           <Link href="/" className="group flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#C9A46A]/40 bg-[#11131A]/90 text-[#C9A46A] transition-transform duration-300 group-hover:scale-105">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-champagne/40 bg-elevated text-champagne transition-transform duration-200 group-hover:scale-105">
               <Scissors className="h-4 w-4" />
             </div>
             <div className="flex flex-col leading-none">
-              <span className="font-heading text-lg font-semibold tracking-tight text-[#F8F7F4]">
+              <span className="font-heading text-lg font-semibold tracking-tight text-ink">
                 StyleHub
               </span>
-              <span className="text-[9px] uppercase tracking-[0.22em] text-[#C9A46A]">
-                Atelier 3D
+              <span className="text-[9px] uppercase tracking-[0.22em] text-champagne">
+                Salon Marketplace
               </span>
             </div>
           </Link>
@@ -76,24 +69,26 @@ export function Navbar() {
           {/* Desktop Navigation */}
           <nav className="hidden items-center gap-1 lg:flex">
             {NAV_LINKS.map((link) => {
-              const isActive = activeAnchor === link.href;
+              const isActive =
+                link.href === '/'
+                  ? pathname === '/'
+                  : pathname.startsWith(link.href);
               return (
                 <Link
                   key={link.href}
                   href={link.href}
-                  onClick={() => setActiveAnchor(link.href)}
                   className={cn(
                     'relative rounded-xl px-3.5 py-2 text-xs font-medium transition-colors',
                     isActive
-                      ? 'text-[#E8D4B0]'
-                      : 'text-[#A5A5AC] hover:text-[#F8F7F4]',
+                      ? 'text-accent-ink'
+                      : 'text-ink-muted hover:text-ink',
                   )}
                 >
                   {isActive && (
                     <motion.span
                       layoutId="navbar-active-pill"
-                      transition={{ type: 'spring', stiffness: 360, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-xl border border-[#C9A46A]/30 bg-[#C9A46A]/10"
+                      transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                      className="absolute inset-0 -z-10 rounded-xl border border-champagne/30 bg-champagne/10"
                     />
                   )}
                   {link.label}
@@ -102,13 +97,15 @@ export function Navbar() {
             })}
           </nav>
 
-          {/* Right Auth / Dashboard Actions */}
-          <div className="hidden items-center gap-2.5 lg:flex">
+          {/* Right Auth / Theme / Notifications / Dashboard Actions */}
+          <div className="hidden items-center gap-2 lg:flex">
+            <ThemeToggle />
+            {!isLoading && user && <NotificationBell />}
             {!isLoading && user ? (
               <>
                 <Link href={getDashboardPathForRole(user.role)}>
                   <Button size="sm" variant="secondary" className="rounded-xl">
-                    <LayoutDashboard className="h-3.5 w-3.5 text-[#C9A46A]" />
+                    <LayoutDashboard className="h-3.5 w-3.5 text-champagne" />
                     Dashboard
                   </Button>
                 </Link>
@@ -139,15 +136,19 @@ export function Navbar() {
             )}
           </div>
 
-          {/* Mobile Hamburger */}
-          <button
-            type="button"
-            onClick={() => setMobileOpen(true)}
-            aria-label="Open navigation menu"
-            className="rounded-xl border border-white/10 bg-[#11131A]/80 p-2 text-[#F8F7F4] backdrop-blur-md hover:border-[#C9A46A]/50 lg:hidden"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
+          {/* Mobile Actions */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <ThemeToggle />
+            {!isLoading && user && <NotificationBell />}
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="rounded-xl border border-line bg-surface/90 p-2 text-ink hover:border-champagne/50"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </header>
 

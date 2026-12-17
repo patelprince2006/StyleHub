@@ -115,31 +115,31 @@ function RegisterFormContent() {
 
   return (
     <PageTransition className="mx-auto w-full max-w-3xl">
-      <div className="overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] p-6 shadow-[0_30px_100px_rgba(0,0,0,0.65)] sm:p-10">
+      <div className="overflow-hidden rounded-3xl border border-line bg-surface p-6 shadow-[var(--card-shadow)] sm:p-10">
         <div className="mb-8 text-center">
           <Badge variant="bronze" className="mb-3">
             Guided Onboarding
           </Badge>
-          <h1 className="font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-4xl">
+          <h1 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
             Create Your{' '}
-            <span className="font-serif italic font-medium text-[#E8D4B0]">
+            <span className="font-serif italic font-medium text-accent-ink">
               StyleHub
             </span>{' '}
             Account
           </h1>
-          <p className="mt-2 text-sm text-[#A5A5AC]">
+          <p className="mt-2 text-sm text-ink-muted">
             Customers and Salon Owners register here. Stylists are provisioned directly by their salon owner.
           </p>
         </div>
 
-        {/* Animated Multi-Step Progress Indicator */}
+        {/* Multi-Step Progress Indicator */}
         <div className="mb-9">
           <div className="relative mx-auto flex max-w-md items-center justify-between">
-            <div className="absolute left-0 right-0 top-4 h-0.5 bg-white/10" />
+            <div className="absolute left-0 right-0 top-4 h-0.5 bg-line" />
             <motion.div
               className="absolute left-0 top-4 h-0.5 bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0]"
               animate={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }}
-              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.25 }}
             />
 
             {STEPS.map((item) => {
@@ -158,10 +158,10 @@ function RegisterFormContent() {
                     className={cn(
                       'flex h-8 w-8 items-center justify-center rounded-full border text-xs font-semibold transition-all',
                       completed
-                        ? 'border-[#C9A46A] bg-[#C9A46A] text-[#08090D]'
+                        ? 'border-champagne bg-champagne text-[#08090D]'
                         : current
-                          ? 'border-[#E8D4B0] bg-[#171A23] text-[#E8D4B0] shadow-[0_0_20px_rgba(201,164,106,0.35)]'
-                          : 'border-white/15 bg-[#11131A] text-[#A5A5AC]',
+                          ? 'border-champagne bg-elevated text-accent-ink shadow-[0_0_16px_rgba(201,164,106,0.28)]'
+                          : 'border-line-strong bg-surface text-ink-muted',
                     )}
                   >
                     {completed ? <Check className="h-4 w-4" /> : item.id}
@@ -169,7 +169,7 @@ function RegisterFormContent() {
                   <span
                     className={cn(
                       'text-[11px] font-medium uppercase tracking-[0.14em]',
-                      current || completed ? 'text-[#E8D4B0]' : 'text-[#A5A5AC]',
+                      current || completed ? 'text-accent-ink' : 'text-ink-muted',
                     )}
                   >
                     {item.label}
@@ -189,10 +189,10 @@ function RegisterFormContent() {
             {step === 1 && (
               <motion.div
                 key="step-1"
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.25 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.18 }}
                 className="space-y-6"
               >
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -202,26 +202,26 @@ function RegisterFormContent() {
                       setValue('role', UserRole.CUSTOMER, { shouldValidate: true })
                     }
                     className={cn(
-                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-all',
+                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-colors',
                       selectedRole === UserRole.CUSTOMER
-                        ? 'border-[#C9A46A] bg-[#171A23] shadow-[0_12px_36px_rgba(201,164,106,0.14)]'
-                        : 'border-white/10 bg-[#08090D]/60 hover:border-white/25',
+                        ? 'border-champagne bg-elevated shadow-[0_10px_28px_rgba(201,164,106,0.12)]'
+                        : 'border-line bg-canvas hover:border-line-strong',
                     )}
                   >
                     <div
                       className={cn(
                         'mb-4 flex h-12 w-12 items-center justify-center rounded-xl border transition-colors',
                         selectedRole === UserRole.CUSTOMER
-                          ? 'border-[#C9A46A]/45 bg-[#C9A46A]/15 text-[#E8D4B0]'
-                          : 'border-white/10 bg-[#171A23] text-[#A5A5AC]',
+                          ? 'border-champagne/45 bg-champagne/15 text-accent-ink'
+                          : 'border-line bg-elevated text-ink-muted',
                       )}
                     >
                       <User className="h-5 w-5" />
                     </div>
-                    <h3 className="font-heading text-xl font-semibold text-[#F8F7F4]">
+                    <h3 className="font-heading text-xl font-semibold text-ink">
                       Customer
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#A5A5AC]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                       Save your location, explore style blueprints, and prepare for Phase 2 live salon bookings.
                     </p>
                   </button>
@@ -232,26 +232,26 @@ function RegisterFormContent() {
                       setValue('role', UserRole.SALON_OWNER, { shouldValidate: true })
                     }
                     className={cn(
-                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-all',
+                      'group flex flex-col items-start rounded-2xl border p-6 text-left transition-colors',
                       selectedRole === UserRole.SALON_OWNER
-                        ? 'border-[#C9A46A] bg-[#171A23] shadow-[0_12px_36px_rgba(201,164,106,0.14)]'
-                        : 'border-white/10 bg-[#08090D]/60 hover:border-white/25',
+                        ? 'border-champagne bg-elevated shadow-[0_10px_28px_rgba(201,164,106,0.12)]'
+                        : 'border-line bg-canvas hover:border-line-strong',
                     )}
                   >
                     <div
                       className={cn(
                         'mb-4 flex h-12 w-12 items-center justify-center rounded-xl border transition-colors',
                         selectedRole === UserRole.SALON_OWNER
-                          ? 'border-[#C9A46A]/45 bg-[#C9A46A]/15 text-[#E8D4B0]'
-                          : 'border-white/10 bg-[#171A23] text-[#A5A5AC]',
+                          ? 'border-champagne/45 bg-champagne/15 text-accent-ink'
+                          : 'border-line bg-elevated text-ink-muted',
                       )}
                     >
                       <Building2 className="h-5 w-5" />
                     </div>
-                    <h3 className="font-heading text-xl font-semibold text-[#F8F7F4]">
+                    <h3 className="font-heading text-xl font-semibold text-ink">
                       Salon Owner
                     </h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#A5A5AC]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                       Register your studio, upload branding &amp; hours, submit for verification, and onboard stylists.
                     </p>
                   </button>
@@ -270,10 +270,10 @@ function RegisterFormContent() {
             {step === 2 && (
               <motion.div
                 key="step-2"
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.25 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.18 }}
                 className="space-y-5"
               >
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -285,7 +285,9 @@ function RegisterFormContent() {
                       {...register('name')}
                     />
                     {errors.name && (
-                      <p className="text-xs text-rose-400">{errors.name.message}</p>
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
+                        {errors.name.message}
+                      </p>
                     )}
                   </div>
 
@@ -297,7 +299,9 @@ function RegisterFormContent() {
                       {...register('phone')}
                     />
                     {errors.phone && (
-                      <p className="text-xs text-rose-400">{errors.phone.message}</p>
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
+                        {errors.phone.message}
+                      </p>
                     )}
                   </div>
                 </div>
@@ -311,7 +315,9 @@ function RegisterFormContent() {
                     {...register('email')}
                   />
                   {errors.email && (
-                    <p className="text-xs text-rose-400">{errors.email.message}</p>
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
+                      {errors.email.message}
+                    </p>
                   )}
                 </div>
 
@@ -335,10 +341,10 @@ function RegisterFormContent() {
             {step === 3 && (
               <motion.div
                 key="step-3"
-                initial={{ opacity: 0, x: 16 }}
+                initial={{ opacity: 0, x: 10 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -16 }}
-                transition={{ duration: 0.25 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.18 }}
                 className="space-y-5"
               >
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -355,7 +361,7 @@ function RegisterFormContent() {
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
-                        className="absolute right-3 top-3 text-[#A5A5AC] hover:text-[#F8F7F4]"
+                        className="absolute right-3 top-3 text-ink-muted hover:text-ink"
                         aria-label={showPassword ? 'Hide password' : 'Show password'}
                       >
                         {showPassword ? (
@@ -366,7 +372,7 @@ function RegisterFormContent() {
                       </button>
                     </div>
                     {errors.password && (
-                      <p className="text-xs text-rose-400">
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
                         {errors.password.message}
                       </p>
                     )}
@@ -381,7 +387,7 @@ function RegisterFormContent() {
                       {...register('confirmPassword')}
                     />
                     {errors.confirmPassword && (
-                      <p className="text-xs text-rose-400">
+                      <p className="text-xs text-rose-500 dark:text-rose-400">
                         {errors.confirmPassword.message}
                       </p>
                     )}
@@ -389,19 +395,21 @@ function RegisterFormContent() {
                 </div>
 
                 {/* Live Password Strength Indicators */}
-                <div className="grid grid-cols-2 gap-2 rounded-2xl border border-white/10 bg-[#171A23] p-4 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 rounded-2xl border border-line bg-elevated p-4 sm:grid-cols-4">
                   {passwordChecks.map((check) => (
                     <div
                       key={check.label}
                       className={cn(
                         'flex items-center gap-1.5 text-xs',
-                        check.met ? 'text-emerald-300' : 'text-[#A5A5AC]',
+                        check.met
+                          ? 'text-emerald-700 dark:text-emerald-300'
+                          : 'text-ink-muted',
                       )}
                     >
                       <span
                         className={cn(
                           'h-2 w-2 rounded-full',
-                          check.met ? 'bg-emerald-400' : 'bg-white/20',
+                          check.met ? 'bg-emerald-500' : 'bg-line-strong',
                         )}
                       />
                       {check.label}
@@ -410,26 +418,26 @@ function RegisterFormContent() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="flex items-start gap-3 rounded-2xl border border-white/10 bg-[#171A23]/60 p-4 text-sm text-[#A5A5AC]">
+                  <label className="flex items-start gap-3 rounded-2xl border border-line bg-elevated/70 p-4 text-sm text-ink-muted">
                     <input
                       type="checkbox"
-                      className="mt-1 h-4 w-4 rounded border-white/20 accent-[#C9A46A]"
+                      className="mt-1 h-4 w-4 rounded border-line-strong accent-[#C9A46A]"
                       {...register('acceptTerms')}
                     />
                     <span>
                       I agree to the{' '}
-                      <Link href="/terms" className="text-[#E8D4B0] underline">
+                      <Link href="/terms" className="text-accent-ink underline">
                         Terms of Service
                       </Link>{' '}
                       and{' '}
-                      <Link href="/privacy" className="text-[#E8D4B0] underline">
+                      <Link href="/privacy" className="text-accent-ink underline">
                         Privacy Policy
                       </Link>
                       , and confirm that all registration details provided are accurate.
                     </span>
                   </label>
                   {errors.acceptTerms && (
-                    <p className="text-xs text-rose-400">
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
                       {errors.acceptTerms.message}
                     </p>
                   )}
@@ -470,11 +478,11 @@ function RegisterFormContent() {
           </AnimatePresence>
         </form>
 
-        <p className="mt-8 border-t border-white/10 pt-6 text-center text-sm text-[#A5A5AC]">
+        <p className="mt-8 border-t border-line pt-6 text-center text-sm text-ink-muted">
           Already have an account?{' '}
           <Link
             href="/login"
-            className="font-semibold text-[#E8D4B0] hover:text-[#C9A46A]"
+            className="font-semibold text-accent-ink hover:text-champagne"
           >
             Sign in
           </Link>
@@ -486,12 +494,12 @@ function RegisterFormContent() {
 
 export default function RegisterPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F8F7F4]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar />
       <main className="flex flex-1 items-center justify-center px-4 pb-12 pt-24 sm:px-6">
         <Suspense
           fallback={
-            <div className="h-96 w-full max-w-3xl animate-pulse rounded-3xl bg-white/[0.06]" />
+            <div className="h-96 w-full max-w-3xl animate-pulse rounded-3xl bg-elevated" />
           }
         >
           <RegisterFormContent />

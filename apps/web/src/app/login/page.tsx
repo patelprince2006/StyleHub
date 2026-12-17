@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LoginInput, loginSchema } from '@stylehub/shared';
-import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Eye,
@@ -72,17 +71,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#08090D] text-[#F8F7F4]">
+    <div className="flex min-h-screen flex-col bg-canvas text-ink">
       <Navbar />
 
       <main className="flex flex-1 items-center justify-center px-4 pb-12 pt-24 sm:px-6 lg:px-8">
         <PageTransition className="w-full max-w-5xl">
-          <div className="grid overflow-hidden rounded-3xl border border-white/10 bg-[#11131A] shadow-[0_30px_100px_rgba(0,0,0,0.65)] lg:grid-cols-12">
-            {/* Left Split Showcase */}
-            <div className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[#08090D] p-10 lg:col-span-5 lg:flex">
+          <div className="grid overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--card-shadow)] lg:grid-cols-12">
+            {/* Left Split Showcase (Dark editorial photo card) */}
+            <div className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-[#08090D] p-10 lg:col-span-5 lg:flex">
               <img
                 src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?auto=format&fit=crop&w=1000&q=80"
-                alt="Luxury dark salon studio interior"
+                alt="Luxury salon studio interior"
                 className="absolute inset-0 h-full w-full object-cover opacity-35"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/75 to-[#08090D]/60" />
@@ -91,19 +90,21 @@ export default function LoginPage() {
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#C9A46A]/40 bg-[#171A23]/90 text-[#C9A46A]">
                   <Scissors className="h-5 w-5" />
                 </div>
-                <Badge variant="bronze">Role-Routed Access</Badge>
+                <Badge className="border-[#C9A46A]/40 bg-[#C9A46A]/15 text-[#E8D4B0]">
+                  Role-Routed Access
+                </Badge>
                 <h2 className="font-heading text-3xl font-semibold leading-tight text-[#F8F7F4]">
                   Enter Your{' '}
                   <span className="font-serif italic font-medium text-[#E8D4B0]">
                     Private Atelier
                   </span>
                 </h2>
-                <p className="text-sm leading-relaxed text-[#A5A5AC]">
+                <p className="text-sm leading-relaxed text-[#D4D4D8]">
                   Sign in with your StyleHub credentials. Customers, Salon Owners, Stylists, and Platform Administrators are routed automatically to their dedicated workspace.
                 </p>
               </div>
 
-              <div className="relative z-10 space-y-3 rounded-2xl border border-white/10 bg-[#11131A]/85 p-5 backdrop-blur-md">
+              <div className="relative z-10 space-y-3 rounded-2xl border border-white/15 bg-[#11131A]/90 p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E8D4B0]">
                   <ShieldCheck className="h-4 w-4 text-[#C9A46A]" />
                   <span>JWT &amp; HttpOnly Session Security</span>
@@ -115,15 +116,15 @@ export default function LoginPage() {
             </div>
 
             {/* Right Login Form */}
-            <div className="bg-[#11131A] p-7 sm:p-11 lg:col-span-7">
+            <div className="bg-surface p-7 sm:p-11 lg:col-span-7">
               <div className="mb-8">
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#C9A46A]">
+                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
                   Member Access
                 </span>
-                <h1 className="mt-2 font-heading text-3xl font-semibold text-[#F8F7F4]">
+                <h1 className="mt-2 font-heading text-3xl font-semibold text-ink">
                   Sign In to StyleHub
                 </h1>
-                <p className="mt-1.5 text-sm text-[#A5A5AC]">
+                <p className="mt-1.5 text-sm text-ink-muted">
                   Enter your registered email and password to continue.
                 </p>
               </div>
@@ -140,7 +141,7 @@ export default function LoginPage() {
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
                   <div className="relative">
-                    <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-[#A5A5AC]" />
+                    <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-ink-muted" />
                     <Input
                       id="email"
                       type="email"
@@ -151,7 +152,9 @@ export default function LoginPage() {
                     />
                   </div>
                   {errors.email && (
-                    <p className="text-xs text-rose-400">{errors.email.message}</p>
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
+                      {errors.email.message}
+                    </p>
                   )}
                 </div>
 
@@ -169,7 +172,7 @@ export default function LoginPage() {
                       <DialogTrigger asChild>
                         <button
                           type="button"
-                          className="text-xs font-medium text-[#C9A46A] transition-colors hover:text-[#E8D4B0]"
+                          className="text-xs font-medium text-champagne transition-colors hover:text-accent-ink"
                         >
                           Forgot password?
                         </button>
@@ -213,7 +216,7 @@ export default function LoginPage() {
                   </div>
 
                   <div className="relative">
-                    <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-[#A5A5AC]" />
+                    <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-ink-muted" />
                     <Input
                       id="password"
                       type={showPassword ? 'text' : 'password'}
@@ -225,7 +228,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-3 text-[#A5A5AC] transition-colors hover:text-[#F8F7F4]"
+                      className="absolute right-3 top-3 text-ink-muted transition-colors hover:text-ink"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (
@@ -236,7 +239,7 @@ export default function LoginPage() {
                     </button>
                   </div>
                   {errors.password && (
-                    <p className="text-xs text-rose-400">
+                    <p className="text-xs text-rose-500 dark:text-rose-400">
                       {errors.password.message}
                     </p>
                   )}
@@ -262,11 +265,10 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              {/* Social Sign-In Preview Notice (Explicitly marked unavailable in Phase 1) */}
-              <div className="mt-7 space-y-3 border-t border-white/10 pt-6">
-                <div className="flex items-center justify-between text-xs text-[#A5A5AC]">
+              <div className="mt-7 space-y-3 border-t border-line pt-6">
+                <div className="flex items-center justify-between text-xs text-ink-muted">
                   <span>Social OAuth Providers</span>
-                  <span className="inline-flex items-center gap-1 text-[#C9A46A]">
+                  <span className="inline-flex items-center gap-1 text-champagne">
                     <Sparkles className="h-3 w-3" />
                     Unconfigured · Coming Phase 2
                   </span>
@@ -278,7 +280,7 @@ export default function LoginPage() {
                       type="button"
                       disabled
                       title="OAuth providers are not configured in this Phase 1 release"
-                      className="flex h-10 cursor-not-allowed items-center justify-center rounded-xl border border-white/10 bg-[#171A23]/60 px-3 text-xs font-medium text-[#A5A5AC]/60"
+                      className="flex h-10 cursor-not-allowed items-center justify-center rounded-xl border border-line bg-elevated px-3 text-xs font-medium text-ink-muted/70"
                     >
                       {label}
                     </button>
@@ -286,19 +288,15 @@ export default function LoginPage() {
                 </div>
               </div>
 
-              <motion.p
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className="mt-7 text-center text-sm text-[#A5A5AC]"
-              >
+              <p className="mt-7 text-center text-sm text-ink-muted">
                 New to StyleHub?{' '}
                 <Link
                   href="/register"
-                  className="font-semibold text-[#E8D4B0] transition-colors hover:text-[#C9A46A]"
+                  className="font-semibold text-accent-ink transition-colors hover:text-champagne"
                 >
                   Create an account
                 </Link>
-              </motion.p>
+              </p>
             </div>
           </div>
         </PageTransition>

@@ -45,8 +45,8 @@ export function DashboardShell({
 
   if (isLoading) {
     return (
-      <div className="flex min-h-screen bg-[#08090D]">
-        <div className="hidden w-72 border-r border-white/10 bg-[#11131A] p-6 lg:block">
+      <div className="flex min-h-screen bg-canvas">
+        <div className="hidden w-72 border-r border-line bg-surface p-6 lg:block">
           <Skeleton className="mb-8 h-10 w-40" />
           <div className="space-y-3">
             <Skeleton className="h-11 w-full" />
@@ -73,15 +73,15 @@ export function DashboardShell({
 
   if (!allowedRoles.includes(user.role)) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#08090D] px-4">
+      <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
         <div className="luxury-card max-w-md p-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-300">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-rose-500/30 bg-rose-500/10 text-rose-500 dark:text-rose-300">
             <ShieldAlert className="h-7 w-7" />
           </div>
-          <h1 className="font-heading text-2xl font-semibold text-[#F8F7F4]">
+          <h1 className="font-heading text-2xl font-semibold text-ink">
             Access Restricted
           </h1>
-          <p className="mt-2 text-sm text-[#A5A5AC]">
+          <p className="mt-2 text-sm text-ink-muted">
             Your account role ({formatRoleLabel(user.role)}) does not have permission to view this workspace.
           </p>
           <div className="mt-6 flex justify-center gap-3">
@@ -98,9 +98,9 @@ export function DashboardShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-[#08090D] text-[#F8F7F4]">
+    <div className="flex min-h-screen bg-canvas text-ink">
       {/* Desktop Sidebar */}
-      <aside className="hidden w-72 shrink-0 border-r border-white/10 bg-[#11131A] lg:block">
+      <aside className="hidden w-72 shrink-0 border-r border-line bg-surface lg:block">
         <div className="sticky top-0 h-screen overflow-y-auto">
           <Sidebar
             role={user.role}
@@ -116,10 +116,10 @@ export function DashboardShell({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 border-r border-white/10 bg-[#11131A] shadow-2xl">
+          <aside className="relative z-10 h-full w-72 border-r border-line bg-surface shadow-2xl">
             <Sidebar
               role={user.role}
               navItems={navItems}

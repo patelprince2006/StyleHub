@@ -61,8 +61,13 @@ export const contactFormSchema = z.object({
   message: z.string().trim().min(15, 'Message must be at least 15 characters').max(2000),
 });
 
+export const assignWorkerServicesSchema = z.object({
+  serviceIds: z.array(z.string().trim().min(1)),
+});
+
 export type CreateWorkerInput = z.infer<typeof createWorkerSchema>;
 export type UpdateWorkerInput = z.infer<typeof updateWorkerSchema>;
+export type AssignWorkerServicesInput = z.infer<typeof assignWorkerServicesSchema>;
 export type RejectSalonInput = z.infer<typeof rejectSalonSchema>;
 export type SuspendSalonInput = z.infer<typeof suspendSalonSchema>;
 export type ContactFormInput = z.infer<typeof contactFormSchema>;

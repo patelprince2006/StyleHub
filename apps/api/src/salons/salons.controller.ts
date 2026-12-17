@@ -5,19 +5,97 @@ import {
   createSalonSchema,
   UpdateSalonInput,
   updateSalonSchema,
+  UpdateSalonStatusInput,
+  updateSalonStatusSchema,
   UserRole,
 } from '@stylehub/shared';
 import { CurrentUser, RequestUser } from '../common/decorators/current-user.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { SalonsService } from './salons.service';
 
 @ApiTags('Salons')
-@ApiBearerAuth('access-token')
 @Controller('salons')
 export class SalonsController {
   constructor(private readonly salonsService: SalonsService) {}
 
+  @Public()
+  @Get()
+  @ApiOperation({
+    summary:
+      'Discover approved salons with search, filters (distance, rating, price, openNow, availableNow, services, gender), and sorting',
+  })
+  async discoverSalons(
+    @CurrentUser() user?: RequestUser,
+    @Query('search') search?: string,
+    @Query('city') city?: string,
+    @Query('category') category?: string,
+    @Query('genderFocus') genderFocus?: string,
+    @Query('minRating') minRating?: string,
+    @Query('maxPrice') maxPrice?: string,
+    @Query('openNow') openNow?: string,
+    @Query('availableNow') availableNow?: string,
+    @Query('haircutSpecialist') haircutSpecialist?: string,
+    @Query('lat') lat?: string,
+    @Query('lng') lng?: string,
+    @Query('radiusKm') radiusKm?: string,
+    @Query('sort') sort?: 'nearest' | 'rating' | 'price' | 'popular',
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.salonsService.discoverSalons(
+      {
+        search,
+        city,
+        category,
+        genderFocus,
+        minRating: minRating ? Number(minRating) : undefined,
+        maxPrice: maxPrice ? Number(maxPrice) : undefined,
+        openNow: openNow === 'true',
+        availableNow: availableNow === 'true',
+        haircutSpecialist: haircutSpecialist === 'true',
+        lat: lat ? Number(lat) : undefined,
+        lng: lng ? Number(lng) : undefined,
+        radiusKm: radiusKm ? Number(radiusKm) : undefined,
+        sort,
+        page: page ? Number(page) : 1,
+        limit: limit ? Number(limit) : 12,
+      },
+      user?.id,
+    );
+  }
+
+  @Public()
+  @Get('nearby')
+  @ApiOperation({
+    summary: 'Find nearest approved salons using geolocation / PostGIS / city fallback',
+  })
+  @ApiQuery({ name: 'lat', required: false, type: Number })
+  @ApiQuery({ name: 'lng', required: false, type: Number })
+  @ApiQuery({ name: 'radiusKm', required: false, type: Number })
+  @ApiQuery({ name: 'city', required: false, type: String })
+  async getNearbySalons(
+    @CurrentUser() user?: RequestUser,
+    @Query('lat') lat?: string,
+    @Query('lng') lng?: string,
+    @Query('radiusKm') radiusKm?: string,
+    @Query('city') city?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.salonsService.findNearbySalons({
+      lat: lat ? Number(lat) : undefined,
+      lng: lng ? Number(lng) : undefined,
+      radiusKm: radiusKm ? Number(radiusKm) : 25,
+      city,
+      page: page ? Number(page) : 1,
+      limit: limit ? Number(limit) : 12,
+      requesterId: user?.id,
+    });
+  }
+
+  @ApiBearerAuth('access-token')
   @Post()
   @Roles(UserRole.SALON_OWNER)
   @ApiOperation({ summary: 'Register a new salon (initial status: PENDING)' })
@@ -32,6 +110,7 @@ export class SalonsController {
     };
   }
 
+  @ApiBearerAuth('access-token')
   @Get('my')
   @Roles(UserRole.SALON_OWNER)
   @ApiOperation({ summary: 'List salons owned by the authenticated salon owner' })
@@ -49,16 +128,18 @@ export class SalonsController {
     );
   }
 
+  @Public()
   @Get(':id')
-  @ApiOperation({ summary: 'Get salon details (enforces verification & role access)' })
-  async getSalonById(@Param('id') id: string, @CurrentUser() user: RequestUser) {
-    const salon = await this.salonsService.getSalonById(id, {
-      id: user.id,
-      role: user.role,
-    });
+  @ApiOperation({ summary: 'Get salon details (public for APPROVED; RBAC for others)' })
+  async getSalonById(@Param('id') id: string, @CurrentUser() user?: RequestUser) {
+    const salon = await this.salonsService.getSalonById(
+      id,
+      user ? { id: user.id, role: user.role } : undefined,
+    );
     return { data: salon };
   }
 
+  @ApiBearerAuth('access-token')
   @Patch(':id')
   @Roles(UserRole.SALON_OWNER)
   @ApiOperation({ summary: 'Update owned salon details and business hours' })
@@ -70,6 +151,22 @@ export class SalonsController {
     const salon = await this.salonsService.updateSalon(id, user.id, body);
     return {
       message: 'Salon details updated successfully',
+      data: salon,
+    };
+  }
+
+  @ApiBearerAuth('access-token')
+  @Patch(':id/status')
+  @Roles(UserRole.SALON_OWNER)
+  @ApiOperation({ summary: 'Toggle salon operational status (OPEN, CLOSED, TEMPORARILY_CLOSED)' })
+  async updateSalonStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodValidationPipe(updateSalonStatusSchema)) body: UpdateSalonStatusInput,
+  ) {
+    const salon = await this.salonsService.updateOperationalStatus(id, user.id, body);
+    return {
+      message: `Salon status updated to ${body.operationalStatus}`,
       data: salon,
     };
   }

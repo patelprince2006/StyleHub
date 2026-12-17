@@ -43,23 +43,23 @@ export function NearbySalons() {
   return (
     <section
       id="discover-salons"
-      className="relative border-t border-white/10 bg-[#08090D] py-24 sm:py-32"
+      className="relative border-t border-line bg-canvas py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#C9A46A]">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
                 <Navigation className="h-3.5 w-3.5" />
                 <span>Curated Network · Showcase Directory</span>
               </div>
-              <h2 className="font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-5xl">
+              <h2 className="font-heading text-3xl font-semibold text-ink sm:text-5xl">
                 Discover Nearby{' '}
-                <span className="font-serif italic font-medium text-[#E8D4B0]">
+                <span className="font-serif italic font-medium text-accent-ink">
                   Verified Salons
                 </span>
               </h2>
-              <p className="text-sm leading-relaxed text-[#A5A5AC] sm:text-base">
+              <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
                 Browse illustrative flagship studios showing how verified StyleHub salons appear ahead of Phase 2 live GPS booking.
               </p>
             </div>
@@ -76,8 +76,8 @@ export function NearbySalons() {
         </Reveal>
 
         {/* Interactive Filter Controls */}
-        <Reveal delay={0.05}>
-          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 bg-[#11131A] p-3">
+        <Reveal delay={0.04}>
+          <div className="mb-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-surface p-3">
             <div className="flex flex-wrap items-center gap-2">
               {categories.map((cat) => (
                 <button
@@ -85,10 +85,10 @@ export function NearbySalons() {
                   type="button"
                   onClick={() => setCategoryFilter(cat)}
                   className={cn(
-                    'rounded-xl px-3.5 py-2 text-xs font-medium transition-all',
+                    'rounded-xl px-3.5 py-2 text-xs font-medium transition-colors',
                     categoryFilter === cat
-                      ? 'bg-[#C9A46A] text-[#08090D]'
-                      : 'text-[#A5A5AC] hover:bg-white/[0.06] hover:text-[#F8F7F4]',
+                      ? 'bg-champagne text-[#08090D]'
+                      : 'text-ink-muted hover:bg-elevated hover:text-ink',
                   )}
                 >
                   {cat === 'ALL' ? 'All Disciplines' : cat}
@@ -100,10 +100,10 @@ export function NearbySalons() {
               type="button"
               onClick={() => setOnlyOpen((prev) => !prev)}
               className={cn(
-                'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-all',
+                'inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors',
                 onlyOpen
-                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-                  : 'border-white/10 bg-[#171A23] text-[#A5A5AC] hover:text-[#F8F7F4]',
+                  ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'border-line bg-elevated text-ink-muted hover:text-ink',
               )}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -112,10 +112,9 @@ export function NearbySalons() {
           </div>
         </Reveal>
 
-        {/* Asymmetric 2x2 Editorial Bento Grid with 3D Tilt Cards */}
         {filteredSalons.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-white/15 bg-[#11131A] p-12 text-center">
-            <p className="text-sm text-[#A5A5AC]">
+          <div className="rounded-3xl border border-dashed border-line-strong bg-surface p-12 text-center">
+            <p className="text-sm text-ink-muted">
               No showcase salons match the current filter.
             </p>
             <Button
@@ -134,25 +133,24 @@ export function NearbySalons() {
         ) : (
           <div className="grid gap-7 md:grid-cols-2">
             {filteredSalons.map((salon, index) => (
-              <Reveal key={salon.id} delay={index * 0.07}>
-                <TiltCard maxTilt={6} className="h-full rounded-3xl">
-                  <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#171A23] transition-colors hover:border-[#C9A46A]/45">
+              <Reveal key={salon.id} delay={index * 0.04}>
+                <TiltCard className="h-full rounded-3xl">
+                  <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--card-shadow)] transition-colors hover:border-champagne/55">
                     <div className="relative h-64 overflow-hidden">
                       <img
                         src={salon.image}
                         alt={salon.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#171A23] via-[#08090D]/25 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/30 to-transparent" />
 
                       <div className="absolute inset-x-4 top-4 flex items-center justify-between gap-2">
                         <Badge
                           className={cn(
-                            'backdrop-blur-md',
                             salon.isOpen
-                              ? 'border-emerald-500/35 bg-emerald-950/75 text-emerald-300'
-                              : 'border-rose-500/35 bg-rose-950/75 text-rose-300',
+                              ? 'border-emerald-500/35 bg-emerald-950/85 text-emerald-300'
+                              : 'border-rose-500/35 bg-rose-950/85 text-rose-300',
                           )}
                         >
                           <span
@@ -164,7 +162,7 @@ export function NearbySalons() {
                           {salon.isOpen ? 'Open Now' : 'Closed'}
                         </Badge>
 
-                        <span className="rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 text-xs font-semibold text-[#E8D4B0] backdrop-blur-md">
+                        <span className="rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 text-xs font-semibold text-[#E8D4B0]">
                           {salon.distance} · {salon.priceRange}
                         </span>
                       </div>
@@ -178,7 +176,7 @@ export function NearbySalons() {
                             {salon.name}
                           </h3>
                         </div>
-                        <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-[#08090D]/85 px-2.5 py-1.5 backdrop-blur-md">
+                        <div className="flex items-center gap-1 rounded-xl border border-white/15 bg-[#08090D]/85 px-2.5 py-1.5">
                           <Star className="h-3.5 w-3.5 fill-[#C9A46A] text-[#C9A46A]" />
                           <span className="text-xs font-semibold text-[#F8F7F4]">
                             {salon.rating.toFixed(1)}
@@ -189,14 +187,14 @@ export function NearbySalons() {
 
                     <div className="flex flex-1 flex-col justify-between gap-5 p-6">
                       <div className="space-y-3">
-                        <p className="text-sm leading-relaxed text-[#A5A5AC]">
+                        <p className="text-sm leading-relaxed text-ink-muted">
                           {salon.description}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {salon.specialties.map((spec) => (
                             <span
                               key={spec}
-                              className="rounded-lg border border-white/10 bg-[#11131A] px-2.5 py-1 text-[11px] text-[#E8D4B0]/90"
+                              className="rounded-lg border border-line bg-elevated px-2.5 py-1 text-[11px] text-accent-ink"
                             >
                               {spec}
                             </span>
@@ -204,14 +202,14 @@ export function NearbySalons() {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-4">
-                        <div className="space-y-0.5 text-xs text-[#A5A5AC]">
-                          <p className="flex items-center gap-1.5 text-[#F8F7F4]">
-                            <MapPin className="h-3.5 w-3.5 text-[#C9A46A]" />
+                      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-4">
+                        <div className="space-y-0.5 text-xs text-ink-muted">
+                          <p className="flex items-center gap-1.5 text-ink">
+                            <MapPin className="h-3.5 w-3.5 text-champagne" />
                             {salon.neighborhood}, {salon.city}
                           </p>
                           <p className="flex items-center gap-1.5">
-                            <Clock className="h-3.5 w-3.5 text-[#C9A46A]" />
+                            <Clock className="h-3.5 w-3.5 text-champagne" />
                             {salon.hoursToday}
                           </p>
                         </div>
@@ -262,24 +260,24 @@ export function NearbySalons() {
                   alt={selectedSalon.name}
                   className="h-52 w-full rounded-2xl object-cover"
                 />
-                <p className="text-sm leading-relaxed text-[#A5A5AC]">
+                <p className="text-sm leading-relaxed text-ink-muted">
                   {selectedSalon.description}
                 </p>
-                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-[#171A23] p-4 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-elevated p-4 text-xs">
                   <div>
-                    <span className="text-[#A5A5AC]">Rating</span>
-                    <p className="mt-1 font-semibold text-[#F8F7F4]">
+                    <span className="text-ink-muted">Rating</span>
+                    <p className="mt-1 font-semibold text-ink">
                       {selectedSalon.rating.toFixed(1)} ★ ({selectedSalon.reviewCount} reviews)
                     </p>
                   </div>
                   <div>
-                    <span className="text-[#A5A5AC]">Today&apos;s Hours</span>
-                    <p className="mt-1 font-semibold text-[#F8F7F4]">
+                    <span className="text-ink-muted">Today&apos;s Hours</span>
+                    <p className="mt-1 font-semibold text-ink">
                       {selectedSalon.hoursToday}
                     </p>
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#C9A46A]/30 bg-[#C9A46A]/10 p-3 text-xs text-[#E8D4B0]">
+                <div className="rounded-xl border border-champagne/30 bg-champagne/10 p-3 text-xs text-accent-ink">
                   Illustrative showcase listing. Create an account now to access live salon discovery &amp; instant appointments when Phase 2 launches.
                 </div>
                 <div className="flex justify-end gap-3">
@@ -310,7 +308,7 @@ export function NearbySalons() {
             {SHOWCASE_SALONS.map((salon) => (
               <div
                 key={salon.id}
-                className="flex items-center gap-3.5 rounded-2xl border border-white/10 bg-[#171A23] p-3.5"
+                className="flex items-center gap-3.5 rounded-2xl border border-line bg-elevated p-3.5"
               >
                 <img
                   src={salon.image}
@@ -318,14 +316,14 @@ export function NearbySalons() {
                   className="h-16 w-16 shrink-0 rounded-xl object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-heading text-base font-semibold text-[#F8F7F4]">
+                  <p className="truncate font-heading text-base font-semibold text-ink">
                     {salon.name}
                   </p>
-                  <p className="truncate text-xs text-[#A5A5AC]">
+                  <p className="truncate text-xs text-ink-muted">
                     {salon.neighborhood} · {salon.distance}
                   </p>
                   <div className="mt-1.5 flex items-center gap-2">
-                    <span className="text-xs font-semibold text-[#C9A46A]">
+                    <span className="text-xs font-semibold text-champagne">
                       {salon.rating.toFixed(1)} ★
                     </span>
                     <button
@@ -334,7 +332,7 @@ export function NearbySalons() {
                         setShowAllModal(false);
                         setSelectedSalon(salon);
                       }}
-                      className="text-xs font-medium text-[#E8D4B0] hover:underline"
+                      className="text-xs font-medium text-accent-ink hover:underline"
                     >
                       Inspect &rarr;
                     </button>
@@ -344,8 +342,8 @@ export function NearbySalons() {
             ))}
           </div>
 
-          <div className="flex items-center justify-between border-t border-white/10 pt-4">
-            <span className="text-xs text-[#A5A5AC]">
+          <div className="flex items-center justify-between border-t border-line pt-4">
+            <span className="text-xs text-ink-muted">
               Own a salon? Submit your studio for verification.
             </span>
             <Link href="/register?role=SALON_OWNER">

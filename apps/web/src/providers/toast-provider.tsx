@@ -69,40 +69,40 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             return (
               <motion.div
                 key={item.id}
-                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                initial={{ opacity: 0, y: 12, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 12, scale: 0.96 }}
-                transition={{ duration: 0.22 }}
+                exit={{ opacity: 0, y: 10, scale: 0.97 }}
+                transition={{ duration: 0.18 }}
                 className={cn(
-                  'pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-2xl backdrop-blur-xl',
+                  'pointer-events-auto flex items-start gap-3 rounded-2xl border p-4 shadow-xl',
                   item.variant === 'success' &&
-                    'border-emerald-500/30 bg-[#111716]/95 text-emerald-100',
+                    'border-emerald-500/35 bg-surface text-emerald-900 dark:bg-[#111716] dark:text-emerald-100',
                   item.variant === 'error' &&
-                    'border-rose-500/30 bg-[#1A1114]/95 text-rose-100',
+                    'border-rose-500/35 bg-surface text-rose-900 dark:bg-[#1A1114] dark:text-rose-100',
                   item.variant === 'info' &&
-                    'border-[#C9A46A]/35 bg-[#171A23]/95 text-[#F8F7F4]',
+                    'border-champagne/35 bg-surface text-ink',
                 )}
               >
                 <Icon
                   className={cn(
                     'mt-0.5 h-4 w-4 shrink-0',
-                    item.variant === 'success' && 'text-emerald-400',
-                    item.variant === 'error' && 'text-rose-400',
-                    item.variant === 'info' && 'text-[#C9A46A]',
+                    item.variant === 'success' && 'text-emerald-500 dark:text-emerald-400',
+                    item.variant === 'error' && 'text-rose-500 dark:text-rose-400',
+                    item.variant === 'info' && 'text-champagne',
                   )}
                 />
                 <div className="min-w-0 flex-1">
                   {item.title && (
-                    <p className="text-xs font-semibold uppercase tracking-wider text-[#E8D4B0]">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-accent-ink">
                       {item.title}
                     </p>
                   )}
-                  <p className="text-sm leading-snug text-[#F8F7F4]/90">{item.message}</p>
+                  <p className="text-sm leading-snug text-ink/90">{item.message}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => dismiss(item.id)}
-                  className="rounded-lg p-1 text-[#A5A5AC] transition-colors hover:bg-white/10 hover:text-white"
+                  className="rounded-lg p-1 text-ink-muted transition-colors hover:bg-elevated hover:text-ink"
                   aria-label="Dismiss notification"
                 >
                   <X className="h-3.5 w-3.5" />

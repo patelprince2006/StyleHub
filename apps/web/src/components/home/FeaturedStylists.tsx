@@ -18,23 +18,23 @@ export function FeaturedStylists() {
   return (
     <section
       id="featured-stylists"
-      className="relative border-t border-white/10 bg-[#08090D] py-24 sm:py-32"
+      className="relative border-t border-line bg-canvas py-20 sm:py-28"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="mb-12 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C9A46A]">
+              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
                 Master Craftspeople
               </span>
-              <h2 className="mt-2 font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-5xl">
+              <h2 className="mt-2 font-heading text-3xl font-semibold text-ink sm:text-5xl">
                 Featured{' '}
-                <span className="font-serif italic font-medium text-[#E8D4B0]">
+                <span className="font-serif italic font-medium text-accent-ink">
                   Artisan Stylists
                 </span>
               </h2>
             </div>
-            <p className="max-w-md text-sm text-[#A5A5AC]">
+            <p className="max-w-md text-sm text-ink-muted">
               Select a stylist to inspect their specialization, years of craft, and signature lookbook portfolio.
             </p>
           </div>
@@ -46,11 +46,11 @@ export function FeaturedStylists() {
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeStylist.id}
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.35 }}
-                className="overflow-hidden rounded-3xl border border-white/10 bg-[#171A23]"
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.2 }}
+                className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--card-shadow)]"
               >
                 <div className="grid sm:grid-cols-12">
                   {/* Portrait */}
@@ -60,8 +60,8 @@ export function FeaturedStylists() {
                       alt={activeStylist.name}
                       className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#171A23] via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:to-[#171A23]/40" />
-                    <div className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 backdrop-blur-md">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/80 via-transparent to-transparent sm:bg-gradient-to-r sm:from-transparent sm:to-[#08090D]/30" />
+                    <div className="absolute bottom-4 left-4 flex items-center gap-1.5 rounded-full border border-white/15 bg-[#08090D]/85 px-3 py-1">
                       <Star className="h-3.5 w-3.5 fill-[#C9A46A] text-[#C9A46A]" />
                       <span className="text-xs font-semibold text-[#F8F7F4]">
                         {activeStylist.rating.toFixed(2)}
@@ -74,41 +74,41 @@ export function FeaturedStylists() {
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="bronze">{activeStylist.role}</Badge>
-                        <span className="inline-flex items-center gap-1 text-xs text-[#A5A5AC]">
-                          <Briefcase className="h-3.5 w-3.5 text-[#C9A46A]" />
+                        <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                          <Briefcase className="h-3.5 w-3.5 text-champagne" />
                           {activeStylist.experienceYears} yrs exp
                         </span>
                       </div>
 
                       <div>
-                        <h3 className="font-heading text-3xl font-semibold text-[#F8F7F4]">
+                        <h3 className="font-heading text-3xl font-semibold text-ink">
                           {activeStylist.name}
                         </h3>
-                        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-[#E8D4B0]">
-                          <MapPin className="h-3.5 w-3.5 text-[#C9A46A]" />
+                        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-accent-ink">
+                          <MapPin className="h-3.5 w-3.5 text-champagne" />
                           {activeStylist.salonName}
                         </p>
                       </div>
 
-                      <p className="text-sm leading-relaxed text-[#A5A5AC]">
+                      <p className="text-sm leading-relaxed text-ink-muted">
                         {activeStylist.bio}
                       </p>
 
-                      <div className="rounded-xl border border-white/10 bg-[#11131A] p-3 text-xs">
-                        <span className="text-[#A5A5AC]">Specialization: </span>
-                        <span className="font-medium text-[#F8F7F4]">
+                      <div className="rounded-xl border border-line bg-elevated p-3 text-xs">
+                        <span className="text-ink-muted">Specialization: </span>
+                        <span className="font-medium text-ink">
                           {activeStylist.specialization}
                         </span>
                       </div>
                     </div>
 
                     {/* Portfolio Preview Strip */}
-                    <div className="space-y-2.5 border-t border-white/10 pt-4">
+                    <div className="space-y-2.5 border-t border-line pt-4">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold uppercase tracking-[0.16em] text-[#C9A46A]">
+                        <span className="font-semibold uppercase tracking-[0.16em] text-champagne">
                           Portfolio Preview
                         </span>
-                        <span className="text-[#A5A5AC]">
+                        <span className="text-ink-muted">
                           {activeStylist.portfolio[activePortfolioIdx]?.title}
                         </span>
                       </div>
@@ -121,14 +121,14 @@ export function FeaturedStylists() {
                             className={cn(
                               'group relative aspect-[4/3] overflow-hidden rounded-xl border transition-all',
                               activePortfolioIdx === idx
-                                ? 'border-[#C9A46A] ring-2 ring-[#C9A46A]/30'
-                                : 'border-white/10 opacity-75 hover:opacity-100',
+                                ? 'border-champagne ring-2 ring-champagne/30'
+                                : 'border-line opacity-80 hover:opacity-100',
                             )}
                           >
                             <img
                               src={work.image}
                               alt={work.title}
-                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                              className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                             />
                           </button>
                         ))}
@@ -145,7 +145,7 @@ export function FeaturedStylists() {
             {SHOWCASE_STYLISTS.map((stylist, index) => {
               const selected = stylist.id === activeStylist.id;
               return (
-                <Reveal key={stylist.id} delay={index * 0.08}>
+                <Reveal key={stylist.id} delay={index * 0.04}>
                   <button
                     type="button"
                     onClick={() => {
@@ -153,10 +153,10 @@ export function FeaturedStylists() {
                       setActivePortfolioIdx(0);
                     }}
                     className={cn(
-                      'flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-all duration-300',
+                      'flex w-full items-center gap-4 rounded-2xl border p-4 text-left transition-colors duration-200',
                       selected
-                        ? 'border-[#C9A46A] bg-[#171A23] shadow-[0_12px_36px_rgba(201,164,106,0.12)]'
-                        : 'border-white/10 bg-[#11131A] hover:border-white/25 hover:bg-[#171A23]/60',
+                        ? 'border-champagne bg-elevated shadow-[0_10px_28px_rgba(201,164,106,0.12)]'
+                        : 'border-line bg-surface hover:border-line-strong hover:bg-elevated/60',
                     )}
                   >
                     <img
@@ -166,19 +166,19 @@ export function FeaturedStylists() {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <h4 className="truncate font-heading text-lg font-semibold text-[#F8F7F4]">
+                        <h4 className="truncate font-heading text-lg font-semibold text-ink">
                           {stylist.name}
                         </h4>
-                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#E8D4B0]">
-                          <Star className="h-3 w-3 fill-[#C9A46A] text-[#C9A46A]" />
+                        <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-ink">
+                          <Star className="h-3 w-3 fill-champagne text-champagne" />
                           {stylist.rating.toFixed(2)}
                         </span>
                       </div>
-                      <p className="truncate text-xs text-[#C9A46A]">
+                      <p className="truncate text-xs text-champagne">
                         {stylist.specialization}
                       </p>
-                      <p className="mt-1 flex items-center gap-1.5 text-xs text-[#A5A5AC]">
-                        <Award className="h-3 w-3 text-[#C9A46A]" />
+                      <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-muted">
+                        <Award className="h-3 w-3 text-champagne" />
                         {stylist.experienceYears} years · {stylist.salonName}
                       </p>
                     </div>

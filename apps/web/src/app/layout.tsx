@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import { Inter, Outfit, Playfair_Display } from 'next/font/google';
-import { CustomCursor } from '@/components/animations/CustomCursor';
 import { AuthProvider } from '@/providers/auth-provider';
 import { QueryProvider } from '@/providers/query-provider';
+import { SocketProvider } from '@/providers/socket-provider';
+import { ThemeProvider } from '@/providers/theme-provider';
 import { ToastProvider } from '@/providers/toast-provider';
 import './globals.css';
 
@@ -26,10 +27,27 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  title: 'StyleHub — AI-Powered Smart Salon & 3D Grooming Experience',
+  title: 'StyleHub — Smart Salon Management & Grooming Platform',
   description:
-    'Discover your signature look, explore verified luxury salons, and experience the future of smart grooming and salon management.',
+    'Discover your signature look, explore verified luxury salons, and experience modern smart grooming and salon management.',
 };
+
+const THEME_INIT_SCRIPT = `
+(function() {
+  try {
+    var saved = localStorage.getItem('stylehub-theme');
+    var dark = saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    var root = document.documentElement;
+    if (dark) {
+      root.classList.add('dark');
+      root.style.colorScheme = 'dark';
+    } else {
+      root.classList.remove('dark');
+      root.style.colorScheme = 'light';
+    }
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -39,17 +57,22 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${outfit.variable} ${inter.variable} ${playfair.variable} dark`}
+      suppressHydrationWarning
+      className={`${outfit.variable} ${inter.variable} ${playfair.variable}`}
     >
-      <body className="min-h-screen bg-[#08090D] text-[#F8F7F4] antialiased">
-        <QueryProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <CustomCursor />
-              {children}
-            </AuthProvider>
-          </ToastProvider>
-        </QueryProvider>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body className="min-h-screen bg-canvas text-ink antialiased transition-colors duration-200">
+        <ThemeProvider>
+          <QueryProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <SocketProvider>{children}</SocketProvider>
+              </AuthProvider>
+            </ToastProvider>
+          </QueryProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

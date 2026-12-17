@@ -1,18 +1,25 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
+import { AvailabilityModule } from './availability/availability.module';
+import { BookingsModule } from './bookings/bookings.module';
 import { AllExceptionsFilter } from './common/filters/http-exception.filter';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { TransformInterceptor } from './common/interceptors/transform.interceptor';
 import { validateEnv } from './config/env.config';
 import { ContactController } from './contact/contact.controller';
+import { FavoritesModule } from './favorites/favorites.module';
 import { HealthController } from './health.controller';
+import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { SalonsModule } from './salons/salons.module';
+import { ServicesModule } from './services/services.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { UsersModule } from './users/users.module';
 import { WorkersModule } from './workers/workers.module';
@@ -24,17 +31,33 @@ import { WorkersModule } from './workers/workers.module';
       envFilePath: ['.env', '../../.env'],
       validate: validateEnv,
     }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: process.env.NODE_ENV === 'test' ? 1000 : 120,
+      },
+    ]),
     PrismaModule,
     RedisModule,
+    NotificationsModule,
+    AvailabilityModule,
     AuthModule,
     UsersModule,
     SalonsModule,
     WorkersModule,
+    ServicesModule,
+    BookingsModule,
+    ReviewsModule,
+    FavoritesModule,
     AdminModule,
     UploadsModule,
   ],
   controllers: [HealthController, ContactController],
   providers: [
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,

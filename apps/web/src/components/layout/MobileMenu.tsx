@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LayoutDashboard, LogOut, Scissors, X } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { ThemeToggle } from '@/components/ui/theme-toggle';
 import { cn, getDashboardPathForRole } from '@/lib/utils';
 import { AuthUser } from '@stylehub/shared';
 
@@ -36,21 +37,21 @@ export function MobileMenu({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.22 }}
+          transition={{ duration: 0.18 }}
           className="fixed inset-0 z-50 lg:hidden"
         >
           <div
             onClick={onClose}
-            className="fixed inset-0 bg-black/75 backdrop-blur-md"
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
           <motion.nav
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+            transition={{ type: 'spring', stiffness: 340, damping: 34 }}
             aria-label="Mobile Navigation"
-            className="fixed inset-y-0 right-0 z-10 flex w-[82vw] max-w-sm flex-col justify-between border-l border-white/10 bg-[#08090D] p-6 shadow-2xl"
+            className="fixed inset-y-0 right-0 z-10 flex w-[82vw] max-w-sm flex-col justify-between border-l border-line bg-canvas p-6 shadow-2xl"
           >
             <div>
               <div className="mb-8 flex items-center justify-between">
@@ -59,58 +60,55 @@ export function MobileMenu({
                   onClick={onClose}
                   className="flex items-center gap-2.5"
                 >
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#C9A46A]/40 bg-[#171A23] text-[#C9A46A]">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-champagne/40 bg-elevated text-champagne">
                     <Scissors className="h-4 w-4" />
                   </div>
-                  <span className="font-heading text-lg font-semibold text-[#F8F7F4]">
+                  <span className="font-heading text-lg font-semibold text-ink">
                     StyleHub
                   </span>
                 </Link>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close mobile menu"
-                  className="rounded-xl p-2 text-[#A5A5AC] hover:bg-white/10 hover:text-white"
-                >
-                  <X className="h-5 w-5" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <ThemeToggle />
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Close mobile menu"
+                    className="rounded-xl p-2 text-ink-muted hover:bg-elevated hover:text-ink"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
               </div>
 
               <div className="space-y-1.5">
-                {links.map((link, idx) => {
+                {links.map((link) => {
                   const isActive =
                     link.href === '/'
                       ? pathname === '/'
                       : pathname === link.href;
                   return (
-                    <motion.div
+                    <Link
                       key={link.href}
-                      initial={{ opacity: 0, x: 16 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: idx * 0.04 }}
+                      href={link.href}
+                      onClick={onClose}
+                      className={cn(
+                        'flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors',
+                        isActive
+                          ? 'border border-champagne/30 bg-champagne/15 text-accent-ink'
+                          : 'text-ink-muted hover:bg-elevated hover:text-ink',
+                      )}
                     >
-                      <Link
-                        href={link.href}
-                        onClick={onClose}
-                        className={cn(
-                          'flex items-center justify-between rounded-xl px-4 py-3 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'bg-[#C9A46A]/15 text-[#E8D4B0] border border-[#C9A46A]/30'
-                            : 'text-[#A5A5AC] hover:bg-white/[0.05] hover:text-[#F8F7F4]',
-                        )}
-                      >
-                        <span>{link.label}</span>
-                        {isActive && (
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#C9A46A]" />
-                        )}
-                      </Link>
-                    </motion.div>
+                      <span>{link.label}</span>
+                      {isActive && (
+                        <span className="h-1.5 w-1.5 rounded-full bg-champagne" />
+                      )}
+                    </Link>
                   );
                 })}
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-white/10 pt-5">
+            <div className="space-y-3 border-t border-line pt-5">
               {user ? (
                 <>
                   <Link

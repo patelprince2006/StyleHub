@@ -13,37 +13,36 @@ export function FinalCTA() {
   };
 
   return (
-    <section className="relative border-t border-white/10 bg-[#08090D] px-4 py-24 sm:px-6 lg:px-8">
+    <section className="relative border-t border-line bg-canvas px-4 py-20 sm:px-6 lg:px-8">
       <Reveal>
-        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2.25rem] border border-[#C9A46A]/30 bg-gradient-to-br from-[#171A23] via-[#11131A] to-[#08090D] px-6 py-16 text-center shadow-[0_30px_100px_rgba(0,0,0,0.65)] sm:px-14 sm:py-24">
-          {/* Ambient golden rings */}
+        <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[2.25rem] border border-champagne/35 bg-gradient-to-br from-elevated via-surface to-canvas px-6 py-16 text-center shadow-[var(--card-shadow)] sm:px-14 sm:py-24">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C9A46A]/15"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[420px] w-[420px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-champagne/15"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C9A46A]/10"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-champagne/10"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(201,164,106,0.22),transparent_70%)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(201,164,106,0.2),transparent_70%)]"
           />
 
           <div className="relative z-10 mx-auto max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#C9A46A]/35 bg-[#08090D]/70 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-[#E8D4B0]">
-              <Sparkles className="h-3.5 w-3.5 text-[#C9A46A]" />
+            <div className="inline-flex items-center gap-2 rounded-full border border-champagne/35 bg-surface/85 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-ink">
+              <Sparkles className="h-3.5 w-3.5 text-champagne" />
               StyleHub Network
             </div>
 
-            <h2 className="font-heading text-3xl font-semibold uppercase tracking-tight text-[#F8F7F4] sm:text-5xl lg:text-6xl">
+            <h2 className="font-heading text-3xl font-semibold uppercase tracking-tight text-ink sm:text-5xl lg:text-6xl">
               READY FOR YOUR NEXT{' '}
               <span className="font-serif italic font-medium normal-case gold-gradient-text">
                 TRANSFORMATION?
               </span>
             </h2>
 
-            <p className="mx-auto max-w-xl text-sm leading-relaxed text-[#A5A5AC] sm:text-base">
+            <p className="mx-auto max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">
               Join discerning guests discovering curated salons—or submit your independent studio for verification and team onboarding today.
             </p>
 
@@ -66,7 +65,7 @@ export function FinalCTA() {
                     variant="outline"
                     className="rounded-full px-8"
                   >
-                    <Building2 className="h-4 w-4 text-[#C9A46A]" />
+                    <Building2 className="h-4 w-4 text-champagne" />
                     Register Your Salon
                   </Button>
                 </Link>

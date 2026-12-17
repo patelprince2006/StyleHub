@@ -2,29 +2,40 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  BookingDto,
+  BookingStatus,
+  getTodayIstDateString,
   UpdateProfileInput,
   updateProfileSchema,
   UserRole,
 } from '@stylehub/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Activity,
+  Bell,
+  CalendarCheck,
   CalendarClock,
+  Clock,
   Heart,
+  History,
   LayoutDashboard,
   Loader2,
+  Mail,
   MapPin,
-  Settings,
-  ShieldCheck,
-  Sparkles,
+  Navigation,
+  Phone,
+  RefreshCw,
+  Star,
   User as UserIcon,
+  XCircle,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PageTransition } from '@/components/animations/PageTransition';
+import { NotificationsPanel } from '@/components/dashboard/NotificationsPanel';
 import { StatsCard } from '@/components/dashboard/StatsCard';
 import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-shell';
+import { SalonCard } from '@/components/salons/SalonCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,21 +45,30 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ImageUploadField } from '@/components/ui/image-upload-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Textarea } from '@/components/ui/textarea';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
 import { apiClient, ApiClientError } from '@/lib/api-client';
-import { formatDate } from '@/lib/utils';
+import {
+  cn,
+  formatDate,
+  formatINR,
+  formatLocalYyyyMmDd,
+  getBookingStatusBadgeStyle,
+  getGoogleMapsDirectionsUrl,
+} from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
-
-const NAV_ITEMS: SidebarNavItem[] = [
-  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
-  { id: 'profile', label: 'Profile & Location', icon: <UserIcon className="h-4 w-4" /> },
-  { id: 'settings', label: 'Account Settings', icon: <Settings className="h-4 w-4" /> },
-];
 
 export default function CustomerDashboardPage() {
   const [activeTab, setActiveTab] = useState('overview');
@@ -56,6 +76,16 @@ export default function CustomerDashboardPage() {
     type: 'success' | 'error';
     message: string;
   } | null>(null);
+  const [inspectBooking, setInspectBooking] = useState<BookingDto | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<BookingDto | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [reschedTarget, setReschedTarget] = useState<BookingDto | null>(null);
+  const [reschedDate, setReschedDate] = useState(() => getTodayIstDateString());
+  const [reschedTime, setReschedTime] = useState('');
+  const [reviewTarget, setReviewTarget] = useState<BookingDto | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewComment, setReviewComment] = useState('');
+
   const { refreshUser } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -63,6 +93,41 @@ export default function CustomerDashboardPage() {
   const profileQuery = useQuery({
     queryKey: ['user-profile'],
     queryFn: async () => (await apiClient.users.getProfile()).data,
+  });
+
+  const bookingsQuery = useQuery({
+    queryKey: ['my-bookings'],
+    queryFn: async () => (await apiClient.bookings.getMy({ limit: 50 })).data,
+  });
+
+  const favoritesQuery = useQuery({
+    queryKey: ['favorites'],
+    queryFn: async () => (await apiClient.favorites.list()).data,
+  });
+
+  const unreadQuery = useQuery({
+    queryKey: ['notifications-unread'],
+    queryFn: async () => (await apiClient.notifications.unreadCount()).data,
+  });
+
+  const reschedAvailQuery = useQuery({
+    queryKey: [
+      'resched-availability',
+      reschedTarget?.salonId,
+      reschedDate,
+      reschedTarget?.serviceId,
+      reschedTarget?.workerId,
+    ],
+    queryFn: async () =>
+      (
+        await apiClient.availability.getSlots({
+          salonId: reschedTarget!.salonId,
+          date: reschedDate,
+          serviceId: reschedTarget!.serviceId,
+          workerId: reschedTarget!.workerId,
+        })
+      ).data,
+    enabled: Boolean(reschedTarget && reschedDate),
   });
 
   const {
@@ -103,7 +168,8 @@ export default function CustomerDashboardPage() {
   }, [profileQuery.data, reset]);
 
   const updateMutation = useMutation({
-    mutationFn: (payload: UpdateProfileInput) => apiClient.users.updateProfile(payload),
+    mutationFn: (payload: UpdateProfileInput) =>
+      apiClient.users.updateProfile(payload),
     onSuccess: async () => {
       const msg = 'Your personal profile and address were saved.';
       setFeedback({ type: 'success', message: msg });
@@ -119,17 +185,263 @@ export default function CustomerDashboardPage() {
     },
   });
 
+  const cancelMutation = useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      apiClient.bookings.cancel(id, { reason }),
+    onSuccess: async () => {
+      setCancelTarget(null);
+      setCancelReason('');
+      toast({
+        variant: 'info',
+        title: 'Appointment Cancelled',
+        message: 'The salon has been notified.',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Cannot Cancel Appointment',
+        message: err instanceof ApiClientError ? err.message : 'Cancellation failed.',
+      });
+    },
+  });
+
+  const rescheduleMutation = useMutation({
+    mutationFn: ({
+      id,
+      bookingDate,
+      startTime,
+    }: {
+      id: string;
+      bookingDate: string;
+      startTime: string;
+    }) => apiClient.bookings.reschedule(id, { bookingDate, startTime }),
+    onSuccess: async () => {
+      setReschedTarget(null);
+      setReschedTime('');
+      toast({
+        variant: 'success',
+        title: 'Reschedule Requested',
+        message: 'Your updated appointment time has been sent to the salon.',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Reschedule Failed',
+        message: err instanceof ApiClientError ? err.message : 'Please pick another slot.',
+      });
+    },
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: () =>
+      apiClient.reviews.create({
+        salonId: reviewTarget!.salonId,
+        bookingId: reviewTarget!.id,
+        workerId: reviewTarget!.workerId,
+        rating: reviewRating,
+        comment: reviewComment,
+      }),
+    onSuccess: async () => {
+      setReviewTarget(null);
+      setReviewComment('');
+      toast({
+        variant: 'success',
+        title: 'Review Submitted',
+        message: 'Thank you for rating your appointment!',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Review Failed',
+        message: err instanceof ApiClientError ? err.message : 'Could not publish review.',
+      });
+    },
+  });
+
+  const bookings = bookingsQuery.data ?? [];
+  const upcomingBookings = useMemo(
+    () => bookings.filter((b) => b.status === BookingStatus.ACCEPTED),
+    [bookings],
+  );
+  const pendingBookings = useMemo(
+    () => bookings.filter((b) => b.status === BookingStatus.PENDING),
+    [bookings],
+  );
+  const historyBookings = useMemo(
+    () =>
+      bookings.filter(
+        (b) =>
+          b.status === BookingStatus.COMPLETED ||
+          b.status === BookingStatus.REJECTED ||
+          b.status === BookingStatus.NO_SHOW,
+      ),
+    [bookings],
+  );
+  const cancelledBookings = useMemo(
+    () => bookings.filter((b) => b.status === BookingStatus.CANCELLED),
+    [bookings],
+  );
+
+  const navItems: SidebarNavItem[] = [
+    { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
+    {
+      id: 'upcoming',
+      label: 'Upcoming Appointments',
+      icon: <CalendarCheck className="h-4 w-4" />,
+      badge: upcomingBookings.length,
+    },
+    {
+      id: 'pending',
+      label: 'Pending Requests',
+      icon: <CalendarClock className="h-4 w-4" />,
+      badge: pendingBookings.length,
+    },
+    {
+      id: 'history',
+      label: 'Booking History',
+      icon: <History className="h-4 w-4" />,
+    },
+    {
+      id: 'cancelled',
+      label: 'Cancelled',
+      icon: <XCircle className="h-4 w-4" />,
+    },
+    {
+      id: 'favorites',
+      label: 'Favourite Salons',
+      icon: <Heart className="h-4 w-4" />,
+      badge: favoritesQuery.data?.length ?? 0,
+    },
+    {
+      id: 'notifications',
+      label: 'Notifications',
+      icon: <Bell className="h-4 w-4" />,
+      badge: unreadQuery.data?.unreadCount ?? 0,
+    },
+    { id: 'profile', label: 'My Profile', icon: <UserIcon className="h-4 w-4" /> },
+  ];
+
   const profile = profileQuery.data;
   const hasAddress = Boolean(
     profile?.customerProfile?.address && profile?.customerProfile?.city,
   );
 
+  const renderBookingList = (list: BookingDto[], emptyLabel: string) => {
+    if (bookingsQuery.isLoading) {
+      return <Skeleton className="h-40 w-full" />;
+    }
+    if (list.length === 0) {
+      return (
+        <Card>
+          <CardContent className="p-10 text-center">
+            <p className="font-medium text-ink">{emptyLabel}</p>
+            <Link href="/salons" className="mt-4 inline-block">
+              <Button size="sm">Explore Salons &amp; Book</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      );
+    }
+
+    return (
+      <div className="space-y-4">
+        {list.map((b) => {
+          const canModify =
+            b.status === BookingStatus.PENDING ||
+            b.status === BookingStatus.ACCEPTED;
+          return (
+            <Card key={b.id} className="overflow-hidden">
+              <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge className={getBookingStatusBadgeStyle(b.status)}>
+                      {b.status}
+                    </Badge>
+                    <span className="font-mono text-xs text-ink-muted">
+                      {b.bookingCode}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="font-heading text-lg font-semibold text-ink">
+                      {b.serviceNameSnapshot} · {formatINR(b.priceSnapshot)}
+                    </h3>
+                    <p className="text-xs text-ink-muted">
+                      {b.salon?.name} · Stylist: {b.worker?.user?.name}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-4 text-xs text-ink">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-champagne" />
+                      {formatLocalYyyyMmDd(b.bookingDate)} · {b.startTimeLocal} –{' '}
+                      {b.endTimeLocal} IST
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-ink-muted">
+                      <MapPin className="h-3.5 w-3.5 text-champagne" />
+                      {b.salon?.address}, {b.salon?.city}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setInspectBooking(b)}
+                  >
+                    Details
+                  </Button>
+                  {canModify && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setReschedTarget(b);
+                          setReschedDate(b.bookingDate);
+                          setReschedTime('');
+                        }}
+                      >
+                        <RefreshCw className="h-3.5 w-3.5" />
+                        Reschedule
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={() => setCancelTarget(b)}
+                      >
+                        Cancel
+                      </Button>
+                    </>
+                  )}
+                  {b.status === BookingStatus.COMPLETED && !b.review && (
+                    <Button size="sm" onClick={() => setReviewTarget(b)}>
+                      <Star className="h-3.5 w-3.5" />
+                      Leave Review
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <DashboardShell
       allowedRoles={[UserRole.CUSTOMER]}
       title="Customer Workspace"
-      subtitle="Manage your personal profile, saved location, and hospitality previews"
-      navItems={NAV_ITEMS}
+      subtitle="Manage appointments, saved salons, notifications, and personal profile"
+      navItems={navItems}
       activeTab={activeTab}
       onTabChange={(tab) => {
         setFeedback(null);
@@ -137,170 +449,152 @@ export default function CustomerDashboardPage() {
       }}
     >
       {profileQuery.isLoading ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          <Skeleton className="h-36" />
-          <Skeleton className="h-36" />
-          <Skeleton className="h-36" />
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
         </div>
       ) : (
         <PageTransition>
           {activeTab === 'overview' && (
             <div className="space-y-8">
-              {/* Welcome Hero Strip */}
-              <div className="flex flex-col justify-between gap-5 rounded-3xl border border-[#C9A46A]/25 bg-gradient-to-r from-[#171A23] via-[#14161F] to-[#11131A] p-6 sm:flex-row sm:items-center sm:p-8">
+              <div className="flex flex-col justify-between gap-5 rounded-3xl border border-champagne/30 bg-gradient-to-r from-elevated via-surface to-canvas p-6 sm:flex-row sm:items-center sm:p-8">
                 <div className="space-y-2">
                   <Badge variant="bronze">Member Concierge</Badge>
-                  <h2 className="font-heading text-2xl font-semibold text-[#F8F7F4] sm:text-3xl">
+                  <h2 className="font-heading text-2xl font-semibold text-ink sm:text-3xl">
                     Welcome back,{' '}
-                    <span className="font-serif italic font-medium text-[#E8D4B0]">
+                    <span className="font-serif italic font-medium text-accent-ink">
                       {profile?.name}
                     </span>
                   </h2>
-                  <p className="max-w-xl text-sm text-[#A5A5AC]">
-                    Keep your location details ready for personalized nearby salon recommendations and live chair booking in Phase 2.
+                  <p className="max-w-xl text-sm text-ink-muted">
+                    Track confirmed appointments, pending salon requests, and instant status updates in Asia/Kolkata time.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Button variant="outline" onClick={() => setActiveTab('profile')}>
-                    Edit Saved Location
-                  </Button>
-                  <Link href="/#ai-studio">
-                    <Button>Open AI Studio</Button>
+                  <Link href="/salons">
+                    <Button variant="outline">Explore Salons</Button>
+                  </Link>
+                  <Link href="/book">
+                    <Button>Book Appointment</Button>
                   </Link>
                 </div>
               </div>
 
-              {/* Summary Cards */}
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <StatsCard
                   tone="emerald"
-                  label="Account Status"
-                  value={profile?.isActive ? 'Active Member' : 'Inactive'}
-                  icon={<ShieldCheck className="h-5 w-5 text-emerald-400" />}
-                  sublabel={`Member since ${formatDate(profile?.createdAt)}`}
+                  label="Upcoming Confirmed"
+                  value={upcomingBookings.length}
+                  icon={<CalendarCheck className="h-5 w-5 text-emerald-500" />}
+                  sublabel="Accepted salon appointments"
                 />
-
+                <StatsCard
+                  tone="amber"
+                  label="Pending Requests"
+                  value={pendingBookings.length}
+                  icon={<CalendarClock className="h-5 w-5 text-amber-500" />}
+                  sublabel="Awaiting salon confirmation"
+                />
                 <StatsCard
                   tone="gold"
-                  label="Saved Location"
-                  value={
-                    hasAddress
-                      ? `${profile?.customerProfile?.city}, ${profile?.customerProfile?.state}`
-                      : 'Not Set Yet'
-                  }
-                  icon={<MapPin className="h-5 w-5 text-[#C9A46A]" />}
-                  sublabel={
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab('profile')}
-                      className="font-semibold text-[#E8D4B0] hover:underline"
-                    >
-                      {hasAddress
-                        ? 'Update saved address'
-                        : 'Add your address for Phase 2 discovery'}
-                    </button>
-                  }
+                  label="Favourite Salons"
+                  value={favoritesQuery.data?.length ?? 0}
+                  icon={<Heart className="h-5 w-5 text-champagne" />}
+                  sublabel="Saved verified studios"
                 />
-
                 <StatsCard
-                  label="Platform Phase"
-                  value="Phase 1 Ready"
-                  icon={<Sparkles className="h-5 w-5 text-[#C9A46A]" />}
-                  sublabel="Profile & preferences active. Live booking launches next."
+                  label="Completed Visits"
+                  value={
+                    bookings.filter((b) => b.status === BookingStatus.COMPLETED).length
+                  }
+                  icon={<Star className="h-5 w-5 text-champagne" />}
+                  sublabel={`Member since ${formatDate(profile?.createdAt)}`}
                 />
               </div>
 
-              {/* Appointments & Favorite Salons Placeholders + Recent Activity */}
-              <div className="grid gap-6 lg:grid-cols-12">
-                <Card className="border-dashed border-white/15 bg-[#11131A] lg:col-span-4">
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C9A46A]/30 bg-[#171A23] text-[#C9A46A]">
-                        <CalendarClock className="h-5 w-5" />
-                      </div>
-                      <Badge variant="bronze">Phase 2 Preview</Badge>
-                    </div>
-                    <CardTitle className="pt-2">Upcoming Appointments</CardTitle>
-                    <CardDescription>Real-time studio scheduling</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="rounded-2xl border border-white/10 bg-[#171A23] p-5 text-center">
-                      <p className="font-medium text-[#F8F7F4]">
-                        No Upcoming Appointments
-                      </p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#A5A5AC]">
-                        Live appointment scheduling activates in Phase 2 once verified salons publish service menus.
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-dashed border-white/15 bg-[#11131A] lg:col-span-4">
-                  <CardHeader>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#C9A46A]/30 bg-[#171A23] text-[#C9A46A]">
-                        <Heart className="h-5 w-5" />
-                      </div>
-                      <Badge variant="bronze">Phase 2 Preview</Badge>
-                    </div>
-                    <CardTitle className="pt-2">Favorite Salons</CardTitle>
-                    <CardDescription>Curated personal shortlist</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="rounded-2xl border border-white/10 bg-[#171A23] p-5 text-center">
-                      <p className="font-medium text-[#F8F7F4]">
-                        Saved Studios Coming Soon
-                      </p>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#A5A5AC]">
-                        Save your address now so you receive tailored nearby salon matches as Phase 2 launches.
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="lg:col-span-4">
-                  <CardHeader>
-                    <div className="flex items-center gap-2">
-                      <Activity className="h-4 w-4 text-[#C9A46A]" />
-                      <CardTitle>Recent Activity</CardTitle>
-                    </div>
-                    <CardDescription>Account &amp; profile milestones</CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3 text-xs">
-                      <div className="flex items-start justify-between rounded-xl border border-white/10 bg-[#11131A] p-3">
-                        <div>
-                          <p className="font-medium text-[#F8F7F4]">Account Activated</p>
-                          <p className="text-[#A5A5AC]">Customer role verified</p>
-                        </div>
-                        <span className="text-[#E8D4B0]">
-                          {formatDate(profile?.createdAt)}
-                        </span>
-                      </div>
-                      <div className="flex items-start justify-between rounded-xl border border-white/10 bg-[#11131A] p-3">
-                        <div>
-                          <p className="font-medium text-[#F8F7F4]">Profile Updated</p>
-                          <p className="text-[#A5A5AC]">
-                            {hasAddress ? 'Location coordinates saved' : 'Awaiting saved address'}
-                          </p>
-                        </div>
-                        <span className="text-[#E8D4B0]">
-                          {formatDate(profile?.updatedAt)}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <h3 className="font-heading text-xl font-semibold text-ink">
+                    Recent Appointments
+                  </h3>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setActiveTab('upcoming')}
+                  >
+                    View all &rarr;
+                  </Button>
+                </div>
+                {renderBookingList(
+                  bookings.slice(0, 3),
+                  'You have no appointments yet. Discover nearby salons to book your first visit.',
+                )}
               </div>
             </div>
           )}
+
+          {activeTab === 'upcoming' &&
+            renderBookingList(
+              upcomingBookings,
+              'No confirmed upcoming appointments right now.',
+            )}
+
+          {activeTab === 'pending' &&
+            renderBookingList(
+              pendingBookings,
+              'No pending booking requests.',
+            )}
+
+          {activeTab === 'history' &&
+            renderBookingList(
+              historyBookings,
+              'Your completed and past appointments will appear here.',
+            )}
+
+          {activeTab === 'cancelled' &&
+            renderBookingList(
+              cancelledBookings,
+              'No cancelled appointments.',
+            )}
+
+          {activeTab === 'favorites' && (
+            <div className="space-y-5">
+              <h2 className="font-heading text-2xl font-semibold text-ink">
+                Favourite Salons
+              </h2>
+              {favoritesQuery.isLoading ? (
+                <Skeleton className="h-64 w-full" />
+              ) : !favoritesQuery.data?.length ? (
+                <Card>
+                  <CardContent className="p-10 text-center">
+                    <p className="text-sm text-ink-muted">
+                      You have not saved any favourite salons yet.
+                    </p>
+                    <Link href="/salons" className="mt-4 inline-block">
+                      <Button size="sm">Discover Salons</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {favoritesQuery.data.map((fav) => (
+                    <SalonCard key={fav.id} salon={fav.salon} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeTab === 'notifications' && <NotificationsPanel />}
 
           {activeTab === 'profile' && (
             <Card>
               <CardHeader>
                 <CardTitle>Personal Information &amp; Saved Location</CardTitle>
                 <CardDescription>
-                  Keep your contact details, avatar, and address up to date.
+                  Keep your contact details, avatar, and address up to date for nearby discovery.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -329,7 +623,7 @@ export default function CustomerDashboardPage() {
                       <Label htmlFor="name">Full Name</Label>
                       <Input id="name" {...register('name')} />
                       {errors.name && (
-                        <p className="text-xs text-rose-400">{errors.name.message}</p>
+                        <p className="text-xs text-rose-500">{errors.name.message}</p>
                       )}
                     </div>
 
@@ -337,44 +631,39 @@ export default function CustomerDashboardPage() {
                       <Label htmlFor="phone">Phone Number</Label>
                       <Input id="phone" {...register('phone')} />
                       {errors.phone && (
-                        <p className="text-xs text-rose-400">{errors.phone.message}</p>
+                        <p className="text-xs text-rose-500">{errors.phone.message}</p>
                       )}
                     </div>
                   </div>
 
-                  <div className="border-t border-white/10 pt-5">
-                    <h4 className="mb-4 font-heading text-lg font-semibold text-[#F8F7F4]">
+                  <div className="border-t border-line pt-5">
+                    <h4 className="mb-4 font-heading text-lg font-semibold text-ink">
                       Saved Address &amp; Location
                     </h4>
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div className="space-y-2 sm:col-span-2">
                         <Label htmlFor="address">Street Address</Label>
-                        <Input
-                          id="address"
-                          placeholder="742 Madison Avenue, Apt 4B"
-                          {...register('address')}
-                        />
+                        <Input id="address" {...register('address')} />
                       </div>
-
                       <div className="space-y-2">
                         <Label htmlFor="city">City</Label>
-                        <Input id="city" placeholder="New York" {...register('city')} />
+                        <Input id="city" {...register('city')} />
                       </div>
-
                       <div className="space-y-2">
-                        <Label htmlFor="state">State / Province</Label>
-                        <Input id="state" placeholder="NY" {...register('state')} />
+                        <Label htmlFor="state">State</Label>
+                        <Input id="state" {...register('state')} />
                       </div>
-
                       <div className="space-y-2">
                         <Label htmlFor="postalCode">Postal Code</Label>
-                        <Input
-                          id="postalCode"
-                          placeholder="10065"
-                          {...register('postalCode')}
-                        />
+                        <Input id="postalCode" {...register('postalCode')} />
                       </div>
                     </div>
+                    {hasAddress && (
+                      <p className="mt-2 text-xs text-ink-muted">
+                        Saved location: {profile?.customerProfile?.city},{' '}
+                        {profile?.customerProfile?.state}
+                      </p>
+                    )}
                   </div>
 
                   <Button type="submit" disabled={updateMutation.isPending}>
@@ -391,37 +680,287 @@ export default function CustomerDashboardPage() {
               </CardContent>
             </Card>
           )}
-
-          {activeTab === 'settings' && (
-            <Card>
-              <CardHeader>
-                <CardTitle>Account Settings</CardTitle>
-                <CardDescription>
-                  Security and account status overview for your StyleHub customer profile.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm">
-                <div className="flex flex-col justify-between gap-2 rounded-2xl border border-white/10 bg-[#11131A] p-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="font-medium text-[#F8F7F4]">Registered Email</p>
-                    <p className="text-[#A5A5AC]">{profile?.email}</p>
-                  </div>
-                  <Badge variant="outline">Verified Format</Badge>
-                </div>
-                <div className="flex flex-col justify-between gap-2 rounded-2xl border border-white/10 bg-[#11131A] p-4 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="font-medium text-[#F8F7F4]">Account Role</p>
-                    <p className="text-[#A5A5AC]">
-                      Customer (Standard Hospitality Access)
-                    </p>
-                  </div>
-                  <Badge variant="bronze">CUSTOMER</Badge>
-                </div>
-              </CardContent>
-            </Card>
-          )}
         </PageTransition>
       )}
+
+      {/* Inspect Booking Details & Contact Salon Modal */}
+      <Dialog
+        open={Boolean(inspectBooking)}
+        onOpenChange={(o) => !o && setInspectBooking(null)}
+      >
+        <DialogContent className="max-w-lg">
+          {inspectBooking && (
+            <>
+              <DialogHeader>
+                <div className="flex items-center gap-2">
+                  <Badge className={getBookingStatusBadgeStyle(inspectBooking.status)}>
+                    {inspectBooking.status}
+                  </Badge>
+                  <span className="font-mono text-xs text-ink-muted">
+                    {inspectBooking.bookingCode}
+                  </span>
+                </div>
+                <DialogTitle className="pt-2">
+                  {inspectBooking.serviceNameSnapshot}
+                </DialogTitle>
+                <DialogDescription>
+                  {inspectBooking.salon?.name} ·{' '}
+                  {formatLocalYyyyMmDd(inspectBooking.bookingDate)} at{' '}
+                  {inspectBooking.startTimeLocal} IST
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 text-sm">
+                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-elevated p-4 text-xs">
+                  <div>
+                    <span className="text-ink-muted">Price &amp; Duration</span>
+                    <p className="mt-1 font-semibold text-ink">
+                      {formatINR(inspectBooking.priceSnapshot)} ·{' '}
+                      {inspectBooking.durationSnapshot} min
+                    </p>
+                  </div>
+                  <div>
+                    <span className="text-ink-muted">Assigned Stylist</span>
+                    <p className="mt-1 font-semibold text-ink">
+                      {inspectBooking.worker?.user?.name}
+                    </p>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-ink-muted">Salon Address</span>
+                    <p className="mt-1 font-medium text-ink">
+                      {inspectBooking.salon?.address}, {inspectBooking.salon?.city}
+                    </p>
+                  </div>
+                </div>
+
+                {inspectBooking.notes && (
+                  <div className="rounded-xl border border-line bg-canvas p-3 text-xs text-ink-muted">
+                    <strong className="text-ink">Your Notes:</strong> {inspectBooking.notes}
+                  </div>
+                )}
+
+                {inspectBooking.rejectionReason && (
+                  <FeedbackBanner
+                    type="error"
+                    message={`Rejection Note: ${inspectBooking.rejectionReason}`}
+                  />
+                )}
+
+                {inspectBooking.cancellationReason && (
+                  <FeedbackBanner
+                    type="info"
+                    message={`Cancellation Note: ${inspectBooking.cancellationReason}`}
+                  />
+                )}
+
+                <div className="flex flex-wrap gap-2 border-t border-line pt-4">
+                  {inspectBooking.salon?.phone && (
+                    <a href={`tel:${inspectBooking.salon.phone}`}>
+                      <Button size="sm" variant="outline">
+                        <Phone className="h-3.5 w-3.5 text-champagne" />
+                        Call Salon
+                      </Button>
+                    </a>
+                  )}
+                  {inspectBooking.salon?.email && (
+                    <a href={`mailto:${inspectBooking.salon.email}`}>
+                      <Button size="sm" variant="outline">
+                        <Mail className="h-3.5 w-3.5 text-champagne" />
+                        Email Salon
+                      </Button>
+                    </a>
+                  )}
+                  {inspectBooking.salon && (
+                    <a
+                      href={getGoogleMapsDirectionsUrl(inspectBooking.salon)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <Button size="sm" variant="outline">
+                        <Navigation className="h-3.5 w-3.5 text-champagne" />
+                        Directions
+                      </Button>
+                    </a>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Cancel Modal */}
+      <Dialog
+        open={Boolean(cancelTarget)}
+        onOpenChange={(o) => !o && setCancelTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel Appointment</DialogTitle>
+            <DialogDescription>
+              {cancelTarget?.salon?.cancellationPolicy ||
+                `Cancellations are allowed up to ${cancelTarget?.salon?.cancellationWindowMinutes ?? 120} minutes before the appointment.`}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Reason (Optional)</Label>
+              <Textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                placeholder="Let the salon know why you are cancelling..."
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setCancelTarget(null)}>
+                Keep Appointment
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={cancelMutation.isPending}
+                onClick={() =>
+                  cancelTarget &&
+                  cancelMutation.mutate({
+                    id: cancelTarget.id,
+                    reason: cancelReason.trim() || undefined,
+                  })
+                }
+              >
+                {cancelMutation.isPending ? 'Cancelling...' : 'Confirm Cancel'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Reschedule Modal */}
+      <Dialog
+        open={Boolean(reschedTarget)}
+        onOpenChange={(o) => !o && setReschedTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Reschedule Appointment</DialogTitle>
+            <DialogDescription>
+              Choose a new available date and time in Asia/Kolkata for{' '}
+              {reschedTarget?.serviceNameSnapshot}.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>New Date</Label>
+              <Input
+                type="date"
+                min={getTodayIstDateString()}
+                value={reschedDate}
+                onChange={(e) => {
+                  setReschedDate(e.target.value);
+                  setReschedTime('');
+                }}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Available Slots (IST)</Label>
+              {reschedAvailQuery.isLoading ? (
+                <Skeleton className="h-24 w-full" />
+              ) : !reschedAvailQuery.data?.slots.length ? (
+                <p className="text-xs text-ink-muted">
+                  {reschedAvailQuery.data?.closureReason ||
+                    'No slots available on this date.'}
+                </p>
+              ) : (
+                <div className="grid grid-cols-4 gap-2">
+                  {reschedAvailQuery.data.slots.map((s) => (
+                    <button
+                      key={s.startTime}
+                      type="button"
+                      onClick={() => setReschedTime(s.startTime)}
+                      className={cn(
+                        'rounded-xl border py-2 text-xs font-semibold transition-colors',
+                        reschedTime === s.startTime
+                          ? 'border-champagne bg-champagne text-[#08090D]'
+                          : 'border-line bg-canvas text-ink hover:border-champagne',
+                      )}
+                    >
+                      {s.startTime}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setReschedTarget(null)}>
+                Cancel
+              </Button>
+              <Button
+                disabled={!reschedTime || rescheduleMutation.isPending}
+                onClick={() =>
+                  reschedTarget &&
+                  rescheduleMutation.mutate({
+                    id: reschedTarget.id,
+                    bookingDate: reschedDate,
+                    startTime: reschedTime,
+                  })
+                }
+              >
+                {rescheduleMutation.isPending ? 'Updating...' : 'Confirm Reschedule'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Review Modal */}
+      <Dialog
+        open={Boolean(reviewTarget)}
+        onOpenChange={(o) => !o && setReviewTarget(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rate Your Visit</DialogTitle>
+            <DialogDescription>
+              {reviewTarget?.salon?.name} · {reviewTarget?.serviceNameSnapshot}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewRating(star)}
+                  className="p-1"
+                >
+                  <Star
+                    className={cn(
+                      'h-6 w-6',
+                      star <= reviewRating
+                        ? 'fill-champagne text-champagne'
+                        : 'text-ink-muted',
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            <Textarea
+              value={reviewComment}
+              onChange={(e) => setReviewComment(e.target.value)}
+              placeholder="Share your feedback about the stylist and service..."
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setReviewTarget(null)}>
+                Close
+              </Button>
+              <Button
+                disabled={reviewComment.trim().length < 5 || reviewMutation.isPending}
+                onClick={() => reviewMutation.mutate()}
+              >
+                {reviewMutation.isPending ? 'Submitting...' : 'Submit Review'}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </DashboardShell>
   );
 }

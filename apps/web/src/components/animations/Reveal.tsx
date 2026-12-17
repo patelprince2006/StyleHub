@@ -17,7 +17,7 @@ export function Reveal({
   className,
   delay = 0,
   direction = 'up',
-  distance = 24,
+  distance = 12,
 }: RevealProps) {
   const prefersReduced = useReducedMotion();
 
@@ -37,10 +37,10 @@ export function Reveal({
     <motion.div
       initial={{ opacity: 0, ...offset }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 0.08 }}
       transition={{
-        duration: 0.65,
-        delay,
+        duration: 0.3,
+        delay: Math.min(delay, 0.15),
         ease: [0.22, 1, 0.36, 1],
       }}
       className={cn(className)}

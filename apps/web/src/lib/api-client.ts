@@ -1,20 +1,45 @@
 import {
   AdminDashboardDto,
   ApiResponse,
+  AssignServiceWorkersInput,
+  AssignWorkerServicesInput,
   AuthUser,
+  BookingDto,
+  BookingStatus,
+  CancelBookingInput,
   ContactFormInput,
+  CreateBookingInput,
+  CreateReviewInput,
+  CreateSalonHolidayInput,
   CreateSalonInput,
+  CreateServiceInput,
   CreateWorkerInput,
+  CreateWorkerLeaveInput,
+  FavoriteSalonDto,
   LoginInput,
+  NotificationDto,
+  OwnerBookingOverviewDto,
   PaginationMeta,
   PublicRegisterInput,
+  RegisterDeviceTokenInput,
+  RejectBookingInput,
+  RescheduleBookingInput,
+  ReviewDto,
+  SalonAvailabilityResponseDto,
   SalonDto,
+  SalonHolidayDto,
+  ServiceDto,
   UpdateProfileInput,
   UpdateSalonInput,
+  UpdateSalonStatusInput,
+  UpdateServiceInput,
   UpdateWorkerInput,
+  UpdateWorkerScheduleInput,
   UserRole,
   VerificationStatus,
+  WorkerLeaveDto,
   WorkerProfileDto,
+  WorkerScheduleDto,
 } from '@stylehub/shared';
 
 const API_BASE_URL =
@@ -118,6 +143,24 @@ export interface AuthSessionPayload {
   refreshToken: string;
 }
 
+export interface DiscoverSalonsParams {
+  search?: string;
+  city?: string;
+  category?: string;
+  genderFocus?: string;
+  minRating?: number;
+  maxPrice?: number;
+  openNow?: boolean;
+  availableNow?: boolean;
+  haircutSpecialist?: boolean;
+  lat?: number;
+  lng?: number;
+  radiusKm?: number;
+  sort?: 'nearest' | 'rating' | 'price' | 'popular';
+  page?: number;
+  limit?: number;
+}
+
 export const apiClient = {
   auth: {
     register: (data: PublicRegisterInput) =>
@@ -155,6 +198,36 @@ export const apiClient = {
   },
 
   salons: {
+    discover: (params: DiscoverSalonsParams = {}) => {
+      const qs = new URLSearchParams();
+      if (params.search) qs.set('search', params.search);
+      if (params.city) qs.set('city', params.city);
+      if (params.category && params.category !== 'ALL') qs.set('category', params.category);
+      if (params.genderFocus && params.genderFocus !== 'ALL') qs.set('genderFocus', params.genderFocus);
+      if (params.minRating) qs.set('minRating', String(params.minRating));
+      if (params.maxPrice) qs.set('maxPrice', String(params.maxPrice));
+      if (params.openNow) qs.set('openNow', 'true');
+      if (params.availableNow) qs.set('availableNow', 'true');
+      if (params.haircutSpecialist) qs.set('haircutSpecialist', 'true');
+      if (params.lat !== undefined) qs.set('lat', String(params.lat));
+      if (params.lng !== undefined) qs.set('lng', String(params.lng));
+      if (params.radiusKm !== undefined) qs.set('radiusKm', String(params.radiusKm));
+      if (params.sort) qs.set('sort', params.sort);
+      if (params.page) qs.set('page', String(params.page));
+      if (params.limit) qs.set('limit', String(params.limit));
+      return request<SalonDto[]>(`/salons?${qs.toString()}`) as Promise<
+        ApiResponse<SalonDto[]> & { meta: PaginationMeta }
+      >;
+    },
+    nearby: (params: { lat?: number; lng?: number; radiusKm?: number; city?: string; limit?: number } = {}) => {
+      const qs = new URLSearchParams();
+      if (params.lat !== undefined) qs.set('lat', String(params.lat));
+      if (params.lng !== undefined) qs.set('lng', String(params.lng));
+      if (params.radiusKm !== undefined) qs.set('radiusKm', String(params.radiusKm));
+      if (params.city) qs.set('city', params.city);
+      if (params.limit) qs.set('limit', String(params.limit));
+      return request<SalonDto[]>(`/salons/nearby?${qs.toString()}`);
+    },
     create: (data: CreateSalonInput) =>
       request<SalonDto>('/salons', {
         method: 'POST',
@@ -168,11 +241,64 @@ export const apiClient = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
+    updateStatus: (id: string, data: UpdateSalonStatusInput) =>
+      request<SalonDto>(`/salons/${id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    getHolidays: (salonId: string) =>
+      request<SalonHolidayDto[]>(`/salons/${salonId}/holidays`),
+    upsertHoliday: (salonId: string, data: CreateSalonHolidayInput) =>
+      request<SalonHolidayDto>(`/salons/${salonId}/holidays`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    deleteHoliday: (salonId: string, holidayId: string) =>
+      request<{ deleted: boolean }>(`/salons/${salonId}/holidays/${holidayId}`, {
+        method: 'DELETE',
+      }),
+  },
+
+  services: {
+    popular: (limit = 8) =>
+      request<Array<ServiceDto & { salon?: Pick<SalonDto, 'id' | 'name' | 'city' | 'averageRating'> }>>(
+        `/services/popular?limit=${limit}`,
+      ),
+    listBySalon: (salonId: string, includeInactive = false) =>
+      request<ServiceDto[]>(
+        `/salons/${salonId}/services${includeInactive ? '?includeInactive=true' : ''}`,
+      ),
+    create: (salonId: string, data: CreateServiceInput) =>
+      request<ServiceDto>(`/salons/${salonId}/services`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    update: (serviceId: string, data: UpdateServiceInput) =>
+      request<ServiceDto>(`/services/${serviceId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    assignWorkers: (serviceId: string, data: AssignServiceWorkersInput) =>
+      request<ServiceDto>(`/services/${serviceId}/workers`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    delete: (serviceId: string) =>
+      request<{ deleted: boolean; deactivated: boolean }>(`/services/${serviceId}`, {
+        method: 'DELETE',
+      }),
   },
 
   workers: {
+    listBySalon: (salonId: string) =>
+      request<WorkerProfileDto[]>(`/salons/${salonId}/workers`),
     create: (data: CreateWorkerInput) =>
       request<WorkerProfileDto>('/workers', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    createForSalon: (salonId: string, data: Omit<CreateWorkerInput, 'salonId'>) =>
+      request<WorkerProfileDto>(`/salons/${salonId}/workers`, {
         method: 'POST',
         body: JSON.stringify(data),
       }),
@@ -188,6 +314,138 @@ export const apiClient = {
     update: (id: string, data: UpdateWorkerInput) =>
       request<WorkerProfileDto>(`/workers/${id}`, {
         method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    assignServices: (workerId: string, data: AssignWorkerServicesInput) =>
+      request<WorkerProfileDto>(`/workers/${workerId}/services`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    updateSchedule: (workerId: string, data: UpdateWorkerScheduleInput) =>
+      request<WorkerScheduleDto[]>(`/workers/${workerId}/schedule`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+    createLeave: (workerId: string, data: CreateWorkerLeaveInput) =>
+      request<WorkerLeaveDto>(`/workers/${workerId}/leaves`, {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    deleteLeave: (workerId: string, leaveId: string) =>
+      request<{ deleted: boolean }>(`/workers/${workerId}/leaves/${leaveId}`, {
+        method: 'DELETE',
+      }),
+    remove: (workerId: string) =>
+      request<{ removed: boolean; deactivated: boolean }>(`/workers/${workerId}`, {
+        method: 'DELETE',
+      }),
+  },
+
+  availability: {
+    getSlots: (params: {
+      salonId: string;
+      date: string;
+      serviceId: string;
+      workerId?: string;
+    }) => {
+      const qs = new URLSearchParams({
+        date: params.date,
+        serviceId: params.serviceId,
+      });
+      if (params.workerId) qs.set('workerId', params.workerId);
+      return request<SalonAvailabilityResponseDto>(
+        `/salons/${params.salonId}/availability?${qs.toString()}`,
+      );
+    },
+  },
+
+  bookings: {
+    create: (data: CreateBookingInput) =>
+      request<BookingDto>('/bookings', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    getMy: (params?: { status?: BookingStatus; page?: number; limit?: number }) => {
+      const qs = new URLSearchParams();
+      if (params?.status) qs.set('status', params.status);
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<BookingDto[]>(`/bookings/my?${qs.toString()}`);
+    },
+    getSalonBookings: (
+      salonId: string,
+      params?: { status?: BookingStatus; date?: string; page?: number; limit?: number },
+    ) => {
+      const qs = new URLSearchParams();
+      if (params?.status) qs.set('status', params.status);
+      if (params?.date) qs.set('date', params.date);
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<BookingDto[]>(`/bookings/salon/${salonId}?${qs.toString()}`);
+    },
+    getSalonOverview: (salonId: string) =>
+      request<OwnerBookingOverviewDto>(`/bookings/salon/${salonId}/overview`),
+    getById: (id: string) => request<BookingDto>(`/bookings/${id}`),
+    accept: (id: string) =>
+      request<BookingDto>(`/bookings/${id}/accept`, { method: 'PATCH' }),
+    reject: (id: string, data: RejectBookingInput) =>
+      request<BookingDto>(`/bookings/${id}/reject`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    cancel: (id: string, data: CancelBookingInput = {}) =>
+      request<BookingDto>(`/bookings/${id}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    reschedule: (id: string, data: RescheduleBookingInput) =>
+      request<BookingDto>(`/bookings/${id}/reschedule`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    complete: (id: string) =>
+      request<BookingDto>(`/bookings/${id}/complete`, { method: 'PATCH' }),
+  },
+
+  reviews: {
+    listBySalon: (salonId: string, page = 1, limit = 10) =>
+      request<ReviewDto[]>(`/salons/${salonId}/reviews?page=${page}&limit=${limit}`),
+    create: (data: CreateReviewInput) =>
+      request<ReviewDto>('/reviews', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  },
+
+  favorites: {
+    list: () => request<FavoriteSalonDto[]>('/favorites'),
+    add: (salonId: string) =>
+      request<{ id: string }>(`/favorites/${salonId}`, { method: 'POST' }),
+    remove: (salonId: string) =>
+      request<{ removed: boolean }>(`/favorites/${salonId}`, { method: 'DELETE' }),
+  },
+
+  notifications: {
+    list: (params?: { page?: number; limit?: number; unreadOnly?: boolean }) => {
+      const qs = new URLSearchParams();
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      if (params?.unreadOnly) qs.set('unreadOnly', 'true');
+      return request<NotificationDto[]>(`/notifications?${qs.toString()}`) as Promise<
+        ApiResponse<NotificationDto[]> & {
+          meta: PaginationMeta & { unreadCount?: number };
+        }
+      >;
+    },
+    unreadCount: () =>
+      request<{ unreadCount: number }>('/notifications/unread-count'),
+    markAsRead: (id: string) =>
+      request<NotificationDto>(`/notifications/${id}/read`, { method: 'PATCH' }),
+    markAllAsRead: () =>
+      request<{ markedAllRead: boolean }>('/notifications/read-all', { method: 'PATCH' }),
+    registerDeviceToken: (data: RegisterDeviceTokenInput) =>
+      request<{ id: string }>('/notifications/device-token', {
+        method: 'POST',
         body: JSON.stringify(data),
       }),
   },
@@ -246,7 +504,7 @@ export const apiClient = {
   uploads: {
     uploadImage: async (
       file: File,
-      folder: 'avatars' | 'salons/logos' | 'salons/covers' = 'avatars',
+      folder: 'avatars' | 'salons/logos' | 'salons/covers' | 'salons/gallery' | 'services' = 'avatars',
     ) => {
       const formData = new FormData();
       formData.append('file', file);
