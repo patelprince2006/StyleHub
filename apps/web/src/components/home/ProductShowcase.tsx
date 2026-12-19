@@ -1,6 +1,9 @@
 'use client';
 
-import { ArrowUpRight, Droplets, ShoppingBag, Sparkles } from 'lucide-react';
+import { ProductDto, UserRole } from '@stylehub/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowUpRight, Droplets, ShoppingBag, Sparkles, Star } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Reveal } from '@/components/animations/Reveal';
 import { TiltCard } from '@/components/animations/TiltCard';
@@ -13,29 +16,98 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SHOWCASE_PRODUCTS, ShowcaseProduct } from '@/data/showcase-data';
-import { cn } from '@/lib/utils';
+import { SHOWCASE_PRODUCTS } from '@/data/showcase-data';
+import { apiClient, ApiClientError } from '@/lib/api-client';
+import { cn, formatINR } from '@/lib/utils';
+import { useAuth } from '@/providers/auth-provider';
+import { useToast } from '@/providers/toast-provider';
 
-const PRODUCT_CATEGORIES: Array<'All' | ShowcaseProduct['category']> = [
+const PRODUCT_CATEGORIES = [
   'All',
-  'Hair Oils',
   'Hair Wax',
+  'Hair Oils',
   'Shampoo',
   'Beard Care',
   'Styling Products',
-];
+  'Scalp Serum',
+] as const;
 
 export function ProductShowcase() {
-  const [selectedCategory, setSelectedCategory] =
-    useState<'All' | ShowcaseProduct['category']>('All');
-  const [inspectProduct, setInspectProduct] = useState<ShowcaseProduct | null>(
-    null,
-  );
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
 
-  const visibleProducts =
-    selectedCategory === 'All'
-      ? SHOWCASE_PRODUCTS
-      : SHOWCASE_PRODUCTS.filter((p) => p.category === selectedCategory);
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [inspectProduct, setInspectProduct] = useState<ProductDto | null>(null);
+
+  const productsQuery = useQuery({
+    queryKey: ['products-marketplace', selectedCategory],
+    queryFn: async () =>
+      (
+        await apiClient.products.list({
+          category: selectedCategory === 'All' ? undefined : selectedCategory,
+          limit: 9,
+        })
+      ).data,
+  });
+
+  const addToCartMutation = useMutation({
+    mutationFn: (productId: string) => apiClient.products.addToCart({ productId, quantity: 1 }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['product-cart'] });
+      toast({ variant: 'success', title: 'Added to Cart', message: 'Product added to your bag.' });
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Cart Action',
+        message: err instanceof ApiClientError ? err.message : 'Sign in as Customer to shop.',
+      });
+    },
+  });
+
+  const buyNowMutation = useMutation({
+    mutationFn: (productId: string) => apiClient.products.buyNow({ productId, quantity: 1 }),
+    onSuccess: (res) => {
+      toast({
+        variant: 'success',
+        title: 'Order Confirmed',
+        message: `Order ${res.data.orderCode} placed (${formatINR(res.data.totalAmount)}).`,
+      });
+      setInspectProduct(null);
+    },
+    onError: (err) => {
+      toast({
+        variant: 'error',
+        title: 'Order Failed',
+        message: err instanceof ApiClientError ? err.message : 'Unable to place order.',
+      });
+    },
+  });
+
+  const fallbackProducts: ProductDto[] = SHOWCASE_PRODUCTS.filter(
+    (p) => selectedCategory === 'All' || p.category === selectedCategory,
+  ).map((p) => ({
+    id: p.id,
+    salonId: null,
+    name: p.name,
+    brand: 'StyleHub Apothecary',
+    category: p.category,
+    description: p.tagline,
+    price: Number(p.price.replace(/[^\d.]/g, '')) || 850,
+    volume: p.volume,
+    stock: 15,
+    image: p.image,
+    rating: 4.8,
+    reviewCount: 24,
+    suitableHairTypes: ['MEDIUM'],
+    suitableHairstyles: [],
+    isActive: true,
+  }));
+
+  const dbProducts = productsQuery.data ?? [];
+  const visibleProducts = dbProducts.length > 0 ? dbProducts : fallbackProducts;
+  const isLiveDb = dbProducts.length > 0;
 
   return (
     <section
@@ -48,16 +120,16 @@ export function ProductShowcase() {
             <div className="max-w-2xl space-y-3">
               <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
                 <Droplets className="h-3.5 w-3.5" />
-                <span>Atelier Apothecary · Phase 3 Marketplace Preview</span>
+                <span>StyleHub Apothecary · Grooming Formulations</span>
               </div>
               <h2 className="font-heading text-3xl font-semibold text-ink sm:text-5xl">
                 Curated{' '}
                 <span className="font-serif italic font-medium text-accent-ink">
-                  Grooming Formulations
+                  Salon Formulations
                 </span>
               </h2>
               <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
-                Cold-pressed oils, matte clays, scalp cleansers, and beard serums formulated for studio-grade finishing rituals.
+                Partner salon waxes, cold-pressed oils, keratin cleansers, and curl creams — ask StyleHub AI Assistant to match your hair type.
               </p>
             </div>
 
@@ -135,24 +207,24 @@ export function ProductShowcase() {
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-ink-muted">
-                          {product.volume}
+                          {product.volume || product.brand}
                         </span>
                         <span className="font-heading text-lg font-semibold text-accent-ink">
-                          {product.price}
+                          {formatINR(product.price)}
                         </span>
                       </div>
                       <h3 className="font-heading text-xl font-semibold text-ink">
                         {product.name}
                       </h3>
-                      <p className="text-sm leading-relaxed text-ink-muted">
-                        {product.tagline}
+                      <p className="line-clamp-2 text-sm leading-relaxed text-ink-muted">
+                        {product.description}
                       </p>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-line pt-4 text-xs font-medium text-accent-ink">
                       <span className="inline-flex items-center gap-1.5">
                         <Sparkles className="h-3.5 w-3.5 text-champagne" />
-                        Inspect Formulation
+                        View &amp; Order
                       </span>
                       <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </div>
@@ -175,12 +247,14 @@ export function ProductShowcase() {
               <DialogHeader>
                 <div className="flex items-center gap-2">
                   <Badge variant="bronze">{inspectProduct.category}</Badge>
-                  <Badge variant="outline">{inspectProduct.volume}</Badge>
+                  {inspectProduct.volume && (
+                    <Badge variant="outline">{inspectProduct.volume}</Badge>
+                  )}
                 </div>
                 <DialogTitle className="pt-2 text-2xl">
                   {inspectProduct.name}
                 </DialogTitle>
-                <DialogDescription>{inspectProduct.tagline}</DialogDescription>
+                <DialogDescription>{inspectProduct.brand}</DialogDescription>
               </DialogHeader>
 
               <div className="space-y-4">
@@ -190,44 +264,53 @@ export function ProductShowcase() {
                   className="h-52 w-full rounded-2xl object-cover"
                 />
 
-                <div className="space-y-2 rounded-2xl border border-line bg-elevated p-4">
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-champagne">
-                    Key Botanical Actives
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {inspectProduct.ingredients.map((ing) => (
-                      <span
-                        key={ing}
-                        className="rounded-lg border border-line bg-surface px-2.5 py-1 text-xs text-ink"
-                      >
-                        {ing}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="text-xs leading-relaxed text-ink-muted">
-                  <strong className="text-accent-ink">Application Ritual: </strong>
-                  {inspectProduct.ritual}
-                </div>
-
-                <div className="flex items-center justify-between rounded-xl border border-champagne/30 bg-champagne/10 px-4 py-3 text-xs text-accent-ink">
-                  <span className="flex items-center gap-2">
-                    <ShoppingBag className="h-4 w-4 text-champagne" />
-                    Marketplace checkout launches in Phase 3
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-xl font-bold text-accent-ink">
+                    {formatINR(inspectProduct.price)}
                   </span>
-                  <span className="font-semibold">{inspectProduct.price}</span>
+                  <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                    <Star className="h-3.5 w-3.5 fill-champagne text-champagne" />
+                    {inspectProduct.rating.toFixed(1)} · Stock: {inspectProduct.stock}
+                  </span>
                 </div>
 
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setInspectProduct(null)}
-                  >
-                    Close Preview
-                  </Button>
-                </div>
+                <p className="text-sm leading-relaxed text-ink-muted">
+                  {inspectProduct.description}
+                </p>
+
+                {isLiveDb && user?.role === UserRole.CUSTOMER ? (
+                  <div className="grid grid-cols-2 gap-3 pt-2">
+                    <Button
+                      variant="outline"
+                      disabled={inspectProduct.stock <= 0 || addToCartMutation.isPending}
+                      onClick={() => addToCartMutation.mutate(inspectProduct.id)}
+                    >
+                      <ShoppingBag className="h-4 w-4" />
+                      Add to Cart
+                    </Button>
+                    <Button
+                      disabled={inspectProduct.stock <= 0 || buyNowMutation.isPending}
+                      onClick={() => buyNowMutation.mutate(inspectProduct.id)}
+                    >
+                      Buy Now
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 pt-2">
+                    <Link href="/ai-studio/assistant" className="flex-1">
+                      <Button className="w-full" variant="outline">
+                        Ask AI Assistant About This Product
+                      </Button>
+                    </Link>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setInspectProduct(null)}
+                    >
+                      Close
+                    </Button>
+                  </div>
+                )}
               </div>
             </>
           )}

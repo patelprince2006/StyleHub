@@ -87,5 +87,62 @@ export const SERVICE_CATEGORIES = [
 
 export const DEFAULT_SALON_TIMEZONE = 'Asia/Kolkata';
 
+export enum FaceShapeCategory {
+  OVAL = 'OVAL',
+  ROUND = 'ROUND',
+  SQUARE = 'SQUARE',
+  RECTANGLE = 'RECTANGLE',
+  HEART = 'HEART',
+  DIAMOND = 'DIAMOND',
+}
+
+export enum HairLengthCategory {
+  SHORT = 'SHORT',
+  MEDIUM = 'MEDIUM',
+  LONG = 'LONG',
+}
+
+export enum HairTextureCategory {
+  STRAIGHT = 'STRAIGHT',
+  WAVY = 'WAVY',
+  CURLY = 'CURLY',
+  COILY = 'COILY',
+}
+
+export enum HairTypeCategory {
+  FINE = 'FINE',
+  MEDIUM = 'MEDIUM',
+  THICK = 'THICK',
+}
+
+export enum MaintenanceLevel {
+  LOW = 'LOW',
+  MEDIUM = 'MEDIUM',
+  HIGH = 'HIGH',
+}
+
+export enum HairstyleCategory {
+  MEN = 'MEN',
+  WOMEN = 'WOMEN',
+}
+
+export enum AIJobStatus {
+  QUEUED = 'QUEUED',
+  PROCESSING = 'PROCESSING',
+  COMPLETED = 'COMPLETED',
+  FAILED = 'FAILED',
+}
+
+export const PRODUCT_CATEGORIES = [
+  'Hair Wax',
+  'Hair Oils',
+  'Shampoo',
+  'Conditioner',
+  'Beard Care',
+  'Styling Products',
+  'Scalp Serum',
+] as const;
+
 export type SalonCategory = (typeof SALON_CATEGORIES)[number];
 export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number];
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];

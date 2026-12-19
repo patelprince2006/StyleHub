@@ -1,9 +1,10 @@
-# StyleHub — Smart Salon Management & Booking Platform (Phase 1 & Phase 2)
+# StyleHub — Smart Salon Management, Booking & AI Style Platform (Phase 1, 2 & 3)
 
 StyleHub is a monorepo full-stack SaaS platform connecting **Customers**, **Salon Owners**, **Salon Workers (Stylists)**, and **Administrators**.
 
 - **Phase 1:** Core monorepo architecture, editorial UI/UX (with Light & Dark modes), PostgreSQL/Prisma schema & migrations, JWT + refresh-token rotation, Role-Based Access Control (RBAC), salon registration & admin verification workflow, and role-based dashboards.
 - **Phase 2:** Salon discovery & geolocation (`GET /salons`, `GET /salons/nearby` with PostGIS / Haversine fallback, List + Interactive Map views, Google Maps directions), live salon open/closed & holiday controls, services & pricing catalog, worker schedules/breaks/leave management, real-time `Asia/Kolkata` IST slot availability engine, transactional appointment booking with serializable double-booking prevention, customer/owner/worker booking management, verified reviews & ratings, favorite salons, and real-time Socket.IO (+ optional FCM device token) notifications.
+- **Phase 3 (AI Style Studio & Marketplace):** Dedicated Python **FastAPI** AI microservice (`ai-service/`), Virtual Hairstyle Try-On with async job status tracking (Replicate / Hugging Face external model integration + clearly labelled Local CV Preview fallback mode), Face Shape Analysis & Landmark overlay visualization with manual correction and cosmetic disclaimers, Personalized Hairstyle & Weighted Salon Recommendations backed by PostgreSQL & live availability, StyleHub AI Assistant grounded on real DB salons & stocked Products (`CartItem`, `ProductOrder`, Buy Now), private `My AI Styles` lookbook & one-click deletion, and direct AI-to-Booking integration storing selected hairstyle references.
 
 ---
 
@@ -11,16 +12,20 @@ StyleHub is a monorepo full-stack SaaS platform connecting **Customers**, **Salo
 
 ```text
 SalonHub/
+├── ai-service/              # Python 3.10+ FastAPI AI Microservice (MediaPipe/OpenCV CV, Async Try-On, Weighted Scorer, Chatbot)
+│   ├── app/                 # main.py, config.py, routes/, services/, schemas/, models/, utils/
+│   ├── tests/               # pytest integration & privacy/validation suite
+│   └── requirements.txt
 ├── apps/
-│   ├── api/                 # NestJS 11 REST + Socket.IO API (JWT, RBAC, Prisma, Swagger, Throttler, Cloudinary)
-│   │   ├── prisma/          # schema.prisma, SQL migrations, seed.ts
-│   │   ├── src/             # Auth, Users, Salons, Workers, Services, Availability, Bookings, Reviews, Notifications, Favorites, Admin, Uploads, Contact, Health
-│   │   └── test/            # Jest + Supertest RBAC & Phase 2 booking/discovery specs
+│   ├── api/                 # NestJS 11 REST + Socket.IO API (JWT, RBAC, Prisma, Swagger, Throttler, Cloudinary, AI & Products)
+│   │   ├── prisma/          # schema.prisma, SQL migrations, seed.ts & phase3-seed-data.ts
+│   │   ├── src/             # Auth, Users, Salons, Workers, Services, Availability, Bookings, Reviews, Notifications, Favorites, Products, Ai, Admin, Uploads
+│   │   └── test/            # Jest + Supertest RBAC, Phase 2 booking & Phase 3 AI/Product integration specs
 │   └── web/                 # Next.js 15 App Router frontend (Tailwind CSS, Radix UI, RHF + Zod, TanStack Query, Socket.IO Client)
-│       ├── src/app/         # Home, Salon Discovery (/salons), Salon Details (/salons/[id]), Booking (/book), Dashboards
+│       ├── src/app/         # Home, /salons, /salons/[id], /book, /ai-studio/* (6 pages), Role Dashboards
 │       └── tests/           # Frontend smoke tests
 ├── packages/
-│   └── shared/              # @stylehub/shared — Shared TypeScript DTOs, enums, Zod validation schemas, and IST timezone utilities
+│   └── shared/              # @stylehub/shared — Shared TypeScript DTOs, enums, Zod schemas, and IST timezone utilities
 ├── docker-compose.yml       # PostgreSQL 16, Redis 7, API, and Web services
 ├── .env.example             # Environment variable template (never commit .env)
 └── package.json             # npm workspaces root configuration
@@ -32,6 +37,7 @@ SalonHub/
 
 - **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Radix UI primitives (`shadcn/ui` patterns), Lucide React, React Hook Form, Zod, TanStack Query, Socket.IO Client
 - **Backend:** Node.js, NestJS 11, TypeScript, REST API, Socket.IO (`/notifications`), Passport JWT, Argon2 password hashing, Helmet, `@nestjs/throttler`, Swagger (`@nestjs/swagger`)
+- **AI Microservice:** Python 3.10+, FastAPI, Uvicorn, Pydantic v2, MediaPipe FaceMesh / OpenCV / Pillow / NumPy, Replicate / Hugging Face / OpenAI HTTP connectors
 - **Database:** PostgreSQL (`>= 15`, optional PostGIS extension for `ST_DistanceSphere` geospatial queries with automatic Haversine fallback), Prisma ORM
 - **Infrastructure & Integrations:** Cloudinary image uploads, Google Maps JavaScript API & Directions links, Firebase Cloud Messaging (device token registration + delivery hook), Redis (`ioredis` standby/queue-ready), Docker & Docker Compose
 
@@ -40,6 +46,7 @@ SalonHub/
 ## Prerequisites
 
 - **Node.js** `>= 20.0.0` and **npm** `>= 10.0.0`
+- **Python** `3.10`–`3.12` (recommended for MediaPipe & FastAPI microservice)
 - **PostgreSQL** `>= 15` (local instance or via Docker; PostGIS recommended if using native geospatial radius queries)
 - **Redis** `>= 7` (optional; set `REDIS_ENABLED=false` for standby pass-through mode)
 
@@ -215,17 +222,52 @@ All REST endpoints are prefixed with `/api` and documented interactively in Swag
 
 ### Admin, Uploads & System
 - `GET /admin/dashboard` | `GET /admin/salons` | `GET /admin/users` | `PATCH /admin/salons/:id/approve|reject|suspend` | `PATCH /admin/users/:id/status`
-- `POST /uploads/image` (`avatars`, `salons/logos`, `salons/covers`, `salons/gallery`, `services`)
+- `POST /uploads/image` (`avatars`, `salons/logos`, `salons/covers`, `salons/gallery`, `services`, `ai-styles`)
 - `POST /contact` | `GET /health`
+
+### Phase 3: AI Style Studio & Product Marketplace (NestJS + FastAPI)
+- **Capabilities & Catalog:** `GET /api/ai/capabilities` (reports FastAPI health & real vs demo providers), `GET /api/ai/hairstyles` (19 Men & Women cuts with attribute filters)
+- **Face Shape Analysis:** `POST /api/ai/face-analysis` (JWT + explicit consent + portrait validation -> FastAPI `/ai/analyze-face`), `GET /api/ai/face-analysis/my`, `PATCH /api/ai/face-analysis/:id`, `DELETE /api/ai/face-analysis/:id`
+- **Virtual Hairstyle Try-On:** `POST /api/ai/try-on` -> FastAPI async job `/ai/try-on`, `GET /api/ai/try-on/jobs/:jobId`
+- **Recommendations:** `POST /api/ai/recommendations/hairstyles`, `POST /api/ai/recommendations/salons` (weighted scoring over real DB salons, ratings, distance, live slots, prices)
+- **My AI Styles History:** `GET /api/ai/styles`, `POST /api/ai/styles/save`, `PATCH /api/ai/styles/:id/favorite`, `DELETE /api/ai/styles/:id`
+- **AI Haircare Assistant:** `POST /api/ai/chat`, `GET /api/ai/chats`, `GET /api/ai/chats/:chatId`, `DELETE /api/ai/chats/:chatId`
+- **Products & Cart:** `GET /api/products`, `GET /api/products/:id`, `GET|POST /api/products/cart`, `PATCH|DELETE /api/products/cart/:itemId`, `POST /api/products/cart/checkout`, `POST /api/products/buy-now`, `GET /api/products/orders/my`
+
+---
+
+## Python AI Service Setup & Configuration
+
+Start the FastAPI AI service alongside NestJS & Next.js:
+
+```bash
+cd ai-service
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+External AI credentials (configured via `.env` or environment variables):
+- `AI_SERVICE_API_KEY` — Shared secret header (`X-AI-Service-Key`) securing NestJS <-> FastAPI communication
+- `REPLICATE_API_TOKEN` / `HUGGINGFACE_API_TOKEN` — Enables generative virtual hairstyle try-on APIs; when unset, **Local CV Preview Mode (`isDemoMode=true`)** is clearly labelled in the UI
+- `OPENAI_API_KEY` — Enables LLM synthesis for **StyleHub AI Assistant** grounded strictly in verified DB products/salons; falls back cleanly to `grounded_assistant_demo` when unset
 
 ---
 
 ## Testing & Verification
 
-Run all workspace test suites (`@stylehub/shared`, `@stylehub/api`, `@stylehub/web`):
+Run all Node.js workspace tests (`@stylehub/shared`, `@stylehub/api`, `@stylehub/web`):
 
 ```bash
 npm test
+```
+
+Run Python FastAPI AI service tests (`ai-service`):
+
+```bash
+cd ai-service
+.venv\Scripts\python.exe -m pytest tests -v
 ```
 
 Run workspace checks individually:
@@ -236,7 +278,7 @@ npm run test -w @stylehub/api
 npm run test -w @stylehub/web
 ```
 
-Lint and production build all workspaces:
+Lint and production build all Node.js workspaces:
 
 ```bash
 npm run lint
@@ -249,7 +291,7 @@ npm run build
 
 ### Option 1: Docker Compose (Full Stack)
 
-Ensure `.env` is populated with production secrets (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `POSTGRES_PASSWORD`, `CORS_ORIGIN`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `CLOUDINARY_*`), then launch PostgreSQL, Redis, API, and Web containers:
+Ensure `.env` is populated with production secrets (`JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `POSTGRES_PASSWORD`, `AI_SERVICE_API_KEY`, `CORS_ORIGIN`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `CLOUDINARY_*`), then launch PostgreSQL, Redis, API, and Web containers:
 
 ```bash
 docker compose up --build -d
@@ -264,11 +306,12 @@ docker compose exec api npx prisma migrate deploy --schema apps/api/prisma/schem
 ### Option 2: Managed Cloud Deployment (Vercel / Render / Railway / Fly.io)
 
 1. **PostgreSQL Database:** Provision PostgreSQL 15+ (with PostGIS if available) and run `npx prisma migrate deploy --schema apps/api/prisma/schema.prisma`.
-2. **Backend (`apps/api`):**
+2. **Python AI Service (`ai-service/`):** Deploy with Python 3.10+, run `pip install -r requirements.txt` and `uvicorn app.main:app --host 0.0.0.0 --port 8000`, and configure `AI_SERVICE_API_KEY`, `AI_CORS_ORIGINS`, and optional `REPLICATE_API_TOKEN` / `HUGGINGFACE_API_TOKEN` / `OPENAI_API_KEY`.
+3. **Backend (`apps/api`):**
    - Build command: `npm run build:shared && npm run build:api`
    - Start command: `npm run start:prod -w @stylehub/api`
-   - Configure all backend environment variables (`DATABASE_URL`, `JWT_*`, `CORS_ORIGIN`, `APP_TIMEZONE=Asia/Kolkata`, `CLOUDINARY_*`, optional `FIREBASE_*`). Enable sticky/WebSocket support so Socket.IO `/notifications` connects reliably.
-3. **Frontend (`apps/web`):**
+   - Configure all backend environment variables (`DATABASE_URL`, `JWT_*`, `CORS_ORIGIN`, `APP_TIMEZONE=Asia/Kolkata`, `AI_SERVICE_URL`, `AI_SERVICE_API_KEY`, `CLOUDINARY_*`, optional `FIREBASE_*`). Enable sticky/WebSocket support so Socket.IO `/notifications` connects reliably.
+4. **Frontend (`apps/web`):**
    - Build command: `npm run build:shared && npm run build:web`
    - Start command: `npm run start -w @stylehub/web`
    - Set `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL`, `NEXT_PUBLIC_APP_URL`, and optionally `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`.
@@ -279,4 +322,4 @@ docker compose exec api npx prisma migrate deploy --schema apps/api/prisma/schem
 
 - **Phase 1 (Implemented):** Monorepo architecture, PostgreSQL/Prisma schema & migrations, JWT + refresh token rotation, RBAC guards, public/about/contact/auth pages, salon registration & admin verification workflow, and Light/Dark theme.
 - **Phase 2 (Implemented):** Nearby salon discovery (List + Map + directions), services & pricing catalog, worker schedules/breaks/leaves, live `Asia/Kolkata` slot availability, transactional booking engine with overlap prevention, live open/closed controls, customer/owner/worker booking management, reviews, favorites, and real-time Socket.IO notifications.
-- **Phase 3+ (Out of Scope / Future):** Online payment gateway checkout (Razorpay), product marketplace cart, AI face-shape & hairstyle recommendations.
+- **Phase 3 (Implemented):** Python FastAPI AI microservice, Face Shape Analysis & Landmark overlay, Virtual Hairstyle Try-On (async jobs + external API connectors & clear demo fallback), Personalized Hairstyle & Weighted Salon Recommendations, StyleHub AI Assistant & Real Product Marketplace (`CartItem`, `ProductOrder`), Private My AI Styles history, and AI-to-Booking integration.

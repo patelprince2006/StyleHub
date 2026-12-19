@@ -6,7 +6,7 @@ import {
   publicRegisterSchema,
   UserRole,
 } from '@stylehub/shared';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
@@ -21,7 +21,7 @@ import {
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { FieldErrors, useForm } from 'react-hook-form';
 import { PageTransition } from '@/components/animations/PageTransition';
 import { Navbar } from '@/components/layout/navbar';
 import { Badge } from '@/components/ui/badge';
@@ -78,12 +78,36 @@ function RegisterFormContent() {
   const passwordValue = watch('password') || '';
 
   const handleNextStep = async () => {
+    setErrorMessage(null);
     if (step === 1) {
       const ok = await trigger('role');
       if (ok) setStep(2);
     } else if (step === 2) {
       const ok = await trigger(['name', 'phone', 'email']);
       if (ok) setStep(3);
+    }
+  };
+
+  const onInvalid = (fieldErrors: FieldErrors<PublicRegisterInput>) => {
+    const firstMsg =
+      fieldErrors.role?.message ||
+      fieldErrors.name?.message ||
+      fieldErrors.phone?.message ||
+      fieldErrors.email?.message ||
+      fieldErrors.password?.message ||
+      fieldErrors.confirmPassword?.message ||
+      fieldErrors.acceptTerms?.message ||
+      'Please complete all required fields.';
+
+    setErrorMessage(firstMsg);
+    toast({ variant: 'error', title: 'Check Registration Details', message: firstMsg });
+
+    if (fieldErrors.role) {
+      setStep(1);
+    } else if (fieldErrors.name || fieldErrors.phone || fieldErrors.email) {
+      setStep(2);
+    } else {
+      setStep(3);
     }
   };
 
@@ -100,7 +124,9 @@ function RegisterFormContent() {
       const msg =
         err instanceof ApiClientError
           ? err.message
-          : 'Registration failed. Please check your details and try again.';
+          : err instanceof Error
+            ? err.message
+            : 'Registration failed. Please check your details and try again.';
       setErrorMessage(msg);
       toast({ variant: 'error', title: 'Registration Error', message: msg });
     }
@@ -184,18 +210,17 @@ function RegisterFormContent() {
           <FeedbackBanner type="error" message={errorMessage} className="mb-6" />
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <AnimatePresence mode="wait">
-            {step === 1 && (
-              <motion.div
-                key="step-1"
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.18 }}
-                className="space-y-6"
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
+        <form
+          onSubmit={handleSubmit(onSubmit, onInvalid)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && step < 3) {
+              e.preventDefault();
+              void handleNextStep();
+            }
+          }}
+        >
+          <div className={cn('space-y-6', step !== 1 && 'hidden')}>
+            <div className="grid gap-4 sm:grid-cols-2">
                   <button
                     type="button"
                     onClick={() =>
@@ -264,19 +289,10 @@ function RegisterFormContent() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
-              </motion.div>
-            )}
+          </div>
 
-            {step === 2 && (
-              <motion.div
-                key="step-2"
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.18 }}
-                className="space-y-5"
-              >
-                <div className="grid gap-5 sm:grid-cols-2">
+          <div className={cn('space-y-5', step !== 2 && 'hidden')}>
+            <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Full Name</Label>
                     <Input
@@ -335,19 +351,10 @@ function RegisterFormContent() {
                     <ArrowRight className="h-4 w-4" />
                   </Button>
                 </div>
-              </motion.div>
-            )}
+          </div>
 
-            {step === 3 && (
-              <motion.div
-                key="step-3"
-                initial={{ opacity: 0, x: 10 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -10 }}
-                transition={{ duration: 0.18 }}
-                className="space-y-5"
-              >
-                <div className="grid gap-5 sm:grid-cols-2">
+          <div className={cn('space-y-5', step !== 3 && 'hidden')}>
+            <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="password">Password</Label>
                     <div className="relative">
@@ -473,9 +480,7 @@ function RegisterFormContent() {
                     )}
                   </Button>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          </div>
         </form>
 
         <p className="mt-8 border-t border-line pt-6 text-center text-sm text-ink-muted">

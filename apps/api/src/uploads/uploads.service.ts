@@ -8,6 +8,7 @@ const ALLOWED_FOLDERS = [
   'salons/covers',
   'salons/gallery',
   'services',
+  'ai-styles',
 ] as const;
 type UploadFolder = (typeof ALLOWED_FOLDERS)[number];
 

@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
+import { AiModule } from './ai/ai.module';
 import { AuthModule } from './auth/auth.module';
 import { AvailabilityModule } from './availability/availability.module';
 import { BookingsModule } from './bookings/bookings.module';
@@ -16,6 +17,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { HealthController } from './health.controller';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ProductsModule } from './products/products.module';
 import { RedisModule } from './redis/redis.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SalonsModule } from './salons/salons.module';
@@ -51,6 +53,8 @@ import { WorkersModule } from './workers/workers.module';
     FavoritesModule,
     AdminModule,
     UploadsModule,
+    ProductsModule,
+    AiModule,
   ],
   controllers: [HealthController, ContactController],
   providers: [

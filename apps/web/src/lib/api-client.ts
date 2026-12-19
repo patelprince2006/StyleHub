@@ -1,12 +1,20 @@
 import {
+  AddToCartInput,
   AdminDashboardDto,
+  AiChatRequestInput,
+  AIChatDto,
+  AIChatMessageDto,
+  AIStudioCapabilitiesDto,
+  AIStyleResultDto,
   ApiResponse,
   AssignServiceWorkersInput,
   AssignWorkerServicesInput,
   AuthUser,
   BookingDto,
   BookingStatus,
+  BuyNowProductInput,
   CancelBookingInput,
+  CartItemDto,
   ContactFormInput,
   CreateBookingInput,
   CreateReviewInput,
@@ -15,12 +23,19 @@ import {
   CreateServiceInput,
   CreateWorkerInput,
   CreateWorkerLeaveInput,
+  FaceAnalysisDto,
   FavoriteSalonDto,
+  HairstyleDto,
+  HairstyleRecommendationItemDto,
   LoginInput,
   NotificationDto,
   OwnerBookingOverviewDto,
   PaginationMeta,
+  ProductDto,
+  ProductOrderDto,
   PublicRegisterInput,
+  RecommendHairstylesInput,
+  RecommendSalonsInput,
   RegisterDeviceTokenInput,
   RejectBookingInput,
   RescheduleBookingInput,
@@ -28,7 +43,12 @@ import {
   SalonAvailabilityResponseDto,
   SalonDto,
   SalonHolidayDto,
+  SaveAiStyleResultInput,
   ServiceDto,
+  SmartSalonRecommendationDto,
+  TryOnJobDto,
+  UpdateCartItemInput,
+  UpdateFaceAnalysisInput,
   UpdateProfileInput,
   UpdateSalonInput,
   UpdateSalonStatusInput,
@@ -112,11 +132,19 @@ async function request<T>(
     headers.set('Authorization', `Bearer ${inMemoryAccessToken}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-    credentials: 'include',
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      ...options,
+      headers,
+      credentials: 'include',
+    });
+  } catch {
+    throw new ApiClientError(
+      `Cannot connect to StyleHub API server (${API_BASE_URL}). Please ensure the backend server and PostgreSQL database are running.`,
+      503,
+    );
+  }
 
   if (response.status === 401 && retryOn401 && !endpoint.startsWith('/auth/login')) {
     const newToken = await attemptRefreshToken();
@@ -129,8 +157,8 @@ async function request<T>(
 
   if (!response.ok) {
     const msg = Array.isArray(payload?.message)
-      ? payload.message[0]
-      : payload?.message || 'An unexpected error occurred';
+      ? payload.message.join(' • ')
+      : payload?.message || `Request failed with status ${response.status}`;
     throw new ApiClientError(msg, response.status, payload?.message);
   }
 
@@ -504,7 +532,13 @@ export const apiClient = {
   uploads: {
     uploadImage: async (
       file: File,
-      folder: 'avatars' | 'salons/logos' | 'salons/covers' | 'salons/gallery' | 'services' = 'avatars',
+      folder:
+        | 'avatars'
+        | 'salons/logos'
+        | 'salons/covers'
+        | 'salons/gallery'
+        | 'services'
+        | 'ai-styles' = 'avatars',
     ) => {
       const formData = new FormData();
       formData.append('file', file);
@@ -516,6 +550,160 @@ export const apiClient = {
         },
       );
     },
+  },
+
+  products: {
+    list: (params?: {
+      search?: string;
+      category?: string;
+      hairstyle?: string;
+      hairType?: string;
+      page?: number;
+      limit?: number;
+    }) => {
+      const qs = new URLSearchParams();
+      if (params?.search) qs.set('search', params.search);
+      if (params?.category && params.category !== 'All') qs.set('category', params.category);
+      if (params?.hairstyle) qs.set('hairstyle', params.hairstyle);
+      if (params?.hairType) qs.set('hairType', params.hairType);
+      if (params?.page) qs.set('page', String(params.page));
+      if (params?.limit) qs.set('limit', String(params.limit));
+      return request<ProductDto[]>(`/products?${qs.toString()}`, {}, false) as Promise<
+        ApiResponse<ProductDto[]> & { meta: PaginationMeta }
+      >;
+    },
+    getById: (id: string) => request<ProductDto>(`/products/${id}`, {}, false),
+    getCart: () => request<CartItemDto[]>('/products/cart'),
+    addToCart: (data: AddToCartInput) =>
+      request<CartItemDto>('/products/cart', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    updateCartItem: (itemId: string, data: UpdateCartItemInput) =>
+      request<CartItemDto>(`/products/cart/${itemId}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    removeCartItem: (itemId: string) =>
+      request<{ deleted: boolean }>(`/products/cart/${itemId}`, { method: 'DELETE' }),
+    checkoutCart: (shippingAddress?: string) =>
+      request<ProductOrderDto>('/products/cart/checkout', {
+        method: 'POST',
+        body: JSON.stringify({ shippingAddress }),
+      }),
+    buyNow: (data: BuyNowProductInput) =>
+      request<ProductOrderDto>('/products/buy-now', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    myOrders: () => request<ProductOrderDto[]>('/products/orders/my'),
+  },
+
+  ai: {
+    getCapabilities: () =>
+      request<AIStudioCapabilitiesDto>('/ai/capabilities', {}, false),
+    listHairstyles: (params?: {
+      search?: string;
+      category?: string;
+      hairLength?: string;
+      hairTexture?: string;
+      hairType?: string;
+      maintenance?: string;
+    }) => {
+      const qs = new URLSearchParams();
+      if (params?.search) qs.set('search', params.search);
+      if (params?.category) qs.set('category', params.category);
+      if (params?.hairLength) qs.set('hairLength', params.hairLength);
+      if (params?.hairTexture) qs.set('hairTexture', params.hairTexture);
+      if (params?.hairType) qs.set('hairType', params.hairType);
+      if (params?.maintenance) qs.set('maintenance', params.maintenance);
+      return request<HairstyleDto[]>(`/ai/hairstyles?${qs.toString()}`, {}, false);
+    },
+    analyzeFace: (params: {
+      file: File;
+      consentGranted: boolean;
+      saveToHistory?: boolean;
+      imageReference?: string;
+    }) => {
+      const formData = new FormData();
+      formData.append('image', params.file);
+      formData.append('consentGranted', String(params.consentGranted));
+      formData.append('saveToHistory', String(Boolean(params.saveToHistory)));
+      if (params.imageReference) {
+        formData.append('imageReference', params.imageReference);
+      }
+      return request<FaceAnalysisDto>('/ai/face-analysis', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    listMyAnalyses: () => request<FaceAnalysisDto[]>('/ai/face-analysis/my'),
+    correctFaceAnalysis: (id: string, data: UpdateFaceAnalysisInput) =>
+      request<FaceAnalysisDto>(`/ai/face-analysis/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify(data),
+      }),
+    deleteAnalysis: (id: string) =>
+      request<{ deleted: boolean }>(`/ai/face-analysis/${id}`, { method: 'DELETE' }),
+    startTryOn: (params: {
+      file: File;
+      hairstyleId: string;
+      consentGranted: boolean;
+    }) => {
+      const formData = new FormData();
+      formData.append('image', params.file);
+      formData.append('hairstyleId', params.hairstyleId);
+      formData.append('consentGranted', String(params.consentGranted));
+      return request<TryOnJobDto>('/ai/try-on', {
+        method: 'POST',
+        body: formData,
+      });
+    },
+    getTryOnJob: (jobId: string) =>
+      request<TryOnJobDto>(`/ai/try-on/jobs/${encodeURIComponent(jobId)}`),
+    recommendHairstyles: (data: RecommendHairstylesInput) =>
+      request<{
+        recommendations: HairstyleRecommendationItemDto[];
+        disclaimer: string;
+        providerMode: string;
+      }>(
+        '/ai/recommendations/hairstyles',
+        { method: 'POST', body: JSON.stringify(data) },
+        false,
+      ),
+    recommendSalons: (data: RecommendSalonsInput) =>
+      request<{
+        recommendations: SmartSalonRecommendationDto[];
+        hairstyle: HairstyleDto | null;
+      }>('/ai/recommendations/salons', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    listSavedStyles: () => request<AIStyleResultDto[]>('/ai/styles'),
+    saveStyleResult: (data: SaveAiStyleResultInput) =>
+      request<AIStyleResultDto>('/ai/styles/save', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    toggleStyleFavorite: (id: string) =>
+      request<AIStyleResultDto>(`/ai/styles/${id}/favorite`, { method: 'PATCH' }),
+    deleteSavedStyle: (id: string) =>
+      request<{ deleted: boolean }>(`/ai/styles/${id}`, { method: 'DELETE' }),
+    chat: (data: AiChatRequestInput) =>
+      request<{
+        chatId: string;
+        message: AIChatMessageDto;
+        providerMode: string;
+        isDemoMode: boolean;
+        medicalDisclaimerTriggered: boolean;
+      }>('/ai/chat', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+    listChats: () => request<AIChatDto[]>('/ai/chats'),
+    getChat: (chatId: string) => request<AIChatDto>(`/ai/chats/${chatId}`),
+    deleteChat: (chatId: string) =>
+      request<{ deleted: boolean }>(`/ai/chats/${chatId}`, { method: 'DELETE' }),
   },
 
   contact: {

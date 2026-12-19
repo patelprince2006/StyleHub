@@ -1,0 +1,97 @@
+966668eb51f939ffce9f2ae0003b7e1c
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AppModule = void 0;
+const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
+const core_1 = require("@nestjs/core");
+const throttler_1 = require("@nestjs/throttler");
+const admin_module_1 = require("./admin/admin.module");
+const ai_module_1 = require("./ai/ai.module");
+const auth_module_1 = require("./auth/auth.module");
+const availability_module_1 = require("./availability/availability.module");
+const bookings_module_1 = require("./bookings/bookings.module");
+const http_exception_filter_1 = require("./common/filters/http-exception.filter");
+const jwt_auth_guard_1 = require("./common/guards/jwt-auth.guard");
+const roles_guard_1 = require("./common/guards/roles.guard");
+const transform_interceptor_1 = require("./common/interceptors/transform.interceptor");
+const env_config_1 = require("./config/env.config");
+const contact_controller_1 = require("./contact/contact.controller");
+const favorites_module_1 = require("./favorites/favorites.module");
+const health_controller_1 = require("./health.controller");
+const notifications_module_1 = require("./notifications/notifications.module");
+const prisma_module_1 = require("./prisma/prisma.module");
+const products_module_1 = require("./products/products.module");
+const redis_module_1 = require("./redis/redis.module");
+const reviews_module_1 = require("./reviews/reviews.module");
+const salons_module_1 = require("./salons/salons.module");
+const services_module_1 = require("./services/services.module");
+const uploads_module_1 = require("./uploads/uploads.module");
+const users_module_1 = require("./users/users.module");
+const workers_module_1 = require("./workers/workers.module");
+let AppModule = class AppModule {
+};
+exports.AppModule = AppModule;
+exports.AppModule = AppModule = __decorate([
+    (0, common_1.Module)({
+        imports: [
+            config_1.ConfigModule.forRoot({
+                isGlobal: true,
+                envFilePath: ['.env', '../../.env'],
+                validate: env_config_1.validateEnv,
+            }),
+            throttler_1.ThrottlerModule.forRoot([
+                {
+                    ttl: 60_000,
+                    limit: process.env.NODE_ENV === 'test' ? 1000 : 120,
+                },
+            ]),
+            prisma_module_1.PrismaModule,
+            redis_module_1.RedisModule,
+            notifications_module_1.NotificationsModule,
+            availability_module_1.AvailabilityModule,
+            auth_module_1.AuthModule,
+            users_module_1.UsersModule,
+            salons_module_1.SalonsModule,
+            workers_module_1.WorkersModule,
+            services_module_1.ServicesModule,
+            bookings_module_1.BookingsModule,
+            reviews_module_1.ReviewsModule,
+            favorites_module_1.FavoritesModule,
+            admin_module_1.AdminModule,
+            uploads_module_1.UploadsModule,
+            products_module_1.ProductsModule,
+            ai_module_1.AiModule,
+        ],
+        controllers: [health_controller_1.HealthController, contact_controller_1.ContactController],
+        providers: [
+            {
+                provide: core_1.APP_GUARD,
+                useClass: throttler_1.ThrottlerGuard,
+            },
+            {
+                provide: core_1.APP_GUARD,
+                useClass: jwt_auth_guard_1.JwtAuthGuard,
+            },
+            {
+                provide: core_1.APP_GUARD,
+                useClass: roles_guard_1.RolesGuard,
+            },
+            {
+                provide: core_1.APP_FILTER,
+                useClass: http_exception_filter_1.AllExceptionsFilter,
+            },
+            {
+                provide: core_1.APP_INTERCEPTOR,
+                useClass: transform_interceptor_1.TransformInterceptor,
+            },
+        ],
+    })
+], AppModule);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcYXBwLm1vZHVsZS50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7QUFBQSwyQ0FBd0M7QUFDeEMsMkNBQThDO0FBQzlDLHVDQUFzRTtBQUN0RSxpREFBb0U7QUFDcEUsdURBQW1EO0FBQ25ELDhDQUEwQztBQUMxQyxvREFBZ0Q7QUFDaEQsNEVBQXdFO0FBQ3hFLGdFQUE0RDtBQUM1RCxrRkFBNkU7QUFDN0UsbUVBQThEO0FBQzlELDZEQUF5RDtBQUN6RCx1RkFBbUY7QUFDbkYsb0RBQWtEO0FBQ2xELHFFQUFpRTtBQUNqRSxtRUFBK0Q7QUFDL0QsMkRBQXVEO0FBQ3ZELCtFQUEyRTtBQUMzRSwwREFBc0Q7QUFDdEQsZ0VBQTREO0FBQzVELHVEQUFtRDtBQUNuRCw2REFBeUQ7QUFDekQsMERBQXNEO0FBQ3RELGdFQUE0RDtBQUM1RCw2REFBeUQ7QUFDekQsdURBQW1EO0FBQ25ELDZEQUF5RDtBQXdEbEQsSUFBTSxTQUFTLEdBQWYsTUFBTSxTQUFTO0NBQUcsQ0FBQTtBQUFaLDhCQUFTO29CQUFULFNBQVM7SUF0RHJCLElBQUEsZUFBTSxFQUFDO1FBQ04sT0FBTyxFQUFFO1lBQ1AscUJBQVksQ0FBQyxPQUFPLENBQUM7Z0JBQ25CLFFBQVEsRUFBRSxJQUFJO2dCQUNkLFdBQVcsRUFBRSxDQUFDLE1BQU0sRUFBRSxZQUFZLENBQUM7Z0JBQ25DLFFBQVEsRUFBRSx3QkFBVzthQUN0QixDQUFDO1lBQ0YsMkJBQWUsQ0FBQyxPQUFPLENBQUM7Z0JBQ3RCO29CQUNFLEdBQUcsRUFBRSxNQUFNO29CQUNYLEtBQUssRUFBRSxPQUFPLENBQUMsR0FBRyxDQUFDLFFBQVEsS0FBSyxNQUFNLENBQUMsQ0FBQyxDQUFDLElBQUksQ0FBQyxDQUFDLENBQUMsR0FBRztpQkFDcEQ7YUFDRixDQUFDO1lBQ0YsNEJBQVk7WUFDWiwwQkFBVztZQUNYLDBDQUFtQjtZQUNuQix3Q0FBa0I7WUFDbEIsd0JBQVU7WUFDViwwQkFBVztZQUNYLDRCQUFZO1lBQ1osOEJBQWE7WUFDYixnQ0FBYztZQUNkLGdDQUFjO1lBQ2QsOEJBQWE7WUFDYixrQ0FBZTtZQUNmLDBCQUFXO1lBQ1gsOEJBQWE7WUFDYixnQ0FBYztZQUNkLG9CQUFRO1NBQ1Q7UUFDRCxXQUFXLEVBQUUsQ0FBQyxvQ0FBZ0IsRUFBRSxzQ0FBaUIsQ0FBQztRQUNsRCxTQUFTLEVBQUU7WUFDVDtnQkFDRSxPQUFPLEVBQUUsZ0JBQVM7Z0JBQ2xCLFFBQVEsRUFBRSwwQkFBYzthQUN6QjtZQUNEO2dCQUNFLE9BQU8sRUFBRSxnQkFBUztnQkFDbEIsUUFBUSxFQUFFLDZCQUFZO2FBQ3ZCO1lBQ0Q7Z0JBQ0UsT0FBTyxFQUFFLGdCQUFTO2dCQUNsQixRQUFRLEVBQUUsd0JBQVU7YUFDckI7WUFDRDtnQkFDRSxPQUFPLEVBQUUsaUJBQVU7Z0JBQ25CLFFBQVEsRUFBRSwyQ0FBbUI7YUFDOUI7WUFDRDtnQkFDRSxPQUFPLEVBQUUsc0JBQWU7Z0JBQ3hCLFFBQVEsRUFBRSw0Q0FBb0I7YUFDL0I7U0FDRjtLQUNGLENBQUM7R0FDVyxTQUFTLENBQUciLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcYXBwLm1vZHVsZS50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBNb2R1bGUgfSBmcm9tICdAbmVzdGpzL2NvbW1vbic7XG5pbXBvcnQgeyBDb25maWdNb2R1bGUgfSBmcm9tICdAbmVzdGpzL2NvbmZpZyc7XG5pbXBvcnQgeyBBUFBfRklMVEVSLCBBUFBfR1VBUkQsIEFQUF9JTlRFUkNFUFRPUiB9IGZyb20gJ0BuZXN0anMvY29yZSc7XG5pbXBvcnQgeyBUaHJvdHRsZXJHdWFyZCwgVGhyb3R0bGVyTW9kdWxlIH0gZnJvbSAnQG5lc3Rqcy90aHJvdHRsZXInO1xuaW1wb3J0IHsgQWRtaW5Nb2R1bGUgfSBmcm9tICcuL2FkbWluL2FkbWluLm1vZHVsZSc7XG5pbXBvcnQgeyBBaU1vZHVsZSB9IGZyb20gJy4vYWkvYWkubW9kdWxlJztcbmltcG9ydCB7IEF1dGhNb2R1bGUgfSBmcm9tICcuL2F1dGgvYXV0aC5tb2R1bGUnO1xuaW1wb3J0IHsgQXZhaWxhYmlsaXR5TW9kdWxlIH0gZnJvbSAnLi9hdmFpbGFiaWxpdHkvYXZhaWxhYmlsaXR5Lm1vZHVsZSc7XG5pbXBvcnQgeyBCb29raW5nc01vZHVsZSB9IGZyb20gJy4vYm9va2luZ3MvYm9va2luZ3MubW9kdWxlJztcbmltcG9ydCB7IEFsbEV4Y2VwdGlvbnNGaWx0ZXIgfSBmcm9tICcuL2NvbW1vbi9maWx0ZXJzL2h0dHAtZXhjZXB0aW9uLmZpbHRlcic7XG5pbXBvcnQgeyBKd3RBdXRoR3VhcmQgfSBmcm9tICcuL2NvbW1vbi9ndWFyZHMvand0LWF1dGguZ3VhcmQnO1xuaW1wb3J0IHsgUm9sZXNHdWFyZCB9IGZyb20gJy4vY29tbW9uL2d1YXJkcy9yb2xlcy5ndWFyZCc7XG5pbXBvcnQgeyBUcmFuc2Zvcm1JbnRlcmNlcHRvciB9IGZyb20gJy4vY29tbW9uL2ludGVyY2VwdG9ycy90cmFuc2Zvcm0uaW50ZXJjZXB0b3InO1xuaW1wb3J0IHsgdmFsaWRhdGVFbnYgfSBmcm9tICcuL2NvbmZpZy9lbnYuY29uZmlnJztcbmltcG9ydCB7IENvbnRhY3RDb250cm9sbGVyIH0gZnJvbSAnLi9jb250YWN0L2NvbnRhY3QuY29udHJvbGxlcic7XG5pbXBvcnQgeyBGYXZvcml0ZXNNb2R1bGUgfSBmcm9tICcuL2Zhdm9yaXRlcy9mYXZvcml0ZXMubW9kdWxlJztcbmltcG9ydCB7IEhlYWx0aENvbnRyb2xsZXIgfSBmcm9tICcuL2hlYWx0aC5jb250cm9sbGVyJztcbmltcG9ydCB7IE5vdGlmaWNhdGlvbnNNb2R1bGUgfSBmcm9tICcuL25vdGlmaWNhdGlvbnMvbm90aWZpY2F0aW9ucy5tb2R1bGUnO1xuaW1wb3J0IHsgUHJpc21hTW9kdWxlIH0gZnJvbSAnLi9wcmlzbWEvcHJpc21hLm1vZHVsZSc7XG5pbXBvcnQgeyBQcm9kdWN0c01vZHVsZSB9IGZyb20gJy4vcHJvZHVjdHMvcHJvZHVjdHMubW9kdWxlJztcbmltcG9ydCB7IFJlZGlzTW9kdWxlIH0gZnJvbSAnLi9yZWRpcy9yZWRpcy5tb2R1bGUnO1xuaW1wb3J0IHsgUmV2aWV3c01vZHVsZSB9IGZyb20gJy4vcmV2aWV3cy9yZXZpZXdzLm1vZHVsZSc7XG5pbXBvcnQgeyBTYWxvbnNNb2R1bGUgfSBmcm9tICcuL3NhbG9ucy9zYWxvbnMubW9kdWxlJztcbmltcG9ydCB7IFNlcnZpY2VzTW9kdWxlIH0gZnJvbSAnLi9zZXJ2aWNlcy9zZXJ2aWNlcy5tb2R1bGUnO1xuaW1wb3J0IHsgVXBsb2Fkc01vZHVsZSB9IGZyb20gJy4vdXBsb2Fkcy91cGxvYWRzLm1vZHVsZSc7XG5pbXBvcnQgeyBVc2Vyc01vZHVsZSB9IGZyb20gJy4vdXNlcnMvdXNlcnMubW9kdWxlJztcbmltcG9ydCB7IFdvcmtlcnNNb2R1bGUgfSBmcm9tICcuL3dvcmtlcnMvd29ya2Vycy5tb2R1bGUnO1xuXG5ATW9kdWxlKHtcbiAgaW1wb3J0czogW1xuICAgIENvbmZpZ01vZHVsZS5mb3JSb290KHtcbiAgICAgIGlzR2xvYmFsOiB0cnVlLFxuICAgICAgZW52RmlsZVBhdGg6IFsnLmVudicsICcuLi8uLi8uZW52J10sXG4gICAgICB2YWxpZGF0ZTogdmFsaWRhdGVFbnYsXG4gICAgfSksXG4gICAgVGhyb3R0bGVyTW9kdWxlLmZvclJvb3QoW1xuICAgICAge1xuICAgICAgICB0dGw6IDYwXzAwMCxcbiAgICAgICAgbGltaXQ6IHByb2Nlc3MuZW52Lk5PREVfRU5WID09PSAndGVzdCcgPyAxMDAwIDogMTIwLFxuICAgICAgfSxcbiAgICBdKSxcbiAgICBQcmlzbWFNb2R1bGUsXG4gICAgUmVkaXNNb2R1bGUsXG4gICAgTm90aWZpY2F0aW9uc01vZHVsZSxcbiAgICBBdmFpbGFiaWxpdHlNb2R1bGUsXG4gICAgQXV0aE1vZHVsZSxcbiAgICBVc2Vyc01vZHVsZSxcbiAgICBTYWxvbnNNb2R1bGUsXG4gICAgV29ya2Vyc01vZHVsZSxcbiAgICBTZXJ2aWNlc01vZHVsZSxcbiAgICBCb29raW5nc01vZHVsZSxcbiAgICBSZXZpZXdzTW9kdWxlLFxuICAgIEZhdm9yaXRlc01vZHVsZSxcbiAgICBBZG1pbk1vZHVsZSxcbiAgICBVcGxvYWRzTW9kdWxlLFxuICAgIFByb2R1Y3RzTW9kdWxlLFxuICAgIEFpTW9kdWxlLFxuICBdLFxuICBjb250cm9sbGVyczogW0hlYWx0aENvbnRyb2xsZXIsIENvbnRhY3RDb250cm9sbGVyXSxcbiAgcHJvdmlkZXJzOiBbXG4gICAge1xuICAgICAgcHJvdmlkZTogQVBQX0dVQVJELFxuICAgICAgdXNlQ2xhc3M6IFRocm90dGxlckd1YXJkLFxuICAgIH0sXG4gICAge1xuICAgICAgcHJvdmlkZTogQVBQX0dVQVJELFxuICAgICAgdXNlQ2xhc3M6IEp3dEF1dGhHdWFyZCxcbiAgICB9LFxuICAgIHtcbiAgICAgIHByb3ZpZGU6IEFQUF9HVUFSRCxcbiAgICAgIHVzZUNsYXNzOiBSb2xlc0d1YXJkLFxuICAgIH0sXG4gICAge1xuICAgICAgcHJvdmlkZTogQVBQX0ZJTFRFUixcbiAgICAgIHVzZUNsYXNzOiBBbGxFeGNlcHRpb25zRmlsdGVyLFxuICAgIH0sXG4gICAge1xuICAgICAgcHJvdmlkZTogQVBQX0lOVEVSQ0VQVE9SLFxuICAgICAgdXNlQ2xhc3M6IFRyYW5zZm9ybUludGVyY2VwdG9yLFxuICAgIH0sXG4gIF0sXG59KVxuZXhwb3J0IGNsYXNzIEFwcE1vZHVsZSB7fVxuIl0sInZlcnNpb24iOjN9

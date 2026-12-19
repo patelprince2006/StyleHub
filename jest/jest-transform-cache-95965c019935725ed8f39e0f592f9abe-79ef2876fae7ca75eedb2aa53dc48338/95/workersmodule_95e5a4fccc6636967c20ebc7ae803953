@@ -1,0 +1,24 @@
+042c4861fce320353ffa4e2ddc51e681
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.WorkersModule = void 0;
+const common_1 = require("@nestjs/common");
+const workers_controller_1 = require("./workers.controller");
+const workers_service_1 = require("./workers.service");
+let WorkersModule = class WorkersModule {
+};
+exports.WorkersModule = WorkersModule;
+exports.WorkersModule = WorkersModule = __decorate([
+    (0, common_1.Module)({
+        controllers: [workers_controller_1.WorkersController],
+        providers: [workers_service_1.WorkersService],
+        exports: [workers_service_1.WorkersService],
+    })
+], WorkersModule);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcd29ya2Vyc1xcd29ya2Vycy5tb2R1bGUudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7O0FBQUEsMkNBQXdDO0FBQ3hDLDZEQUF5RDtBQUN6RCx1REFBbUQ7QUFPNUMsSUFBTSxhQUFhLEdBQW5CLE1BQU0sYUFBYTtDQUFHLENBQUE7QUFBaEIsc0NBQWE7d0JBQWIsYUFBYTtJQUx6QixJQUFBLGVBQU0sRUFBQztRQUNOLFdBQVcsRUFBRSxDQUFDLHNDQUFpQixDQUFDO1FBQ2hDLFNBQVMsRUFBRSxDQUFDLGdDQUFjLENBQUM7UUFDM0IsT0FBTyxFQUFFLENBQUMsZ0NBQWMsQ0FBQztLQUMxQixDQUFDO0dBQ1csYUFBYSxDQUFHIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxQcm9qZWN0XFxTYWxvbkh1YlxcYXBwc1xcYXBpXFxzcmNcXHdvcmtlcnNcXHdvcmtlcnMubW9kdWxlLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IE1vZHVsZSB9IGZyb20gJ0BuZXN0anMvY29tbW9uJztcbmltcG9ydCB7IFdvcmtlcnNDb250cm9sbGVyIH0gZnJvbSAnLi93b3JrZXJzLmNvbnRyb2xsZXInO1xuaW1wb3J0IHsgV29ya2Vyc1NlcnZpY2UgfSBmcm9tICcuL3dvcmtlcnMuc2VydmljZSc7XG5cbkBNb2R1bGUoe1xuICBjb250cm9sbGVyczogW1dvcmtlcnNDb250cm9sbGVyXSxcbiAgcHJvdmlkZXJzOiBbV29ya2Vyc1NlcnZpY2VdLFxuICBleHBvcnRzOiBbV29ya2Vyc1NlcnZpY2VdLFxufSlcbmV4cG9ydCBjbGFzcyBXb3JrZXJzTW9kdWxlIHt9XG4iXSwidmVyc2lvbiI6M30=

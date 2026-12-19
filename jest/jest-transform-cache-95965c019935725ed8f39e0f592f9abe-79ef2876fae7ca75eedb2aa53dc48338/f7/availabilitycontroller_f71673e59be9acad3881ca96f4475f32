@@ -1,0 +1,159 @@
+cc84f033f5decffe17e0462ccc2a1fd3
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AvailabilityController = void 0;
+const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
+const shared_1 = require("@stylehub/shared");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const public_decorator_1 = require("../common/decorators/public.decorator");
+const roles_decorator_1 = require("../common/decorators/roles.decorator");
+const zod_validation_pipe_1 = require("../common/pipes/zod-validation.pipe");
+const availability_service_1 = require("./availability.service");
+let AvailabilityController = class AvailabilityController {
+    availabilityService;
+    constructor(availabilityService) {
+        this.availabilityService = availabilityService;
+    }
+    async getSalonAvailability(salonId, date, serviceId, workerId) {
+        if (!date || !serviceId) {
+            throw new common_1.BadRequestException('Both date (YYYY-MM-DD) and serviceId are required');
+        }
+        const data = await this.availabilityService.getAvailableSlots({
+            salonId,
+            date,
+            serviceId,
+            workerId: workerId || undefined,
+        });
+        return { data };
+    }
+    async getSalonHolidays(salonId) {
+        const data = await this.availabilityService.getSalonHolidays(salonId);
+        return { data };
+    }
+    async upsertSalonHoliday(salonId, user, body) {
+        const data = await this.availabilityService.upsertSalonHoliday(salonId, user.id, body);
+        return { message: 'Salon holiday schedule saved', data };
+    }
+    async deleteSalonHoliday(salonId, holidayId, user) {
+        const data = await this.availabilityService.deleteSalonHoliday(salonId, holidayId, user.id);
+        return { message: 'Holiday removed', data };
+    }
+    async updateWorkerSchedule(workerId, user, body) {
+        const data = await this.availabilityService.updateWorkerSchedule(workerId, { id: user.id, role: user.role }, body);
+        return { message: 'Worker weekly schedule updated', data };
+    }
+    async createWorkerLeave(workerId, user, body) {
+        const data = await this.availabilityService.createWorkerLeave(workerId, { id: user.id, role: user.role }, body);
+        return { message: 'Leave scheduled successfully', data };
+    }
+    async deleteWorkerLeave(workerId, leaveId, user) {
+        const data = await this.availabilityService.deleteWorkerLeave(workerId, leaveId, { id: user.id, role: user.role });
+        return { message: 'Leave removed', data };
+    }
+};
+exports.AvailabilityController = AvailabilityController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('salons/:id/availability'),
+    (0, swagger_1.ApiOperation)({
+        summary: 'Get real-time bookable time slots in Asia/Kolkata for a salon, date, service, and optional worker',
+    }),
+    (0, swagger_1.ApiQuery)({ name: 'date', required: true, example: '2026-12-20' }),
+    (0, swagger_1.ApiQuery)({ name: 'serviceId', required: true }),
+    (0, swagger_1.ApiQuery)({ name: 'workerId', required: false }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Query)('date')),
+    __param(2, (0, common_1.Query)('serviceId')),
+    __param(3, (0, common_1.Query)('workerId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "getSalonAvailability", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('salons/:id/holidays'),
+    (0, swagger_1.ApiOperation)({ summary: 'List salon holidays and special hours' }),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "getSalonHolidays", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Post)('salons/:id/holidays'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.SALON_OWNER),
+    (0, swagger_1.ApiOperation)({ summary: 'Add or update a salon holiday or special hours date' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
+    __param(2, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.createSalonHolidaySchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "upsertSalonHoliday", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Delete)('salons/:id/holidays/:holidayId'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.SALON_OWNER),
+    (0, swagger_1.ApiOperation)({ summary: 'Remove a salon holiday / blocked date' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('holidayId')),
+    __param(2, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "deleteSalonHoliday", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Put)('workers/:id/schedule'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.SALON_OWNER, shared_1.UserRole.WORKER),
+    (0, swagger_1.ApiOperation)({ summary: 'Set weekly working hours and breaks for a worker' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
+    __param(2, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.updateWorkerScheduleSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "updateWorkerSchedule", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Post)('workers/:id/leaves'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.SALON_OWNER, shared_1.UserRole.WORKER),
+    (0, swagger_1.ApiOperation)({ summary: 'Mark worker leave dates' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, current_user_decorator_1.CurrentUser)()),
+    __param(2, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.createWorkerLeaveSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, Object, Object]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "createWorkerLeave", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Delete)('workers/:id/leaves/:leaveId'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.SALON_OWNER, shared_1.UserRole.WORKER),
+    (0, swagger_1.ApiOperation)({ summary: 'Remove a scheduled worker leave' }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Param)('leaveId')),
+    __param(2, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, Object]),
+    __metadata("design:returntype", Promise)
+], AvailabilityController.prototype, "deleteWorkerLeave", null);
+exports.AvailabilityController = AvailabilityController = __decorate([
+    (0, swagger_1.ApiTags)('Availability'),
+    (0, common_1.Controller)(),
+    __metadata("design:paramtypes", [availability_service_1.AvailabilityService])
+], AvailabilityController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcYXZhaWxhYmlsaXR5XFxhdmFpbGFiaWxpdHkuY29udHJvbGxlci50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7Ozs7Ozs7QUFBQSwyQ0FVd0I7QUFDeEIsNkNBQWlGO0FBQ2pGLDZDQVEwQjtBQUMxQix3RkFBdUY7QUFDdkYsNEVBQStEO0FBQy9ELDBFQUE2RDtBQUM3RCw2RUFBd0U7QUFDeEUsaUVBQTZEO0FBSXRELElBQU0sc0JBQXNCLEdBQTVCLE1BQU0sc0JBQXNCO0lBQ0o7SUFBN0IsWUFBNkIsbUJBQXdDO1FBQXhDLHdCQUFtQixHQUFuQixtQkFBbUIsQ0FBcUI7SUFBRyxDQUFDO0lBV25FLEFBQU4sS0FBSyxDQUFDLG9CQUFvQixDQUNYLE9BQWUsRUFDYixJQUFhLEVBQ1IsU0FBa0IsRUFDbkIsUUFBaUI7UUFFcEMsSUFBSSxDQUFDLElBQUksSUFBSSxDQUFDLFNBQVMsRUFBRSxDQUFDO1lBQ3hCLE1BQU0sSUFBSSw0QkFBbUIsQ0FBQyxtREFBbUQsQ0FBQyxDQUFDO1FBQ3JGLENBQUM7UUFDRCxNQUFNLElBQUksR0FBRyxNQUFNLElBQUksQ0FBQyxtQkFBbUIsQ0FBQyxpQkFBaUIsQ0FBQztZQUM1RCxPQUFPO1lBQ1AsSUFBSTtZQUNKLFNBQVM7WUFDVCxRQUFRLEVBQUUsUUFBUSxJQUFJLFNBQVM7U0FDaEMsQ0FBQyxDQUFDO1FBQ0gsT0FBTyxFQUFFLElBQUksRUFBRSxDQUFDO0lBQ2xCLENBQUM7SUFLSyxBQUFOLEtBQUssQ0FBQyxnQkFBZ0IsQ0FBYyxPQUFlO1FBQ2pELE1BQU0sSUFBSSxHQUFHLE1BQU0sSUFBSSxDQUFDLG1CQUFtQixDQUFDLGdCQUFnQixDQUFDLE9BQU8sQ0FBQyxDQUFDO1FBQ3RFLE9BQU8sRUFBRSxJQUFJLEVBQUUsQ0FBQztJQUNsQixDQUFDO0lBTUssQUFBTixLQUFLLENBQUMsa0JBQWtCLENBQ1QsT0FBZSxFQUNiLElBQWlCLEVBRWhDLElBQTZCO1FBRTdCLE1BQU0sSUFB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LENBNkhsQyIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcUHJvamVjdFxcU2Fsb25IdWJcXGFwcHNcXGFwaVxcc3JjXFxhdmFpbGFiaWxpdHlcXGF2YWlsYWJpbGl0eS5jb250cm9sbGVyLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7XG4gIEJhZFJlcXVlc3RFeGNlcHRpb24sXG4gIEJvZHksXG4gIENvbnRyb2xsZXIsXG4gIERlbGV0ZSxcbiAgR2V0LFxuICBQYXJhbSxcbiAgUG9zdCxcbiAgUHV0LFxuICBRdWVyeSxcbn0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xuaW1wb3J0IHsgQXBpQmVhcmVyQXV0aCwgQXBpT3BlcmF0aW9uLCBBcGlRdWVyeSwgQXBpVGFncyB9IGZyb20gJ0BuZXN0anMvc3dhZ2dlcic7XG5pbXBvcnQge1xuICBDcmVhdGVTYWxvbkhvbGlkYXlJbnB1dCxcbiAgY3JlYXRlU2Fsb25Ib2xpZGF5U2NoZW1hLFxuICBDcmVhdGVXb3JrZXJMZWF2ZUlucHV0LFxuICBjcmVhdGVXb3JrZXJMZWF2ZVNjaGVtYSxcbiAgVXBkYXRlV29ya2VyU2NoZWR1bGVJbnB1dCxcbiAgdXBkYXRlV29ya2VyU2NoZWR1bGVTY2hlbWEsXG4gIFVzZXJSb2xlLFxufSBmcm9tICdAc3R5bGVodWIvc2hhcmVkJztcbmltcG9ydCB7IEN1cnJlbnRVc2VyLCBSZXF1ZXN0VXNlciB9IGZyb20gJy4uL2NvbW1vbi9kZWNvcmF0b3JzL2N1cnJlbnQtdXNlci5kZWNvcmF0b3InO1xuaW1wb3J0IHsgUHVibGljIH0gZnJvbSAnLi4vY29tbW9uL2RlY29yYXRvcnMvcHVibGljLmRlY29yYXRvcic7XG5pbXBvcnQgeyBSb2xlcyB9IGZyb20gJy4uL2NvbW1vbi9kZWNvcmF0b3JzL3JvbGVzLmRlY29yYXRvcic7XG5pbXBvcnQgeyBab2RWYWxpZGF0aW9uUGlwZSB9IGZyb20gJy4uL2NvbW1vbi9waXBlcy96b2QtdmFsaWRhdGlvbi5waXBlJztcbmltcG9ydCB7IEF2YWlsYWJpbGl0eVNlcnZpY2UgfSBmcm9tICcuL2F2YWlsYWJpbGl0eS5zZXJ2aWNlJztcblxuQEFwaVRhZ3MoJ0F2YWlsYWJpbGl0eScpXG5AQ29udHJvbGxlcigpXG5leHBvcnQgY2xhc3MgQXZhaWxhYmlsaXR5Q29udHJvbGxlciB7XG4gIGNvbnN0cnVjdG9yKHByaXZhdGUgcmVhZG9ubHkgYXZhaWxhYmlsaXR5U2VydmljZTogQXZhaWxhYmlsaXR5U2VydmljZSkge31cblxuICBAUHVibGljKClcbiAgQEdldCgnc2Fsb25zLzppZC9hdmFpbGFiaWxpdHknKVxuICBAQXBpT3BlcmF0aW9uKHtcbiAgICBzdW1tYXJ5OlxuICAgICAgJ0dldCByZWFsLXRpbWUgYm9va2FibGUgdGltZSBzbG90cyBpbiBBc2lhL0tvbGthdGEgZm9yIGEgc2Fsb24sIGRhdGUsIHNlcnZpY2UsIGFuZCBvcHRpb25hbCB3b3JrZXInLFxuICB9KVxuICBAQXBpUXVlcnkoeyBuYW1lOiAnZGF0ZScsIHJlcXVpcmVkOiB0cnVlLCBleGFtcGxlOiAnMjAyNi0xMi0yMCcgfSlcbiAgQEFwaVF1ZXJ5KHsgbmFtZTogJ3NlcnZpY2VJZCcsIHJlcXVpcmVkOiB0cnVlIH0pXG4gIEBBcGlRdWVyeSh7IG5hbWU6ICd3b3JrZXJJZCcsIHJlcXVpcmVkOiBmYWxzZSB9KVxuICBhc3luYyBnZXRTYWxvbkF2YWlsYWJpbGl0eShcbiAgICBAUGFyYW0oJ2lkJykgc2Fsb25JZDogc3RyaW5nLFxuICAgIEBRdWVyeSgnZGF0ZScpIGRhdGU/OiBzdHJpbmcsXG4gICAgQFF1ZXJ5KCdzZXJ2aWNlSWQnKSBzZXJ2aWNlSWQ/OiBzdHJpbmcsXG4gICAgQFF1ZXJ5KCd3b3JrZXJJZCcpIHdvcmtlcklkPzogc3RyaW5nLFxuICApIHtcbiAgICBpZiAoIWRhdGUgfHwgIXNlcnZpY2VJZCkge1xuICAgICAgdGhyb3cgbmV3IEJhZFJlcXVlc3RFeGNlcHRpb24oJ0JvdGggZGF0ZSAoWVlZWS1NTS1ERCkgYW5kIHNlcnZpY2VJZCBhcmUgcmVxdWlyZWQnKTtcbiAgICB9XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMuYXZhaWxhYmlsaXR5U2VydmljZS5nZXRBdmFpbGFibGVTbG90cyh7XG4gICAgICBzYWxvbklkLFxuICAgICAgZGF0ZSxcbiAgICAgIHNlcnZpY2VJZCxcbiAgICAgIHdvcmtlcklkOiB3b3JrZXJJZCB8fCB1bmRlZmluZWQsXG4gICAgfSk7XG4gICAgcmV0dXJuIHsgZGF0YSB9O1xuICB9XG5cbiAgQFB1YmxpYygpXG4gIEBHZXQoJ3NhbG9ucy86aWQvaG9saWRheXMnKVxuICBAQXBpT3BlcmF0aW9uKHsgc3VtbWFyeTogJ0xpc3Qgc2Fsb24gaG9saWRheXMgYW5kIHNwZWNpYWwgaG91cnMnIH0pXG4gIGFzeW5jIGdldFNhbG9uSG9saWRheXMoQFBhcmFtKCdpZCcpIHNhbG9uSWQ6IHN0cmluZykge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLmF2YWlsYWJpbGl0eVNlcnZpY2UuZ2V0U2Fsb25Ib2xpZGF5cyhzYWxvbklkKTtcbiAgICByZXR1cm4geyBkYXRhIH07XG4gIH1cblxuICBAQXBpQmVhcmVyQXV0aCgnYWNjZXNzLXRva2VuJylcbiAgQFBvc3QoJ3NhbG9ucy86aWQvaG9saWRheXMnKVxuICBAUm9sZXMoVXNlclJvbGUuU0FMT05fT1dORVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnQWRkIG9yIHVwZGF0ZSBhIHNhbG9uIGhvbGlkYXkgb3Igc3BlY2lhbCBob3VycyBkYXRlJyB9KVxuICBhc3luYyB1cHNlcnRTYWxvbkhvbGlkYXkoXG4gICAgQFBhcmFtKCdpZCcpIHNhbG9uSWQ6IHN0cmluZyxcbiAgICBAQ3VycmVudFVzZXIoKSB1c2VyOiBSZXF1ZXN0VXNlcixcbiAgICBAQm9keShuZXcgWm9kVmFsaWRhdGlvblBpcGUoY3JlYXRlU2Fsb25Ib2xpZGF5U2NoZW1hKSlcbiAgICBib2R5OiBDcmVhdGVTYWxvbkhvbGlkYXlJbnB1dCxcbiAgKSB7XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMuYXZhaWxhYmlsaXR5U2VydmljZS51cHNlcnRTYWxvbkhvbGlkYXkoXG4gICAgICBzYWxvbklkLFxuICAgICAgdXNlci5pZCxcbiAgICAgIGJvZHksXG4gICAgKTtcbiAgICByZXR1cm4geyBtZXNzYWdlOiAnU2Fsb24gaG9saWRheSBzY2hlZHVsZSBzYXZlZCcsIGRhdGEgfTtcbiAgfVxuXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBARGVsZXRlKCdzYWxvbnMvOmlkL2hvbGlkYXlzLzpob2xpZGF5SWQnKVxuICBAUm9sZXMoVXNlclJvbGUuU0FMT05fT1dORVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnUmVtb3ZlIGEgc2Fsb24gaG9saWRheSAvIGJsb2NrZWQgZGF0ZScgfSlcbiAgYXN5bmMgZGVsZXRlU2Fsb25Ib2xpZGF5KFxuICAgIEBQYXJhbSgnaWQnKSBzYWxvbklkOiBzdHJpbmcsXG4gICAgQFBhcmFtKCdob2xpZGF5SWQnKSBob2xpZGF5SWQ6IHN0cmluZyxcbiAgICBAQ3VycmVudFVzZXIoKSB1c2VyOiBSZXF1ZXN0VXNlcixcbiAgKSB7XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMuYXZhaWxhYmlsaXR5U2VydmljZS5kZWxldGVTYWxvbkhvbGlkYXkoXG4gICAgICBzYWxvbklkLFxuICAgICAgaG9saWRheUlkLFxuICAgICAgdXNlci5pZCxcbiAgICApO1xuICAgIHJldHVybiB7IG1lc3NhZ2U6ICdIb2xpZGF5IHJlbW92ZWQnLCBkYXRhIH07XG4gIH1cblxuICBAQXBpQmVhcmVyQXV0aCgnYWNjZXNzLXRva2VuJylcbiAgQFB1dCgnd29ya2Vycy86aWQvc2NoZWR1bGUnKVxuICBAUm9sZXMoVXNlclJvbGUuU0FMT05fT1dORVIsIFVzZXJSb2xlLldPUktFUilcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdTZXQgd2Vla2x5IHdvcmtpbmcgaG91cnMgYW5kIGJyZWFrcyBmb3IgYSB3b3JrZXInIH0pXG4gIGFzeW5jIHVwZGF0ZVdvcmtlclNjaGVkdWxlKFxuICAgIEBQYXJhbSgnaWQnKSB3b3JrZXJJZDogc3RyaW5nLFxuICAgIEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyLFxuICAgIEBCb2R5KG5ldyBab2RWYWxpZGF0aW9uUGlwZSh1cGRhdGVXb3JrZXJTY2hlZHVsZVNjaGVtYSkpXG4gICAgYm9keTogVXBkYXRlV29ya2VyU2NoZWR1bGVJbnB1dCxcbiAgKSB7XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMuYXZhaWxhYmlsaXR5U2VydmljZS51cGRhdGVXb3JrZXJTY2hlZHVsZShcbiAgICAgIHdvcmtlcklkLFxuICAgICAgeyBpZDogdXNlci5pZCwgcm9sZTogdXNlci5yb2xlIH0sXG4gICAgICBib2R5LFxuICAgICk7XG4gICAgcmV0dXJuIHsgbWVzc2FnZTogJ1dvcmtlciB3ZWVrbHkgc2NoZWR1bGUgdXBkYXRlZCcsIGRhdGEgfTtcbiAgfVxuXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUG9zdCgnd29ya2Vycy86aWQvbGVhdmVzJylcbiAgQFJvbGVzKFVzZXJSb2xlLlNBTE9OX09XTkVSLCBVc2VyUm9sZS5XT1JLRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnTWFyayB3b3JrZXIgbGVhdmUgZGF0ZXMnIH0pXG4gIGFzeW5jIGNyZWF0ZVdvcmtlckxlYXZlKFxuICAgIEBQYXJhbSgnaWQnKSB3b3JrZXJJZDogc3RyaW5nLFxuICAgIEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyLFxuICAgIEBCb2R5KG5ldyBab2RWYWxpZGF0aW9uUGlwZShjcmVhdGVXb3JrZXJMZWF2ZVNjaGVtYSkpXG4gICAgYm9keTogQ3JlYXRlV29ya2VyTGVhdmVJbnB1dCxcbiAgKSB7XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMuYXZhaWxhYmlsaXR5U2VydmljZS5jcmVhdGVXb3JrZXJMZWF2ZShcbiAgICAgIHdvcmtlcklkLFxuICAgICAgeyBpZDogdXNlci5pZCwgcm9sZTogdXNlci5yb2xlIH0sXG4gICAgICBib2R5LFxuICAgICk7XG4gICAgcmV0dXJuIHsgbWVzc2FnZTogJ0xlYXZlIHNjaGVkdWxlZCBzdWNjZXNzZnVsbHknLCBkYXRhIH07XG4gIH1cblxuICBAQXBpQmVhcmVyQXV0aCgnYWNjZXNzLXRva2VuJylcbiAgQERlbGV0ZSgnd29ya2Vycy86aWQvbGVhdmVzLzpsZWF2ZUlkJylcbiAgQFJvbGVzKFVzZXJSb2xlLlNBTE9OX09XTkVSLCBVc2VyUm9sZS5XT1JLRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnUmVtb3ZlIGEgc2NoZWR1bGVkIHdvcmtlciBsZWF2ZScgfSlcbiAgYXN5bmMgZGVsZXRlV29ya2VyTGVhdmUoXG4gICAgQFBhcmFtKCdpZCcpIHdvcmtlcklkOiBzdHJpbmcsXG4gICAgQFBhcmFtKCdsZWF2ZUlkJykgbGVhdmVJZDogc3RyaW5nLFxuICAgIEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyLFxuICApIHtcbiAgICBjb25zdCBkYXRhID0gYXdhaXQgdGhpcy5hdmFpbGFiaWxpdHlTZXJ2aWNlLmRlbGV0ZVdvcmtlckxlYXZlKFxuICAgICAgd29ya2VySWQsXG4gICAgICBsZWF2ZUlkLFxuICAgICAgeyBpZDogdXNlci5pZCwgcm9sZTogdXNlci5yb2xlIH0sXG4gICAgKTtcbiAgICByZXR1cm4geyBtZXNzYWdlOiAnTGVhdmUgcmVtb3ZlZCcsIGRhdGEgfTtcbiAgfVxufVxuIl0sInZlcnNpb24iOjN9

@@ -1,0 +1,64 @@
+c143131d26e3bd30954e5ce6587d825f
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.UsersController = void 0;
+const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
+const shared_1 = require("@stylehub/shared");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const zod_validation_pipe_1 = require("../common/pipes/zod-validation.pipe");
+const users_service_1 = require("./users.service");
+let UsersController = class UsersController {
+    usersService;
+    constructor(usersService) {
+        this.usersService = usersService;
+    }
+    async getProfile(user) {
+        const profile = await this.usersService.getProfile(user.id);
+        return { data: profile };
+    }
+    async updateProfile(user, body) {
+        const updated = await this.usersService.updateProfile(user.id, user.role, body);
+        return {
+            message: 'Profile updated successfully',
+            data: updated,
+        };
+    }
+};
+exports.UsersController = UsersController;
+__decorate([
+    (0, common_1.Get)('profile'),
+    (0, swagger_1.ApiOperation)({ summary: 'Get authenticated user profile and saved location' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "getProfile", null);
+__decorate([
+    (0, common_1.Patch)('profile'),
+    (0, swagger_1.ApiOperation)({ summary: 'Update personal details, avatar URL, and saved address' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.updateProfileSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], UsersController.prototype, "updateProfile", null);
+exports.UsersController = UsersController = __decorate([
+    (0, swagger_1.ApiTags)('Users'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Controller)('users'),
+    __metadata("design:paramtypes", [users_service_1.UsersService])
+], UsersController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcdXNlcnNcXHVzZXJzLmNvbnRyb2xsZXIudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7Ozs7O0FBQUEsMkNBQThEO0FBQzlELDZDQUF1RTtBQUN2RSw2Q0FBMkU7QUFDM0Usd0ZBQXVGO0FBQ3ZGLDZFQUF3RTtBQUN4RSxtREFBK0M7QUFLeEMsSUFBTSxlQUFlLEdBQXJCLE1BQU0sZUFBZTtJQUNHO0lBQTdCLFlBQTZCLFlBQTBCO1FBQTFCLGlCQUFZLEdBQVosWUFBWSxDQUFjO0lBQUcsQ0FBQztJQUlyRCxBQUFOLEtBQUssQ0FBQyxVQUFVLENBQWdCLElBQWlCO1FBQy9DLE1BQU0sT0FBTyxHQUFHLE1BQU0sSUFBSSxDQUFDLFlBQVksQ0FBQyxVQUFVLENBQUMsSUFBSSxDQUFDLEVBQUUsQ0FBQyxDQUFDO1FBQzVELE9BQU8sRUFBRSxJQUFJLEVBQUUsT0FBTyxFQUFFLENBQUM7SUFDM0IsQ0FBQztJQUlLLEFBQU4sS0FBSyxDQUFDLGFBQWEsQ0FDRixJQUFpQixFQUNrQixJQUF3QjtRQUUxRSxNQUFNLE9BQU8sR0FBRyxNQUFNLElBQUksQ0FBQyxZQUFZLENBQUMsYUFBYSxDQUFDLElBQUksQ0FBQyxFQUFFLEVBQUUsSUFBSSxDQUFDLElBQUksRUFBRSxJQUFJLENBQUMsQ0FBQztRQUNoRixPQUFPO1lBQ0wsT0FBTyxFQUFFLDhCQUE4QjtZQUN2QyxJQUFJLEVBQUUsT0FBTztTQUNkLENBQUM7SUFDSixDQUFDO0NBQ0YsQ0FBQTtBQXRCWSwwQ0FBZTtBQUtwQjtJQUZMLElBQUEsWUFBRyxFQUFDLFNBQVMsQ0FBQztJQUNkLElBQUEsc0JBQVksRUFBQyxFQUFFLE9BQU8sRUFBRSxtREFBbUQsRUFBRSxDQUFDO0lBQzdELFdBQUEsSUFBQSxvQ0FBVyxHQUFFLENBQUE7Ozs7aURBRzlCO0FBSUs7SUFGTCxJQUFBLGNBQUssRUFBQyxTQUFTLENBQUM7SUFDaEIsSUFBQSxzQkFBWSxFQUFDLEVBQUUsT0FBTyxFQUFFLHdEQUF3RCxFQUFFLENBQUM7SUFFakYsV0FBQSxJQUFBLG9DQUFXLEdBQUUsQ0FBQTtJQUNiLFdBQUEsSUFBQSxhQUFJLEVBQUMsSUFBSSx1Q0FBaUIsQ0FBQyw0QkFBbUIsQ0FBQyxDQUFDLENBQUE7Ozs7b0RBT2xEOzBCQXJCVSxlQUFlO0lBSDNCLElBQUEsaUJBQU8sRUFBQyxPQUFPLENBQUM7SUFDaEIsSUFBQSx1QkFBYSxFQUFDLGNBQWMsQ0FBQztJQUM3QixJQUFBLG1CQUFVLEVBQUMsT0FBTyxDQUFDO3FDQUV5Qiw0QkFBWTtHQUQ1QyxlQUFlLENBc0IzQiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcUHJvamVjdFxcU2Fsb25IdWJcXGFwcHNcXGFwaVxcc3JjXFx1c2Vyc1xcdXNlcnMuY29udHJvbGxlci50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBCb2R5LCBDb250cm9sbGVyLCBHZXQsIFBhdGNoIH0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xuaW1wb3J0IHsgQXBpQmVhcmVyQXV0aCwgQXBpT3BlcmF0aW9uLCBBcGlUYWdzIH0gZnJvbSAnQG5lc3Rqcy9zd2FnZ2VyJztcbmltcG9ydCB7IFVwZGF0ZVByb2ZpbGVJbnB1dCwgdXBkYXRlUHJvZmlsZVNjaGVtYSB9IGZyb20gJ0BzdHlsZWh1Yi9zaGFyZWQnO1xuaW1wb3J0IHsgQ3VycmVudFVzZXIsIFJlcXVlc3RVc2VyIH0gZnJvbSAnLi4vY29tbW9uL2RlY29yYXRvcnMvY3VycmVudC11c2VyLmRlY29yYXRvcic7XG5pbXBvcnQgeyBab2RWYWxpZGF0aW9uUGlwZSB9IGZyb20gJy4uL2NvbW1vbi9waXBlcy96b2QtdmFsaWRhdGlvbi5waXBlJztcbmltcG9ydCB7IFVzZXJzU2VydmljZSB9IGZyb20gJy4vdXNlcnMuc2VydmljZSc7XG5cbkBBcGlUYWdzKCdVc2VycycpXG5AQXBpQmVhcmVyQXV0aCgnYWNjZXNzLXRva2VuJylcbkBDb250cm9sbGVyKCd1c2VycycpXG5leHBvcnQgY2xhc3MgVXNlcnNDb250cm9sbGVyIHtcbiAgY29uc3RydWN0b3IocHJpdmF0ZSByZWFkb25seSB1c2Vyc1NlcnZpY2U6IFVzZXJzU2VydmljZSkge31cblxuICBAR2V0KCdwcm9maWxlJylcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdHZXQgYXV0aGVudGljYXRlZCB1c2VyIHByb2ZpbGUgYW5kIHNhdmVkIGxvY2F0aW9uJyB9KVxuICBhc3luYyBnZXRQcm9maWxlKEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyKSB7XG4gICAgY29uc3QgcHJvZmlsZSA9IGF3YWl0IHRoaXMudXNlcnNTZXJ2aWNlLmdldFByb2ZpbGUodXNlci5pZCk7XG4gICAgcmV0dXJuIHsgZGF0YTogcHJvZmlsZSB9O1xuICB9XG5cbiAgQFBhdGNoKCdwcm9maWxlJylcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdVcGRhdGUgcGVyc29uYWwgZGV0YWlscywgYXZhdGFyIFVSTCwgYW5kIHNhdmVkIGFkZHJlc3MnIH0pXG4gIGFzeW5jIHVwZGF0ZVByb2ZpbGUoXG4gICAgQEN1cnJlbnRVc2VyKCkgdXNlcjogUmVxdWVzdFVzZXIsXG4gICAgQEJvZHkobmV3IFpvZFZhbGlkYXRpb25QaXBlKHVwZGF0ZVByb2ZpbGVTY2hlbWEpKSBib2R5OiBVcGRhdGVQcm9maWxlSW5wdXQsXG4gICkge1xuICAgIGNvbnN0IHVwZGF0ZWQgPSBhd2FpdCB0aGlzLnVzZXJzU2VydmljZS51cGRhdGVQcm9maWxlKHVzZXIuaWQsIHVzZXIucm9sZSwgYm9keSk7XG4gICAgcmV0dXJuIHtcbiAgICAgIG1lc3NhZ2U6ICdQcm9maWxlIHVwZGF0ZWQgc3VjY2Vzc2Z1bGx5JyxcbiAgICAgIGRhdGE6IHVwZGF0ZWQsXG4gICAgfTtcbiAgfVxufVxuIl0sInZlcnNpb24iOjN9

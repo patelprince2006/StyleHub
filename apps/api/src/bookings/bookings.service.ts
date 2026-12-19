@@ -64,6 +64,7 @@ const BOOKING_INCLUDE = {
     },
   },
   service: true,
+  hairstyle: true,
   review: true,
 };
 
@@ -122,6 +123,21 @@ export class BookingsService {
       throw new NotFoundException('Service not found');
     }
 
+    let resolvedHairstyleId: string | null = null;
+    let resolvedStyleName: string | null = input.styleNameSnapshot?.trim() || null;
+    if (input.hairstyleId) {
+      const styleRow = await this.prisma.hairstyle.findFirst({
+        where: {
+          OR: [{ id: input.hairstyleId }, { slug: input.hairstyleId }],
+        },
+        select: { id: true, name: true },
+      });
+      if (styleRow) {
+        resolvedHairstyleId = styleRow.id;
+        resolvedStyleName = styleRow.name;
+      }
+    }
+
     const startMin = timeStringToMinutes(input.startTime);
     const endMin = startMin + service.durationMinutes;
     const endTimeLocal = minutesToTimeString(endMin);
@@ -163,6 +179,8 @@ export class BookingsService {
               serviceNameSnapshot: service.name,
               priceSnapshot: service.price,
               durationSnapshot: service.durationMinutes,
+              hairstyleId: resolvedHairstyleId,
+              styleNameSnapshot: resolvedStyleName,
               bookingDate: input.bookingDate,
               startTimeLocal: input.startTime,
               endTimeLocal,

@@ -1,0 +1,58 @@
+4dc157a86f3f123c319a4d9683dacd06
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ContactController = void 0;
+const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
+const shared_1 = require("@stylehub/shared");
+const public_decorator_1 = require("../common/decorators/public.decorator");
+const zod_validation_pipe_1 = require("../common/pipes/zod-validation.pipe");
+const prisma_service_1 = require("../prisma/prisma.service");
+let ContactController = class ContactController {
+    prisma;
+    constructor(prisma) {
+        this.prisma = prisma;
+    }
+    async submitContact(body) {
+        const saved = await this.prisma.contactMessage.create({
+            data: {
+                name: body.name,
+                email: body.email,
+                subject: body.subject,
+                message: body.message,
+            },
+        });
+        return {
+            message: 'Thank you for contacting StyleHub. Our concierge team has received your inquiry.',
+            data: { id: saved.id, createdAt: saved.createdAt },
+        };
+    }
+};
+exports.ContactController = ContactController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Post)(),
+    (0, swagger_1.ApiOperation)({ summary: 'Submit a public support or partnership inquiry' }),
+    __param(0, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.contactFormSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ContactController.prototype, "submitContact", null);
+exports.ContactController = ContactController = __decorate([
+    (0, swagger_1.ApiTags)('Public'),
+    (0, common_1.Controller)('contact'),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
+], ContactController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcY29udGFjdFxcY29udGFjdC5jb250cm9sbGVyLnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7OztBQUFBLDJDQUF3RDtBQUN4RCw2Q0FBd0Q7QUFDeEQsNkNBQXVFO0FBQ3ZFLDRFQUErRDtBQUMvRCw2RUFBd0U7QUFDeEUsNkRBQXlEO0FBSWxELElBQU0saUJBQWlCLEdBQXZCLE1BQU0saUJBQWlCO0lBQ0M7SUFBN0IsWUFBNkIsTUFBcUI7UUFBckIsV0FBTSxHQUFOLE1BQU0sQ0FBZTtJQUFHLENBQUM7SUFLaEQsQUFBTixLQUFLLENBQUMsYUFBYSxDQUMrQixJQUFzQjtRQUV0RSxNQUFNLEtBQUssR0FBRyxNQUFNLElBQUksQ0FBQyxNQUFNLENBQUMsY0FBYyxDQUFDLE1BQU0sQ0FBQztZQUNwRCxJQUFJLEVBQUU7Z0JBQ0osSUFBSSxFQUFFLElBQUksQ0FBQyxJQUFJO2dCQUNmLEtBQUssRUFBRSxJQUFJLENBQUMsS0FBSztnQkFDakIsT0FBTyxFQUFFLElBQUksQ0FBQyxPQUFPO2dCQUNyQixPQUFPLEVBQUUsSUFBSSxDQUFDLE9BQU87YUFDdEI7U0FDRixDQUFDLENBQUM7UUFFSCxPQUFPO1lBQ0wsT0FBTyxFQUFFLGtGQUFrRjtZQUMzRixJQUFJLEVBQUUsRUFBRSxFQUFFLEVBQUUsS0FBSyxDQUFDLEVBQUUsRUFBRSxTQUFTLEVBQUUsS0FBSyxDQUFDLFNBQVMsRUFBRTtTQUNuRCxDQUFDO0lBQ0osQ0FBQztDQUNGLENBQUE7QUF2QlksOENBQWlCO0FBTXRCO0lBSEwsSUFBQSx5QkFBTSxHQUFFO0lBQ1IsSUFBQSxhQUFJLEdBQUU7SUFDTixJQUFBLHNCQUFZLEVBQUMsRUFBRSxPQUFPLEVBQUUsZ0RBQWdELEVBQUUsQ0FBQztJQUV6RSxXQUFBLElBQUEsYUFBSSxFQUFDLElBQUksdUNBQWlCLENBQUMsMEJBQWlCLENBQUMsQ0FBQyxDQUFBOzs7O3NEQWVoRDs0QkF0QlUsaUJBQWlCO0lBRjdCLElBQUEsaUJBQU8sRUFBQyxRQUFRLENBQUM7SUFDakIsSUFBQSxtQkFBVSxFQUFDLFNBQVMsQ0FBQztxQ0FFaUIsOEJBQWE7R0FEdkMsaUJBQWlCLENBdUI3QiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcUHJvamVjdFxcU2Fsb25IdWJcXGFwcHNcXGFwaVxcc3JjXFxjb250YWN0XFxjb250YWN0LmNvbnRyb2xsZXIudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgQm9keSwgQ29udHJvbGxlciwgUG9zdCB9IGZyb20gJ0BuZXN0anMvY29tbW9uJztcbmltcG9ydCB7IEFwaU9wZXJhdGlvbiwgQXBpVGFncyB9IGZyb20gJ0BuZXN0anMvc3dhZ2dlcic7XG5pbXBvcnQgeyBDb250YWN0Rm9ybUlucHV0LCBjb250YWN0Rm9ybVNjaGVtYSB9IGZyb20gJ0BzdHlsZWh1Yi9zaGFyZWQnO1xuaW1wb3J0IHsgUHVibGljIH0gZnJvbSAnLi4vY29tbW9uL2RlY29yYXRvcnMvcHVibGljLmRlY29yYXRvcic7XG5pbXBvcnQgeyBab2RWYWxpZGF0aW9uUGlwZSB9IGZyb20gJy4uL2NvbW1vbi9waXBlcy96b2QtdmFsaWRhdGlvbi5waXBlJztcbmltcG9ydCB7IFByaXNtYVNlcnZpY2UgfSBmcm9tICcuLi9wcmlzbWEvcHJpc21hLnNlcnZpY2UnO1xuXG5AQXBpVGFncygnUHVibGljJylcbkBDb250cm9sbGVyKCdjb250YWN0JylcbmV4cG9ydCBjbGFzcyBDb250YWN0Q29udHJvbGxlciB7XG4gIGNvbnN0cnVjdG9yKHByaXZhdGUgcmVhZG9ubHkgcHJpc21hOiBQcmlzbWFTZXJ2aWNlKSB7fVxuXG4gIEBQdWJsaWMoKVxuICBAUG9zdCgpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnU3VibWl0IGEgcHVibGljIHN1cHBvcnQgb3IgcGFydG5lcnNoaXAgaW5xdWlyeScgfSlcbiAgYXN5bmMgc3VibWl0Q29udGFjdChcbiAgICBAQm9keShuZXcgWm9kVmFsaWRhdGlvblBpcGUoY29udGFjdEZvcm1TY2hlbWEpKSBib2R5OiBDb250YWN0Rm9ybUlucHV0LFxuICApIHtcbiAgICBjb25zdCBzYXZlZCA9IGF3YWl0IHRoaXMucHJpc21hLmNvbnRhY3RNZXNzYWdlLmNyZWF0ZSh7XG4gICAgICBkYXRhOiB7XG4gICAgICAgIG5hbWU6IGJvZHkubmFtZSxcbiAgICAgICAgZW1haWw6IGJvZHkuZW1haWwsXG4gICAgICAgIHN1YmplY3Q6IGJvZHkuc3ViamVjdCxcbiAgICAgICAgbWVzc2FnZTogYm9keS5tZXNzYWdlLFxuICAgICAgfSxcbiAgICB9KTtcblxuICAgIHJldHVybiB7XG4gICAgICBtZXNzYWdlOiAnVGhhbmsgeW91IGZvciBjb250YWN0aW5nIFN0eWxlSHViLiBPdXIgY29uY2llcmdlIHRlYW0gaGFzIHJlY2VpdmVkIHlvdXIgaW5xdWlyeS4nLFxuICAgICAgZGF0YTogeyBpZDogc2F2ZWQuaWQsIGNyZWF0ZWRBdDogc2F2ZWQuY3JlYXRlZEF0IH0sXG4gICAgfTtcbiAgfVxufVxuIl0sInZlcnNpb24iOjN9

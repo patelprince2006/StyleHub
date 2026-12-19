@@ -7,5 +7,6 @@ export * from './schemas/service';
 export * from './schemas/booking';
 export * from './schemas/availability';
 export * from './schemas/review';
+export * from './schemas/ai';
 export * from './types/api';
 export * from './utils/timezone';

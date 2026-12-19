@@ -10,6 +10,39 @@ import {
 } from '@prisma/client';
 import { istLocalToUtcDate, utcToIstParts } from '@stylehub/shared';
 import * as argon2 from 'argon2';
+import { existsSync, readFileSync } from 'fs';
+import { resolve } from 'path';
+import {
+  buildPhase3ProductsSeed,
+  PHASE3_HAIRSTYLES_SEED,
+} from './phase3-seed-data';
+
+function loadEnvIfMissing() {
+  for (const rel of ['.env', '../.env', '../../.env']) {
+    const full = resolve(__dirname, rel);
+    if (!existsSync(full)) continue;
+    const raw = readFileSync(full, 'utf8').replace(/^\uFEFF/, '');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx === -1) continue;
+      const key = trimmed.slice(0, eqIdx).trim();
+      let val = trimmed.slice(eqIdx + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      if (!process.env[key]) {
+        process.env[key] = val;
+      }
+    }
+  }
+}
+
+loadEnvIfMissing();
 
 const prisma = new PrismaClient();
 
@@ -571,7 +604,39 @@ async function main() {
     });
   }
 
-  // 8. Seed initial AdminActivity audit trail if empty
+  // 8. Seed Phase 3 Hairstyle Catalog (19 Men & Women Styles)
+  for (const style of PHASE3_HAIRSTYLES_SEED) {
+    await prisma.hairstyle.upsert({
+      where: { slug: style.slug },
+      update: {
+        name: style.name,
+        category: style.category,
+        hairLength: style.hairLength,
+        hairTexture: style.hairTexture,
+        hairType: style.hairType,
+        maintenance: style.maintenance,
+        faceShapes: style.faceShapes,
+        description: style.description,
+        stylingTips: style.stylingTips,
+        matchingServiceKeywords: style.matchingServiceKeywords,
+        previewImage: style.previewImage,
+      },
+      create: style,
+    });
+  }
+
+  // 9. Seed Phase 3 Marketplace Grooming Products
+  const existingProductCount = await prisma.product.count();
+  if (existingProductCount === 0) {
+    const productRows = buildPhase3ProductsSeed({
+      salon1Id: salon1.id,
+      salon2Id: salon2.id,
+      salon3Id: salon3.id,
+    });
+    await prisma.product.createMany({ data: productRows });
+  }
+
+  // 10. Seed initial AdminActivity audit trail if empty
   const activityCount = await prisma.adminActivity.count();
   if (activityCount === 0) {
     await prisma.adminActivity.createMany({
@@ -584,13 +649,13 @@ async function main() {
         {
           adminId: admin.id,
           action: 'SYSTEM_SEEDED',
-          description: `Initialized Phase 2 seed with verified salons, services, worker schedules, and sample bookings (${customer1.email}, ${customer2.email}).`,
+          description: `Initialized Phase 2 & Phase 3 seed with verified salons, services, hairstyles, products, worker schedules, and sample bookings (${customer1.email}, ${customer2.email}).`,
         },
       ],
     });
   }
 
-  console.log('StyleHub Phase 2 database seeded successfully.');
+  console.log('StyleHub Phase 2 & Phase 3 database seeded successfully.');
   console.log(`Admin login: ${adminEmail}`);
 }
 

@@ -1,0 +1,86 @@
+8358caeca7413d044b9396502e99dba9
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var AllExceptionsFilter_1;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.AllExceptionsFilter = void 0;
+const common_1 = require("@nestjs/common");
+const client_1 = require("@prisma/client");
+let AllExceptionsFilter = AllExceptionsFilter_1 = class AllExceptionsFilter {
+    logger = new common_1.Logger(AllExceptionsFilter_1.name);
+    catch(exception, host) {
+        const ctx = host.switchToHttp();
+        const response = ctx.getResponse();
+        const request = ctx.getRequest();
+        let status = common_1.HttpStatus.INTERNAL_SERVER_ERROR;
+        let message = 'Internal server error';
+        let error = 'Internal Server Error';
+        if (exception instanceof common_1.HttpException) {
+            status = exception.getStatus();
+            const res = exception.getResponse();
+            if (typeof res === 'string') {
+                message = res;
+            }
+            else if (typeof res === 'object' && res !== null) {
+                const resObj = res;
+                message = resObj.message ?? exception.message;
+                error = resObj.error ?? exception.name;
+            }
+        }
+        else if (exception instanceof client_1.Prisma.PrismaClientKnownRequestError) {
+            if (exception.code === 'P2002') {
+                status = common_1.HttpStatus.CONFLICT;
+                const target = Array.isArray(exception.meta?.target)
+                    ? exception.meta.target.join(', ')
+                    : 'record';
+                message = `A record with this ${target} already exists`;
+                error = 'Conflict';
+            }
+            else if (exception.code === 'P2025') {
+                status = common_1.HttpStatus.NOT_FOUND;
+                message = 'Requested resource was not found';
+                error = 'Not Found';
+            }
+            else {
+                status = common_1.HttpStatus.BAD_REQUEST;
+                message = 'Database request constraint failed';
+                error = 'Bad Request';
+            }
+        }
+        else if (exception instanceof client_1.Prisma.PrismaClientInitializationError) {
+            status = common_1.HttpStatus.SERVICE_UNAVAILABLE;
+            message =
+                'Database connection failed. Please ensure PostgreSQL is running and DATABASE_URL is configured.';
+            error = 'Database Unavailable';
+            this.logger.error(`Prisma initialization error on ${request.method} ${request.url}: ${exception.message}`);
+        }
+        else if (exception instanceof client_1.Prisma.PrismaClientValidationError) {
+            status = common_1.HttpStatus.BAD_REQUEST;
+            message =
+                'Database schema mismatch or invalid query. Please ensure Prisma migrations have been applied.';
+            error = 'Database Validation Error';
+            this.logger.error(`Prisma validation error on ${request.method} ${request.url}: ${exception.message}`);
+        }
+        else if (exception instanceof Error) {
+            this.logger.error(`Unhandled error on ${request.method} ${request.url}: ${exception.message}`, exception.stack);
+        }
+        response.status(status).json({
+            success: false,
+            statusCode: status,
+            message,
+            error,
+            timestamp: new Date().toISOString(),
+            path: request.url,
+        });
+    }
+};
+exports.AllExceptionsFilter = AllExceptionsFilter;
+exports.AllExceptionsFilter = AllExceptionsFilter = AllExceptionsFilter_1 = __decorate([
+    (0, common_1.Catch)()
+], AllExceptionsFilter);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcY29tbW9uXFxmaWx0ZXJzXFxodHRwLWV4Y2VwdGlvbi5maWx0ZXIudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7OztBQUFBLDJDQU93QjtBQUN4QiwyQ0FBd0M7QUFJakMsSUFBTSxtQkFBbUIsMkJBQXpCLE1BQU0sbUJBQW1CO0lBQ2IsTUFBTSxHQUFHLElBQUksZUFBTSxDQUFDLHFCQUFtQixDQUFDLElBQUksQ0FBQyxDQUFDO0lBRS9ELEtBQUssQ0FBQyxTQUFrQixFQUFFLElBQW1CO1FBQzNDLE1BQU0sR0FBRyxHQUFHLElBQUksQ0FBQyxZQUFZLEVBQUUsQ0FBQztRQUNoQyxNQUFNLFFBQVEsR0FBRyxHQUFHLENBQUMsV0FBVyxFQUFZLENBQUM7UUFDN0MsTUFBTSxPQUFPLEdBQUcsR0FBRyxDQUFDLFVBQVUsRUFBVyxDQUFDO1FBRTFDLElBQUksTUFBTSxHQUFHLG1CQUFVLENBQUMscUJBQXFCLENBQUM7UUFDOUMsSUFBSSxPQUFPLEdBQXNCLHVCQUF1QixDQUFDO1FBQ3pELElBQUksS0FBSyxHQUFHLHVCQUF1QixDQUFDO1FBRXBDLElBQUksU0FBUyxZQUFZLHNCQUFhLEVBQUUsQ0FBQztZQUN2QyxNQUFNLEdBQUcsU0FBUyxDQUFDLFNBQVMsRUFBRSxDQUFDO1lBQy9CLE1BQU0sR0FBRyxHQUFHLFNBQVMsQ0FBQyxXQUFXLEVBQUUsQ0FBQztZQUNwQyxJQUFJLE9BQU8sR0FBRyxLQUFLLFFBQVEsRUFBRSxDQUFDO2dCQUM1QixPQUFPLEdBQUcsR0FBRyxDQUFDO1lBQ2hCLENBQUM7aUJBQU0sSUFBSSxPQUFPLEdBQUcsS0FBSyxRQUFRLElBQUksR0FBRyxLQUFLLElBQUksRUFBRSxDQUFDO2dCQUNuRCxNQUFNLE1BQU0sR0FBRyxHQUE4QixDQUFDO2dCQUM5QyxPQUFPLEdBQUksTUFBTSxDQUFDLE9BQTZCLElBQUksU0FBUyxDQUFDLE9BQU8sQ0FBQztnQkFDckUsS0FBSyxHQUFJLE1BQU0sQ0FBQyxLQUFnQixJQUFJLFNBQVMsQ0FBQyxJQUFJLENBQUM7WUFDckQsQ0FBQztRQUNILENBQUM7YUFBTSxJQUFJLFNBQVMsWUFBWSxlQUFNLENBQUMsNkJBQTZCLEVBQUUsQ0FBQztZQUNyRSxJQUFJLFNBQVMsQ0FBQyxJQUFJLEtBQUssT0FBTyxFQUFFLENBQUM7Z0JBQy9CLE1BQU0sR0FBRyxtQkFBVSxDQUFDLFFBQVEsQ0FBQztnQkFDN0IsTUFBTSxNQUFNLEdBQUcsS0FBSyxDQUFDLE9BQU8sQ0FBQyxTQUFTLENBQUMsSUFBSSxFQUFFLE1BQU0sQ0FBQztvQkFDbEQsQ0FBQyxDQUFDLFNBQVMsQ0FBQyxJQUFJLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxJQUFJLENBQUM7b0JBQ2xDLENBQUMsQ0FBQyxRQUFRLENBQUM7Z0JBQ2IsT0FBTyxHQUFHLHNCQUFzQixNQUFNLGlCQUFpQixDQUFDO2dCQUN4RCxLQUFLLEdBQUcsVUFBVSxDQUFDO1lBQ3JCLENBQUM7aUJBQU0sSUFBSSxTQUFTLENBQUMsSUFBSSxLQUFLLE9BQU8sRUFBRSxDQUFDO2dCQUN0QyxNQUFNLEdBQUcsbUJBQVUsQ0FBQyxTQUFTLENBQUM7Z0JBQzlCLE9BQU8sR0FBRyxrQ0FBa0MsQ0FBQztnQkFDN0MsS0FBSyxHQUFHLFdBQVcsQ0FBQztZQUN0QixDQUFDO2lCQUFNLENBQUM7Z0JBQ04sTUFBTSxHQUFHLG1CQUFVLENBQUMsV0FBVyxDQUFDO2dCQUNoQyxPQUFPLEdBQUcsb0NBQW9DLENBQUM7Z0JBQy9DLEtBQUssR0FBRyxhQUFhLENBQUM7WUFDeEIsQ0FBQztRQUNILENBQUM7YUFBTSxJQUFJLFNBQVMsWUFBWSxlQUFNLENBQUMsK0JBQStCLEVBQUUsQ0FBQztZQUN2RSxNQUFNLEdBQUcsbUJBQVUsQ0FBQyxtQkFBbUIsQ0FBQztZQUN4QyxPQUFPO2dCQUNMLGlHQUFpRyxDQUFDO1lBQ3BHLEtBQUssR0FBRyxzQkFBc0IsQ0FBQztZQUMvQixJQUFJLENBQUMsTUFBTSxDQUFDLEtBQUssQ0FDZixrQ0FBa0MsT0FBTyxDQUFDLE1BQU0sSUFBSSxPQUFPLENBQUMsR0FBRyxLQUFLLFNBQVMsQ0FBQyxPQUFPLEVBQUUsQ0FDeEYsQ0FBQztRQUNKLENBQUM7YUFBTSxJQUFJLFNBQVMsWUFBWSxlQUFNLENBQUMsMkJBQTJCLEVBQUUsQ0FBQztZQUNuRSxNQUFNLEdBQUcsbUJBQVUsQ0FBQyxXQUFXLENBQUM7WUFDaEMsT0FBTztnQkFDTCwrRkFBK0YsQ0FBQztZQUNsRyxLQUFLLEdBQUcsMkJBQTJCLENBQUM7WUFDcEMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxLQUFLLENBQ2YsOEJBQThCLE9BQU8sQ0FBQyxNQUFNLElBQUksT0FBTyxDQUFDLEdBQUcsS0FBSyxTQUFTLENBQUMsT0FBTyxFQUFFLENBQ3BGLENBQUM7UUFDSixDQUFDO2FBQU0sSUFBSSxTQUFTLFlBQVksS0FBSyxFQUFFLENBQUM7WUFDdEMsSUFBSSxDQUFDLE1BQU0sQ0FBQyxLQUFLLENBQ2Ysc0JBQXNCLE9BQU8sQ0FBQyxNQUFNLElBQUksT0FBTyxDQUFDLEdBQUcsS0FBSyxTQUFTLENBQUMsT0FBTyxFQUFFLEVBQzNFLFNBQVMsQ0FBQyxLQUFLLENBQ2hCLENBQUM7UUFDSixDQUFDO1FBRUQsUUFBUSxDQUFDLE1BQU0sQ0FBQyxNQUFNLENBQUMsQ0FBQyxJQUFJLENBQUM7WUFDM0IsT0FBTyxFQUFFLEtBQUs7WUFDZCxVQUFVLEVBQUUsTUFBTTtZQUNsQixPQUFPO1lBQ1AsS0FBSztZQUNMLFNBQVMsRUFBRSxJQUFJLElBQUksRUFBRSxDQUFDLFdBQVcsRUFBRTtZQUNuQyxJQUFJLEVBQUUsT0FBTyxDQUFDLEdBQUc7U0FDbEIsQ0FBQyxDQUFDO0lBQ0wsQ0FBQztDQUNGLENBQUE7QUF2RVksa0RBQW1COzhCQUFuQixtQkFBbUI7SUFEL0IsSUFBQSxjQUFLLEdBQUU7R0FDSyxtQkFBbUIsQ0F1RS9CIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxQcm9qZWN0XFxTYWxvbkh1YlxcYXBwc1xcYXBpXFxzcmNcXGNvbW1vblxcZmlsdGVyc1xcaHR0cC1leGNlcHRpb24uZmlsdGVyLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7XG4gIEFyZ3VtZW50c0hvc3QsXG4gIENhdGNoLFxuICBFeGNlcHRpb25GaWx0ZXIsXG4gIEh0dHBFeGNlcHRpb24sXG4gIEh0dHBTdGF0dXMsXG4gIExvZ2dlcixcbn0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xuaW1wb3J0IHsgUHJpc21hIH0gZnJvbSAnQHByaXNtYS9jbGllbnQnO1xuaW1wb3J0IHsgUmVxdWVzdCwgUmVzcG9uc2UgfSBmcm9tICdleHByZXNzJztcblxuQENhdGNoKClcbmV4cG9ydCBjbGFzcyBBbGxFeGNlcHRpb25zRmlsdGVyIGltcGxlbWVudHMgRXhjZXB0aW9uRmlsdGVyIHtcbiAgcHJpdmF0ZSByZWFkb25seSBsb2dnZXIgPSBuZXcgTG9nZ2VyKEFsbEV4Y2VwdGlvbnNGaWx0ZXIubmFtZSk7XG5cbiAgY2F0Y2goZXhjZXB0aW9uOiB1bmtub3duLCBob3N0OiBBcmd1bWVudHNIb3N0KSB7XG4gICAgY29uc3QgY3R4ID0gaG9zdC5zd2l0Y2hUb0h0dHAoKTtcbiAgICBjb25zdCByZXNwb25zZSA9IGN0eC5nZXRSZXNwb25zZTxSZXNwb25zZT4oKTtcbiAgICBjb25zdCByZXF1ZXN0ID0gY3R4LmdldFJlcXVlc3Q8UmVxdWVzdD4oKTtcblxuICAgIGxldCBzdGF0dXMgPSBIdHRwU3RhdHVzLklOVEVSTkFMX1NFUlZFUl9FUlJPUjtcbiAgICBsZXQgbWVzc2FnZTogc3RyaW5nIHwgc3RyaW5nW10gPSAnSW50ZXJuYWwgc2VydmVyIGVycm9yJztcbiAgICBsZXQgZXJyb3IgPSAnSW50ZXJuYWwgU2VydmVyIEVycm9yJztcblxuICAgIGlmIChleGNlcHRpb24gaW5zdGFuY2VvZiBIdHRwRXhjZXB0aW9uKSB7XG4gICAgICBzdGF0dXMgPSBleGNlcHRpb24uZ2V0U3RhdHVzKCk7XG4gICAgICBjb25zdCByZXMgPSBleGNlcHRpb24uZ2V0UmVzcG9uc2UoKTtcbiAgICAgIGlmICh0eXBlb2YgcmVzID09PSAnc3RyaW5nJykge1xuICAgICAgICBtZXNzYWdlID0gcmVzO1xuICAgICAgfSBlbHNlIGlmICh0eXBlb2YgcmVzID09PSAnb2JqZWN0JyAmJiByZXMgIT09IG51bGwpIHtcbiAgICAgICAgY29uc3QgcmVzT2JqID0gcmVzIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+O1xuICAgICAgICBtZXNzYWdlID0gKHJlc09iai5tZXNzYWdlIGFzIHN0cmluZyB8IHN0cmluZ1tdKSA/PyBleGNlcHRpb24ubWVzc2FnZTtcbiAgICAgICAgZXJyb3IgPSAocmVzT2JqLmVycm9yIGFzIHN0cmluZykgPz8gZXhjZXB0aW9uLm5hbWU7XG4gICAgICB9XG4gICAgfSBlbHNlIGlmIChleGNlcHRpb24gaW5zdGFuY2VvZiBQcmlzbWEuUHJpc21hQ2xpZW50S25vd25SZXF1ZXN0RXJyb3IpIHtcbiAgICAgIGlmIChleGNlcHRpb24uY29kZSA9PT0gJ1AyMDAyJykge1xuICAgICAgICBzdGF0dXMgPSBIdHRwU3RhdHVzLkNPTkZMSUNUO1xuICAgICAgICBjb25zdCB0YXJnZXQgPSBBcnJheS5pc0FycmF5KGV4Y2VwdGlvbi5tZXRhPy50YXJnZXQpXG4gICAgICAgICAgPyBleGNlcHRpb24ubWV0YS50YXJnZXQuam9pbignLCAnKVxuICAgICAgICAgIDogJ3JlY29yZCc7XG4gICAgICAgIG1lc3NhZ2UgPSBgQSByZWNvcmQgd2l0aCB0aGlzICR7dGFyZ2V0fSBhbHJlYWR5IGV4aXN0c2A7XG4gICAgICAgIGVycm9yID0gJ0NvbmZsaWN0JztcbiAgICAgIH0gZWxzZSBpZiAoZXhjZXB0aW9uLmNvZGUgPT09ICdQMjAyNScpIHtcbiAgICAgICAgc3RhdHVzID0gSHR0cFN0YXR1cy5OT1RfRk9VTkQ7XG4gICAgICAgIG1lc3NhZ2UgPSAnUmVxdWVzdGVkIHJlc291cmNlIHdhcyBub3QgZm91bmQnO1xuICAgICAgICBlcnJvciA9ICdOb3QgRm91bmQnO1xuICAgICAgfSBlbHNlIHtcbiAgICAgICAgc3RhdHVzID0gSHR0cFN0YXR1cy5CQURfUkVRVUVTVDtcbiAgICAgICAgbWVzc2FnZSA9ICdEYXRhYmFzZSByZXF1ZXN0IGNvbnN0cmFpbnQgZmFpbGVkJztcbiAgICAgICAgZXJyb3IgPSAnQmFkIFJlcXVlc3QnO1xuICAgICAgfVxuICAgIH0gZWxzZSBpZiAoZXhjZXB0aW9uIGluc3RhbmNlb2YgUHJpc21hLlByaXNtYUNsaWVudEluaXRpYWxpemF0aW9uRXJyb3IpIHtcbiAgICAgIHN0YXR1cyA9IEh0dHBTdGF0dXMuU0VSVklDRV9VTkFWQUlMQUJMRTtcbiAgICAgIG1lc3NhZ2UgPVxuICAgICAgICAnRGF0YWJhc2UgY29ubmVjdGlvbiBmYWlsZWQuIFBsZWFzZSBlbnN1cmUgUG9zdGdyZVNRTCBpcyBydW5uaW5nIGFuZCBEQVRBQkFTRV9VUkwgaXMgY29uZmlndXJlZC4nO1xuICAgICAgZXJyb3IgPSAnRGF0YWJhc2UgVW5hdmFpbGFibGUnO1xuICAgICAgdGhpcy5sb2dnZXIuZXJyb3IoXG4gICAgICAgIGBQcmlzbWEgaW5pdGlhbGl6YXRpb24gZXJyb3Igb24gJHtyZXF1ZXN0Lm1ldGhvZH0gJHtyZXF1ZXN0LnVybH06ICR7ZXhjZXB0aW9uLm1lc3NhZ2V9YCxcbiAgICAgICk7XG4gICAgfSBlbHNlIGlmIChleGNlcHRpb24gaW5zdGFuY2VvZiBQcmlzbWEuUHJpc21hQ2xpZW50VmFsaWRhdGlvbkVycm9yKSB7XG4gICAgICBzdGF0dXMgPSBIdHRwU3RhdHVzLkJBRF9SRVFVRVNUO1xuICAgICAgbWVzc2FnZSA9XG4gICAgICAgICdEYXRhYmFzZSBzY2hlbWEgbWlzbWF0Y2ggb3IgaW52YWxpZCBxdWVyeS4gUGxlYXNlIGVuc3VyZSBQcmlzbWEgbWlncmF0aW9ucyBoYXZlIGJlZW4gYXBwbGllZC4nO1xuICAgICAgZXJyb3IgPSAnRGF0YWJhc2UgVmFsaWRhdGlvbiBFcnJvcic7XG4gICAgICB0aGlzLmxvZ2dlci5lcnJvcihcbiAgICAgICAgYFByaXNtYSB2YWxpZGF0aW9uIGVycm9yIG9uICR7cmVxdWVzdC5tZXRob2R9ICR7cmVxdWVzdC51cmx9OiAke2V4Y2VwdGlvbi5tZXNzYWdlfWAsXG4gICAgICApO1xuICAgIH0gZWxzZSBpZiAoZXhjZXB0aW9uIGluc3RhbmNlb2YgRXJyb3IpIHtcbiAgICAgIHRoaXMubG9nZ2VyLmVycm9yKFxuICAgICAgICBgVW5oYW5kbGVkIGVycm9yIG9uICR7cmVxdWVzdC5tZXRob2R9ICR7cmVxdWVzdC51cmx9OiAke2V4Y2VwdGlvbi5tZXNzYWdlfWAsXG4gICAgICAgIGV4Y2VwdGlvbi5zdGFjayxcbiAgICAgICk7XG4gICAgfVxuXG4gICAgcmVzcG9uc2Uuc3RhdHVzKHN0YXR1cykuanNvbih7XG4gICAgICBzdWNjZXNzOiBmYWxzZSxcbiAgICAgIHN0YXR1c0NvZGU6IHN0YXR1cyxcbiAgICAgIG1lc3NhZ2UsXG4gICAgICBlcnJvcixcbiAgICAgIHRpbWVzdGFtcDogbmV3IERhdGUoKS50b0lTT1N0cmluZygpLFxuICAgICAgcGF0aDogcmVxdWVzdC51cmwsXG4gICAgfSk7XG4gIH1cbn1cbiJdLCJ2ZXJzaW9uIjozfQ==

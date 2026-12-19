@@ -65,6 +65,51 @@ enum NotificationType {
   SYSTEM
 }
 
+enum FaceShapeCategory {
+  OVAL
+  ROUND
+  SQUARE
+  RECTANGLE
+  HEART
+  DIAMOND
+}
+
+enum HairLengthCategory {
+  SHORT
+  MEDIUM
+  LONG
+}
+
+enum HairTextureCategory {
+  STRAIGHT
+  WAVY
+  CURLY
+  COILY
+}
+
+enum HairTypeCategory {
+  FINE
+  MEDIUM
+  THICK
+}
+
+enum MaintenanceLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum HairstyleCategory {
+  MEN
+  WOMEN
+}
+
+enum AIChatRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -85,9 +130,15 @@ model User {
   refreshTokens    RefreshToken[]
   customerBookings Booking[]        @relation("CustomerBookings")
   reviews          Review[]         @relation("CustomerReviews")
-  notifications    Notification[]
-  favorites        Favorite[]
-  fcmTokens        FcmDeviceToken[]
+  notifications     Notification[]
+  favorites         Favorite[]
+  fcmTokens         FcmDeviceToken[]
+  aiAnalyses        AIAnalysis[]
+  aiStyleResults    AIStyleResult[]
+  aiRecommendations AIRecommendation[]
+  aiChats           AIChat[]
+  cartItems         CartItem[]
+  productOrders     ProductOrder[]
 
   @@index([role])
   @@index([isActive])
@@ -149,8 +200,10 @@ model Salon {
   services      Service[]
   bookings      Booking[]
   reviews       Review[]
-  favorites     Favorite[]
-  notifications Notification[]
+  favorites         Favorite[]
+  notifications     Notification[]
+  products          Product[]
+  aiRecommendations AIRecommendation[]
 
   @@index([ownerId])
   @@index([verificationStatus])
@@ -290,6 +343,8 @@ model Booking {
   serviceNameSnapshot String
   priceSnapshot       Float
   durationSnapshot    Int
+  hairstyleId         String?
+  styleNameSnapshot   String?
   bookingDate         String // YYYY-MM-DD in Asia/Kolkata
   startTimeLocal      String // HH:mm in Asia/Kolkata
   endTimeLocal        String // HH:mm in Asia/Kolkata
@@ -309,6 +364,7 @@ model Booking {
   salon         Salon          @relation(fields: [salonId], references: [id], onDelete: Cascade)
   worker        WorkerProfile  @relation(fields: [workerId], references: [id], onDelete: Cascade)
   service       Service        @relation(fields: [serviceId], references: [id], onDelete: Restrict)
+  hairstyle     Hairstyle?     @relation(fields: [hairstyleId], references: [id], onDelete: SetNull)
   review        Review?
   notifications Notification[]
 
@@ -316,6 +372,7 @@ model Booking {
   @@index([salonId, bookingDate, status])
   @@index([workerId, startTimeUtc, endTimeUtc])
   @@index([status, startTimeUtc])
+  @@index([hairstyleId])
 }
 
 model Review {
@@ -420,4 +477,191 @@ model ContactMessage {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ==========================================
+// Phase 3: AI Style Studio & Product Marketplace
+// ==========================================
+
+model Hairstyle {
+  id                      String              @id @default(cuid())
+  name                    String              @unique
+  slug                    String              @unique
+  category                HairstyleCategory
+  hairLength              HairLengthCategory
+  hairTexture             HairTextureCategory
+  hairType                HairTypeCategory
+  maintenance             MaintenanceLevel    @default(MEDIUM)
+  faceShapes              FaceShapeCategory[]
+  description             String
+  stylingTips             String
+  matchingServiceKeywords String[]            @default([])
+  previewImage            String
+  isActive                Boolean             @default(true)
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
+
+  styleResults    AIStyleResult[]
+  recommendations AIRecommendation[]
+  bookings        Booking[]
+
+  @@index([category, isActive])
+  @@index([hairLength, hairTexture, hairType])
+}
+
+model AIAnalysis {
+  id                 String             @id @default(cuid())
+  userId             String
+  imageReference     String?
+  estimatedFaceShape FaceShapeCategory
+  correctedFaceShape FaceShapeCategory?
+  confidence         Float
+  measurementsJson   Json
+  landmarksJson      Json
+  consentGranted     Boolean            @default(true)
+  providerMode       String             @default("mediapipe_cv")
+  createdAt          DateTime           @default(now())
+
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  styleResults AIStyleResult[]
+
+  @@index([userId, createdAt])
+}
+
+model AIStyleResult {
+  id                      String   @id @default(cuid())
+  userId                  String
+  analysisId              String?
+  hairstyleId             String
+  hairstyleNameSnapshot   String
+  sourceImageReference    String?
+  generatedImageReference String
+  jobId                   String?
+  providerMode            String   @default("local_cv_demo")
+  isFavorite              Boolean  @default(false)
+  notes                   String?
+  createdAt               DateTime @default(now())
+
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  analysis  AIAnalysis? @relation(fields: [analysisId], references: [id], onDelete: SetNull)
+  hairstyle Hairstyle   @relation(fields: [hairstyleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, isFavorite])
+  @@index([hairstyleId])
+}
+
+model AIRecommendation {
+  id                   String   @id @default(cuid())
+  userId               String
+  salonId              String
+  hairstyleId          String
+  recommendationScore  Float
+  recommendationReason String
+  scoreBreakdownJson   Json?
+  createdAt            DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  salon     Salon     @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  hairstyle Hairstyle @relation(fields: [hairstyleId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([salonId, hairstyleId])
+}
+
+model AIChat {
+  id                String   @id @default(cuid())
+  userId            String
+  conversationTitle String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages AIChatMessage[]
+
+  @@index([userId, updatedAt])
+}
+
+model AIChatMessage {
+  id           String     @id @default(cuid())
+  chatId       String
+  role         AIChatRole
+  content      String
+  metadataJson Json?
+  createdAt    DateTime   @default(now())
+
+  chat AIChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+}
+
+model Product {
+  id                 String   @id @default(cuid())
+  salonId            String?
+  name               String
+  brand              String
+  category           String
+  description        String
+  price              Float
+  volume             String?
+  stock              Int      @default(20)
+  image              String
+  rating             Float    @default(4.6)
+  reviewCount        Int      @default(0)
+  suitableHairTypes  String[] @default([])
+  suitableHairstyles String[] @default([])
+  isActive           Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  salon      Salon?             @relation(fields: [salonId], references: [id], onDelete: SetNull)
+  cartItems  CartItem[]
+  orderItems ProductOrderItem[]
+
+  @@index([category, isActive])
+  @@index([salonId])
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, productId])
+  @@index([userId])
+}
+
+model ProductOrder {
+  id              String   @id @default(cuid())
+  orderCode       String   @unique
+  userId          String
+  totalAmount     Float
+  status          String   @default("CONFIRMED")
+  shippingAddress String?
+  createdAt       DateTime @default(now())
+
+  user  User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items ProductOrderItem[]
+
+  @@index([userId, createdAt])
+}
+
+model ProductOrderItem {
+  id                  String @id @default(cuid())
+  orderId             String
+  productId           String
+  productNameSnapshot String
+  unitPriceSnapshot   Float
+  quantity            Int
+
+  order   ProductOrder @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
 }

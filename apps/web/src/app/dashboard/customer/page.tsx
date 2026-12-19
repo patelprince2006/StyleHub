@@ -514,6 +514,26 @@ export default function CustomerDashboardPage() {
                 />
               </div>
 
+              {/* AI Style Studio Quick Launch */}
+              <div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-champagne/35 bg-surface p-5 sm:flex-row sm:items-center">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-champagne">
+                    AI Style Studio
+                  </p>
+                  <p className="mt-1 font-heading text-lg font-semibold text-ink">
+                    Try Virtual Hairstyles, Analyze Face Shape &amp; Manage My AI Styles
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/ai-studio/hairstyle-try-on">
+                    <Button size="sm">Virtual Try-On</Button>
+                  </Link>
+                  <Link href="/ai-studio/my-styles">
+                    <Button size="sm" variant="outline">My AI Styles</Button>
+                  </Link>
+                </div>
+              </div>
+
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-heading text-xl font-semibold text-ink">

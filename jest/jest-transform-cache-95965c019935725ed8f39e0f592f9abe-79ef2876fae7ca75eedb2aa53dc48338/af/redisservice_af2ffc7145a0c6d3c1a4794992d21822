@@ -1,0 +1,86 @@
+acc6e5ba44d70fc8dd111b08524b3438
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
+};
+var RedisService_1;
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.RedisService = void 0;
+const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
+const ioredis_1 = __importDefault(require("ioredis"));
+/**
+ * Redis caching & future rate-limiting/session service.
+ * Prepared for Phase 2+ caching (nearby salon geo-queries, availability slots).
+ * Gracefully degrades to no-op when REDIS_ENABLED is false.
+ */
+let RedisService = RedisService_1 = class RedisService {
+    configService;
+    logger = new common_1.Logger(RedisService_1.name);
+    client = null;
+    enabled;
+    constructor(configService) {
+        this.configService = configService;
+        this.enabled = Boolean(this.configService.get('REDIS_ENABLED'));
+    }
+    async onModuleInit() {
+        if (!this.enabled) {
+            this.logger.log('Redis caching is disabled (REDIS_ENABLED=false); running in memory-safe pass-through mode.');
+            return;
+        }
+        const redisUrl = this.configService.get('REDIS_URL') ?? 'redis://localhost:6379';
+        this.client = new ioredis_1.default(redisUrl, {
+            maxRetriesPerRequest: 2,
+            lazyConnect: true,
+        });
+        this.client.on('error', (err) => {
+            this.logger.warn(`Redis connection warning: ${err.message}`);
+        });
+        try {
+            await this.client.connect();
+            this.logger.log('Connected to Redis cache layer');
+        }
+        catch (error) {
+            this.logger.warn(`Could not connect to Redis at startup: ${error instanceof Error ? error.message : String(error)}`);
+        }
+    }
+    async onModuleDestroy() {
+        if (this.client) {
+            await this.client.quit();
+        }
+    }
+    isReady() {
+        return Boolean(this.client && this.client.status === 'ready');
+    }
+    async get(key) {
+        if (!this.isReady() || !this.client)
+            return null;
+        const raw = await this.client.get(key);
+        return raw ? JSON.parse(raw) : null;
+    }
+    async set(key, value, ttlSeconds = 300) {
+        if (!this.isReady() || !this.client)
+            return;
+        await this.client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+    }
+    async del(key) {
+        if (!this.isReady() || !this.client)
+            return;
+        await this.client.del(key);
+    }
+};
+exports.RedisService = RedisService;
+exports.RedisService = RedisService = RedisService_1 = __decorate([
+    (0, common_1.Injectable)(),
+    __metadata("design:paramtypes", [config_1.ConfigService])
+], RedisService);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xccmVkaXNcXHJlZGlzLnNlcnZpY2UudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7Ozs7OztBQUFBLDJDQUFtRjtBQUNuRiwyQ0FBK0M7QUFDL0Msc0RBQTRCO0FBRTVCOzs7O0dBSUc7QUFFSSxJQUFNLFlBQVksb0JBQWxCLE1BQU0sWUFBWTtJQUtNO0lBSlosTUFBTSxHQUFHLElBQUksZUFBTSxDQUFDLGNBQVksQ0FBQyxJQUFJLENBQUMsQ0FBQztJQUNoRCxNQUFNLEdBQWlCLElBQUksQ0FBQztJQUNuQixPQUFPLENBQVU7SUFFbEMsWUFBNkIsYUFBNEI7UUFBNUIsa0JBQWEsR0FBYixhQUFhLENBQWU7UUFDdkQsSUFBSSxDQUFDLE9BQU8sR0FBRyxPQUFPLENBQUMsSUFBSSxDQUFDLGFBQWEsQ0FBQyxHQUFHLENBQVUsZUFBZSxDQUFDLENBQUMsQ0FBQztJQUMzRSxDQUFDO0lBRUQsS0FBSyxDQUFDLFlBQVk7UUFDaEIsSUFBSSxDQUFDLElBQUksQ0FBQyxPQUFPLEVBQUUsQ0FBQztZQUNsQixJQUFJLENBQUMsTUFBTSxDQUFDLEdBQUcsQ0FBQyw0RkFBNEYsQ0FBQyxDQUFDO1lBQzlHLE9BQU87UUFDVCxDQUFDO1FBRUQsTUFBTSxRQUFRLEdBQUcsSUFBSSxDQUFDLGFBQWEsQ0FBQyxHQUFHLENBQVMsV0FBVyxDQUFDLElBQUksd0JBQXdCLENBQUM7UUFDekYsSUFBSSxDQUFDLE1BQU0sR0FBRyxJQUFJLGlCQUFLLENBQUMsUUFBUSxFQUFFO1lBQ2hDLG9CQUFvQixFQUFFLENBQUM7WUFDdkIsV0FBVyxFQUFFLElBQUk7U0FDbEIsQ0FBQyxDQUFDO1FBRUgsSUFBSSxDQUFDLE1BQU0sQ0FBQyxFQUFFLENBQUMsT0FBTyxFQUFFLENBQUMsR0FBRyxFQUFFLEVBQUU7WUFDOUIsSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLENBQUMsNkJBQTZCLEdBQUcsQ0FBQyxPQUFPLEVBQUUsQ0FBQyxDQUFDO1FBQy9ELENBQUMsQ0FBQyxDQUFDO1FBRUgsSUFBSSxDQUFDO1lBQ0gsTUFBTSxJQUFJLENBQUMsTUFBTSxDQUFDLE9BQU8sRUFBRSxDQUFDO1lBQzVCLElBQUksQ0FBQyxNQUFNLENBQUMsR0FBRyxDQUFDLGdDQUFnQyxDQUFDLENBQUM7UUFDcEQsQ0FBQztRQUFDLE9BQU8sS0FBSyxFQUFFLENBQUM7WUFDZixJQUFJLENBQUMsTUFBTSxDQUFDLElBQUksQ0FDZCwwQ0FBMEMsS0FBSyxZQUFZLEtBQUssQ0FBQyxDQUFDLENBQUMsS0FBSyxDQUFDLE9BQU8sQ0FBQyxDQUFDLENBQUMsTUFBTSxDQUFDLEtBQUssQ0FBQyxFQUFFLENBQ25HLENBQUM7UUFDSixDQUFDO0lBQ0gsQ0FBQztJQUVELEtBQUssQ0FBQyxlQUFlO1FBQ25CLElBQUksSUFBSSxDQUFDLE1BQU0sRUFBRSxDQUFDO1lBQ2hCLE1BQU0sSUFBSSxDQUFDLE1BQU0sQ0FBQyxJQUFJLEVBQUUsQ0FBQztRQUMzQixDQUFDO0lBQ0gsQ0FBQztJQUVELE9BQU87UUFDTCxPQUFPLE9BQU8sQ0FBQyxJQUFJLENBQUMsTUFBTSxJQUFJLElBQUksQ0FBQyxNQUFNLENBQUMsTUFBTSxLQUFLLE9BQU8sQ0FBQyxDQUFDO0lBQ2hFLENBQUM7SUFFRCxLQUFLLENBQUMsR0FBRyxDQUFJLEdBQVc7UUFDdEIsSUFBSSxDQUFDLElBQUksQ0FBQyxPQUFPLEVBQUUsSUFBSSxDQUFDLElBQUksQ0FBQyxNQUFNO1lBQUUsT0FBTyxJQUFJLENBQUM7UUFDakQsTUFBTSxHQUFHLEdBQUcsTUFBTSxJQUFJLENBQUMsTUFBTSxDQUFDLEdBQUcsQ0FBQyxHQUFHLENBQUMsQ0FBQztRQUN2QyxPQUFPLEdBQUcsQ0FBQyxDQUFDLENBQUUsSUFBSSxDQUFDLEtBQUssQ0FBQyxHQUFHLENBQU8sQ0FBQyxDQUFDLENBQUMsSUFBSSxDQUFDO0lBQzdDLENBQUM7SUFFRCxLQUFLLENBQUMsR0FBRyxDQUFDLEdBQVcsRUFBRSxLQUFjLEVBQUUsVUFBVSxHQUFHLEdBQUc7UUFDckQsSUFBSSxDQUFDLElBQUksQ0FBQyxPQUFPLEVBQUUsSUFBSSxDQUFDLElBQUksQ0FBQyxNQUFNO1lBQUUsT0FBTztRQUM1QyxNQUFNLElBQUksQ0FBQyxNQUFNLENBQUMsR0FBRyxDQUFDLEdBQUcsRUFBRSxJQUFJLENBQUMsU0FBUyxDQUFDLEtBQUssQ0FBQyxFQUFFLElBQUksRUFBRSxVQUFVLENBQUMsQ0FBQztJQUN0RSxDQUFDO0lBRUQsS0FBSyxDQUFDLEdBQUcsQ0FBQyxHQUFXO1FBQ25CLElBQUksQ0FBQyxJQUFJLENBQUMsT0FBTyxFQUFFLElBQUksQ0FBQyxJQUFJLENBQUMsTUFBTTtZQUFFLE9BQU87UUFDNUMsTUFBTSxJQUFJLENBQUMsTUFBTSxDQUFDLEdBQUcsQ0FBQyxHQUFHLENBQUMsQ0FBQztJQUM3QixDQUFDO0NBQ0YsQ0FBQTtBQTVEWSxvQ0FBWTt1QkFBWixZQUFZO0lBRHhCLElBQUEsbUJBQVUsR0FBRTtxQ0FNaUMsc0JBQWE7R0FMOUMsWUFBWSxDQTREeEIiLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xccmVkaXNcXHJlZGlzLnNlcnZpY2UudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgSW5qZWN0YWJsZSwgTG9nZ2VyLCBPbk1vZHVsZURlc3Ryb3ksIE9uTW9kdWxlSW5pdCB9IGZyb20gJ0BuZXN0anMvY29tbW9uJztcbmltcG9ydCB7IENvbmZpZ1NlcnZpY2UgfSBmcm9tICdAbmVzdGpzL2NvbmZpZyc7XG5pbXBvcnQgUmVkaXMgZnJvbSAnaW9yZWRpcyc7XG5cbi8qKlxuICogUmVkaXMgY2FjaGluZyAmIGZ1dHVyZSByYXRlLWxpbWl0aW5nL3Nlc3Npb24gc2VydmljZS5cbiAqIFByZXBhcmVkIGZvciBQaGFzZSAyKyBjYWNoaW5nIChuZWFyYnkgc2Fsb24gZ2VvLXF1ZXJpZXMsIGF2YWlsYWJpbGl0eSBzbG90cykuXG4gKiBHcmFjZWZ1bGx5IGRlZ3JhZGVzIHRvIG5vLW9wIHdoZW4gUkVESVNfRU5BQkxFRCBpcyBmYWxzZS5cbiAqL1xuQEluamVjdGFibGUoKVxuZXhwb3J0IGNsYXNzIFJlZGlzU2VydmljZSBpbXBsZW1lbnRzIE9uTW9kdWxlSW5pdCwgT25Nb2R1bGVEZXN0cm95IHtcbiAgcHJpdmF0ZSByZWFkb25seSBsb2dnZXIgPSBuZXcgTG9nZ2VyKFJlZGlzU2VydmljZS5uYW1lKTtcbiAgcHJpdmF0ZSBjbGllbnQ6IFJlZGlzIHwgbnVsbCA9IG51bGw7XG4gIHByaXZhdGUgcmVhZG9ubHkgZW5hYmxlZDogYm9vbGVhbjtcblxuICBjb25zdHJ1Y3Rvcihwcml2YXRlIHJlYWRvbmx5IGNvbmZpZ1NlcnZpY2U6IENvbmZpZ1NlcnZpY2UpIHtcbiAgICB0aGlzLmVuYWJsZWQgPSBCb29sZWFuKHRoaXMuY29uZmlnU2VydmljZS5nZXQ8Ym9vbGVhbj4oJ1JFRElTX0VOQUJMRUQnKSk7XG4gIH1cblxuICBhc3luYyBvbk1vZHVsZUluaXQoKSB7XG4gICAgaWYgKCF0aGlzLmVuYWJsZWQpIHtcbiAgICAgIHRoaXMubG9nZ2VyLmxvZygnUmVkaXMgY2FjaGluZyBpcyBkaXNhYmxlZCAoUkVESVNfRU5BQkxFRD1mYWxzZSk7IHJ1bm5pbmcgaW4gbWVtb3J5LXNhZmUgcGFzcy10aHJvdWdoIG1vZGUuJyk7XG4gICAgICByZXR1cm47XG4gICAgfVxuXG4gICAgY29uc3QgcmVkaXNVcmwgPSB0aGlzLmNvbmZpZ1NlcnZpY2UuZ2V0PHN0cmluZz4oJ1JFRElTX1VSTCcpID8/ICdyZWRpczovL2xvY2FsaG9zdDo2Mzc5JztcbiAgICB0aGlzLmNsaWVudCA9IG5ldyBSZWRpcyhyZWRpc1VybCwge1xuICAgICAgbWF4UmV0cmllc1BlclJlcXVlc3Q6IDIsXG4gICAgICBsYXp5Q29ubmVjdDogdHJ1ZSxcbiAgICB9KTtcblxuICAgIHRoaXMuY2xpZW50Lm9uKCdlcnJvcicsIChlcnIpID0+IHtcbiAgICAgIHRoaXMubG9nZ2VyLndhcm4oYFJlZGlzIGNvbm5lY3Rpb24gd2FybmluZzogJHtlcnIubWVzc2FnZX1gKTtcbiAgICB9KTtcblxuICAgIHRyeSB7XG4gICAgICBhd2FpdCB0aGlzLmNsaWVudC5jb25uZWN0KCk7XG4gICAgICB0aGlzLmxvZ2dlci5sb2coJ0Nvbm5lY3RlZCB0byBSZWRpcyBjYWNoZSBsYXllcicpO1xuICAgIH0gY2F0Y2ggKGVycm9yKSB7XG4gICAgICB0aGlzLmxvZ2dlci53YXJuKFxuICAgICAgICBgQ291bGQgbm90IGNvbm5lY3QgdG8gUmVkaXMgYXQgc3RhcnR1cDogJHtlcnJvciBpbnN0YW5jZW9mIEVycm9yID8gZXJyb3IubWVzc2FnZSA6IFN0cmluZyhlcnJvcil9YCxcbiAgICAgICk7XG4gICAgfVxuICB9XG5cbiAgYXN5bmMgb25Nb2R1bGVEZXN0cm95KCkge1xuICAgIGlmICh0aGlzLmNsaWVudCkge1xuICAgICAgYXdhaXQgdGhpcy5jbGllbnQucXVpdCgpO1xuICAgIH1cbiAgfVxuXG4gIGlzUmVhZHkoKTogYm9vbGVhbiB7XG4gICAgcmV0dXJuIEJvb2xlYW4odGhpcy5jbGllbnQgJiYgdGhpcy5jbGllbnQuc3RhdHVzID09PSAncmVhZHknKTtcbiAgfVxuXG4gIGFzeW5jIGdldDxUPihrZXk6IHN0cmluZyk6IFByb21pc2U8VCB8IG51bGw+IHtcbiAgICBpZiAoIXRoaXMuaXNSZWFkeSgpIHx8ICF0aGlzLmNsaWVudCkgcmV0dXJuIG51bGw7XG4gICAgY29uc3QgcmF3ID0gYXdhaXQgdGhpcy5jbGllbnQuZ2V0KGtleSk7XG4gICAgcmV0dXJuIHJhdyA/IChKU09OLnBhcnNlKHJhdykgYXMgVCkgOiBudWxsO1xuICB9XG5cbiAgYXN5bmMgc2V0KGtleTogc3RyaW5nLCB2YWx1ZTogdW5rbm93biwgdHRsU2Vjb25kcyA9IDMwMCk6IFByb21pc2U8dm9pZD4ge1xuICAgIGlmICghdGhpcy5pc1JlYWR5KCkgfHwgIXRoaXMuY2xpZW50KSByZXR1cm47XG4gICAgYXdhaXQgdGhpcy5jbGllbnQuc2V0KGtleSwgSlNPTi5zdHJpbmdpZnkodmFsdWUpLCAnRVgnLCB0dGxTZWNvbmRzKTtcbiAgfVxuXG4gIGFzeW5jIGRlbChrZXk6IHN0cmluZyk6IFByb21pc2U8dm9pZD4ge1xuICAgIGlmICghdGhpcy5pc1JlYWR5KCkgfHwgIXRoaXMuY2xpZW50KSByZXR1cm47XG4gICAgYXdhaXQgdGhpcy5jbGllbnQuZGVsKGtleSk7XG4gIH1cbn1cbiJdLCJ2ZXJzaW9uIjozfQ==

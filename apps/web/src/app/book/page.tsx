@@ -58,6 +58,8 @@ function BookingWorkflowContent() {
   const initialWorkerId = searchParams.get('workerId') || '';
   const initialDate = searchParams.get('date') || getTodayIstDateString();
   const initialTime = searchParams.get('time') || '';
+  const initialHairstyleId = searchParams.get('hairstyleId') || '';
+  const initialStyleName = searchParams.get('styleName') || '';
 
   const [step, setStep] = useState<number>(() => {
     if (initialSalonId && initialServiceId && initialTime) return 6;
@@ -128,6 +130,8 @@ function BookingWorkflowContent() {
         bookingDate,
         startTime,
         notes: notes.trim() || null,
+        hairstyleId: initialHairstyleId || null,
+        styleNameSnapshot: initialStyleName || null,
       }),
     onSuccess: (res) => {
       setConfirmedBooking(res.data);
@@ -725,6 +729,15 @@ function BookingWorkflowContent() {
                   </p>
                 </div>
               </div>
+
+              {(initialStyleName || initialHairstyleId) && (
+                <div className="rounded-xl border border-champagne/30 bg-champagne/10 p-3 text-xs">
+                  <p className="text-ink-muted">Selected AI Style Reference</p>
+                  <p className="font-semibold text-accent-ink">
+                    {initialStyleName || initialHairstyleId}
+                  </p>
+                </div>
+              )}
 
               <div className="border-t border-line pt-3 text-xs text-ink-muted flex items-center gap-1.5">
                 <Clock className="h-3.5 w-3.5 text-champagne" />

@@ -1,0 +1,182 @@
+30338bab987fb9a14cef9f08177633d7
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ProductsController = void 0;
+const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
+const shared_1 = require("@stylehub/shared");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const public_decorator_1 = require("../common/decorators/public.decorator");
+const roles_decorator_1 = require("../common/decorators/roles.decorator");
+const zod_validation_pipe_1 = require("../common/pipes/zod-validation.pipe");
+const products_service_1 = require("./products.service");
+let ProductsController = class ProductsController {
+    productsService;
+    constructor(productsService) {
+        this.productsService = productsService;
+    }
+    async listProducts(search, category, hairstyle, hairType, page, limit) {
+        return this.productsService.listProducts({
+            search,
+            category,
+            hairstyle,
+            hairType,
+            page: page ? Number(page) : 1,
+            limit: limit ? Number(limit) : 20,
+        });
+    }
+    async getCart(user) {
+        const data = await this.productsService.getCart(user.id);
+        return { data };
+    }
+    async addToCart(user, body) {
+        const data = await this.productsService.addToCart(user.id, body);
+        return { message: 'Added to cart', data };
+    }
+    async updateCartItem(user, itemId, body) {
+        const data = await this.productsService.updateCartItem(user.id, itemId, body);
+        return { message: 'Cart updated', data };
+    }
+    async removeCartItem(user, itemId) {
+        const data = await this.productsService.removeCartItem(user.id, itemId);
+        return { message: 'Item removed from cart', data };
+    }
+    async checkoutCart(user, body) {
+        const data = await this.productsService.checkoutCart(user.id, body?.shippingAddress);
+        return { message: 'Order placed successfully', data };
+    }
+    async buyNow(user, body) {
+        const data = await this.productsService.buyNow(user.id, body);
+        return { message: 'Order confirmed', data };
+    }
+    async listMyOrders(user) {
+        const data = await this.productsService.listOrders(user.id);
+        return { data };
+    }
+    async getProductById(id) {
+        const data = await this.productsService.getProductById(id);
+        return { data };
+    }
+};
+exports.ProductsController = ProductsController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)(),
+    (0, swagger_1.ApiOperation)({ summary: 'Browse real salon & partner haircare products' }),
+    (0, swagger_1.ApiQuery)({ name: 'search', required: false }),
+    (0, swagger_1.ApiQuery)({ name: 'category', required: false }),
+    (0, swagger_1.ApiQuery)({ name: 'hairstyle', required: false }),
+    (0, swagger_1.ApiQuery)({ name: 'hairType', required: false }),
+    __param(0, (0, common_1.Query)('search')),
+    __param(1, (0, common_1.Query)('category')),
+    __param(2, (0, common_1.Query)('hairstyle')),
+    __param(3, (0, common_1.Query)('hairType')),
+    __param(4, (0, common_1.Query)('page')),
+    __param(5, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String, String, String, String]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "listProducts", null);
+__decorate([
+    (0, common_1.Get)('cart'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Get authenticated customer shopping cart' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "getCart", null);
+__decorate([
+    (0, common_1.Post)('cart'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Add a product to shopping cart' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.addToCartSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "addToCart", null);
+__decorate([
+    (0, common_1.Patch)('cart/:itemId'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Update cart item quantity' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('itemId')),
+    __param(2, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.updateCartItemSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String, Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "updateCartItem", null);
+__decorate([
+    (0, common_1.Delete)('cart/:itemId'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Remove item from cart' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Param)('itemId')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "removeCartItem", null);
+__decorate([
+    (0, common_1.Post)('cart/checkout'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Checkout cart and create confirmed product order' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "checkoutCart", null);
+__decorate([
+    (0, common_1.Post)('buy-now'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Instant Buy Now checkout for a single product' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.buyNowProductSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "buyNow", null);
+__decorate([
+    (0, common_1.Get)('orders/my'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'List authenticated customer orders' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "listMyOrders", null);
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)(':id'),
+    (0, swagger_1.ApiOperation)({ summary: 'Get product details by ID' }),
+    __param(0, (0, common_1.Param)('id')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String]),
+    __metadata("design:returntype", Promise)
+], ProductsController.prototype, "getProductById", null);
+exports.ProductsController = ProductsController = __decorate([
+    (0, swagger_1.ApiTags)('Products & Marketplace'),
+    (0, common_1.Controller)('products'),
+    __metadata("design:paramtypes", [products_service_1.ProductsService])
+], ProductsController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xccHJvZHVjdHNcXHByb2R1Y3RzLmNvbnRyb2xsZXIudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7Ozs7Ozs7O0FBQUEsMkNBU3dCO0FBQ3hCLDZDQUFpRjtBQUNqRiw2Q0FRMEI7QUFDMUIsd0ZBQXVGO0FBQ3ZGLDRFQUErRDtBQUMvRCwwRUFBNkQ7QUFDN0QsNkVBQXdFO0FBQ3hFLHlEQUFxRDtBQUk5QyxJQUFNLGtCQUFrQixHQUF4QixNQUFNLGtCQUFrQjtJQUNBO0lBQTdCLFlBQTZCLGVBQWdDO1FBQWhDLG9CQUFlLEdBQWYsZUFBZSxDQUFpQjtJQUFHLENBQUM7SUFTM0QsQUFBTixLQUFLLENBQUMsWUFBWSxDQUNDLE1BQWUsRUFDYixRQUFpQixFQUNoQixTQUFrQixFQUNuQixRQUFpQixFQUNyQixJQUFhLEVBQ1osS0FBYztRQUU5QixPQUFPLElBQUksQ0FBQyxlQUFlLENBQUMsWUFBWSxDQUFDO1lBQ3ZDLE1BQU07WUFDTixRQUFRO1lBQ1IsU0FBUztZQUNULFFBQVE7WUFDUixJQUFJLEVBQUUsSUFBSSxDQUFDLENBQUMsQ0FBQyxNQUFNLENBQUMsSUFBSSxDQUFDLENBQUMsQ0FBQyxDQUFDLENBQUM7WUFDN0IsS0FBSyxFQUFFLEtBQUssQ0FBQyxDQUFDLENBQUMsTUFBTSxDQUFDLEtBQUssQ0FBQyxDQUFDLENBQUMsQ0FBQyxFQUFFO1NBQ2xDLENBQUMsQ0FBQztJQUNMLENBQUM7SUFNSyxBQUFOLEtBQUssQ0FBQyxPQUFPLENBQWdCLElBQWlCO1FBQzVDLE1BQU0sSUFBSSxHQUFHLE1BQU0sSUFBSSxDQUFDLGVBQWUsQ0FBQyxPQUFPLENBQUMsSUFBSSxDQUFDLEVBQUUsQ0FBQyxDQUFDO1FBQ3pELE9BQU8sRUFBRSxJQUFJLEVBQUUsQ0FBQztJQUNsQixDQUFDO0lBTUssQUFBTixLQUFLLENBQUMsU0FBUyxDQUNFLElBQWlCLEVBQ2MsSUFBb0I7UUFFbEUsTUFBTSxJQUFJLEdBQUcsTUFBTSxJQUFJLENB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RSxPQUFPLEVBQUUsb0NBQW9DLEVBQUUsQ0FBQztJQUM1QyxXQUFBLElBQUEsb0NBQVcsR0FBRSxDQUFBOzs7O3NEQUdoQztBQUtLO0lBSEwsSUFBQSx5QkFBTSxHQUFFO0lBQ1IsSUFBQSxZQUFHLEVBQUMsS0FBSyxDQUFDO0lBQ1YsSUFBQSxzQkFBWSxFQUFDLEVBQUUsT0FBTyxFQUFFLDJCQUEyQixFQUFFLENBQUM7SUFDakMsV0FBQSxJQUFBLGNBQUssRUFBQyxJQUFJLENBQUMsQ0FBQTs7Ozt3REFHaEM7NkJBcEhVLGtCQUFrQjtJQUY5QixJQUFBLGlCQUFPLEVBQUMsd0JBQXdCLENBQUM7SUFDakMsSUFBQSxtQkFBVSxFQUFDLFVBQVUsQ0FBQztxQ0FFeUIsa0NBQWU7R0FEbEQsa0JBQWtCLENBcUg5QiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcUHJvamVjdFxcU2Fsb25IdWJcXGFwcHNcXGFwaVxcc3JjXFxwcm9kdWN0c1xccHJvZHVjdHMuY29udHJvbGxlci50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQge1xuICBCb2R5LFxuICBDb250cm9sbGVyLFxuICBEZWxldGUsXG4gIEdldCxcbiAgUGFyYW0sXG4gIFBhdGNoLFxuICBQb3N0LFxuICBRdWVyeSxcbn0gZnJvbSAnQG5lc3Rqcy9jb21tb24nO1xuaW1wb3J0IHsgQXBpQmVhcmVyQXV0aCwgQXBpT3BlcmF0aW9uLCBBcGlRdWVyeSwgQXBpVGFncyB9IGZyb20gJ0BuZXN0anMvc3dhZ2dlcic7XG5pbXBvcnQge1xuICBBZGRUb0NhcnRJbnB1dCxcbiAgYWRkVG9DYXJ0U2NoZW1hLFxuICBCdXlOb3dQcm9kdWN0SW5wdXQsXG4gIGJ1eU5vd1Byb2R1Y3RTY2hlbWEsXG4gIFVwZGF0ZUNhcnRJdGVtSW5wdXQsXG4gIHVwZGF0ZUNhcnRJdGVtU2NoZW1hLFxuICBVc2VyUm9sZSxcbn0gZnJvbSAnQHN0eWxlaHViL3NoYXJlZCc7XG5pbXBvcnQgeyBDdXJyZW50VXNlciwgUmVxdWVzdFVzZXIgfSBmcm9tICcuLi9jb21tb24vZGVjb3JhdG9ycy9jdXJyZW50LXVzZXIuZGVjb3JhdG9yJztcbmltcG9ydCB7IFB1YmxpYyB9IGZyb20gJy4uL2NvbW1vbi9kZWNvcmF0b3JzL3B1YmxpYy5kZWNvcmF0b3InO1xuaW1wb3J0IHsgUm9sZXMgfSBmcm9tICcuLi9jb21tb24vZGVjb3JhdG9ycy9yb2xlcy5kZWNvcmF0b3InO1xuaW1wb3J0IHsgWm9kVmFsaWRhdGlvblBpcGUgfSBmcm9tICcuLi9jb21tb24vcGlwZXMvem9kLXZhbGlkYXRpb24ucGlwZSc7XG5pbXBvcnQgeyBQcm9kdWN0c1NlcnZpY2UgfSBmcm9tICcuL3Byb2R1Y3RzLnNlcnZpY2UnO1xuXG5AQXBpVGFncygnUHJvZHVjdHMgJiBNYXJrZXRwbGFjZScpXG5AQ29udHJvbGxlcigncHJvZHVjdHMnKVxuZXhwb3J0IGNsYXNzIFByb2R1Y3RzQ29udHJvbGxlciB7XG4gIGNvbnN0cnVjdG9yKHByaXZhdGUgcmVhZG9ubHkgcHJvZHVjdHNTZXJ2aWNlOiBQcm9kdWN0c1NlcnZpY2UpIHt9XG5cbiAgQFB1YmxpYygpXG4gIEBHZXQoKVxuICBAQXBpT3BlcmF0aW9uKHsgc3VtbWFyeTogJ0Jyb3dzZSByZWFsIHNhbG9uICYgcGFydG5lciBoYWlyY2FyZSBwcm9kdWN0cycgfSlcbiAgQEFwaVF1ZXJ5KHsgbmFtZTogJ3NlYXJjaCcsIHJlcXVpcmVkOiBmYWxzZSB9KVxuICBAQXBpUXVlcnkoeyBuYW1lOiAnY2F0ZWdvcnknLCByZXF1aXJlZDogZmFsc2UgfSlcbiAgQEFwaVF1ZXJ5KHsgbmFtZTogJ2hhaXJzdHlsZScsIHJlcXVpcmVkOiBmYWxzZSB9KVxuICBAQXBpUXVlcnkoeyBuYW1lOiAnaGFpclR5cGUnLCByZXF1aXJlZDogZmFsc2UgfSlcbiAgYXN5bmMgbGlzdFByb2R1Y3RzKFxuICAgIEBRdWVyeSgnc2VhcmNoJykgc2VhcmNoPzogc3RyaW5nLFxuICAgIEBRdWVyeSgnY2F0ZWdvcnknKSBjYXRlZ29yeT86IHN0cmluZyxcbiAgICBAUXVlcnkoJ2hhaXJzdHlsZScpIGhhaXJzdHlsZT86IHN0cmluZyxcbiAgICBAUXVlcnkoJ2hhaXJUeXBlJykgaGFpclR5cGU/OiBzdHJpbmcsXG4gICAgQFF1ZXJ5KCdwYWdlJykgcGFnZT86IHN0cmluZyxcbiAgICBAUXVlcnkoJ2xpbWl0JykgbGltaXQ/OiBzdHJpbmcsXG4gICkge1xuICAgIHJldHVybiB0aGlzLnByb2R1Y3RzU2VydmljZS5saXN0UHJvZHVjdHMoe1xuICAgICAgc2VhcmNoLFxuICAgICAgY2F0ZWdvcnksXG4gICAgICBoYWlyc3R5bGUsXG4gICAgICBoYWlyVHlwZSxcbiAgICAgIHBhZ2U6IHBhZ2UgPyBOdW1iZXIocGFnZSkgOiAxLFxuICAgICAgbGltaXQ6IGxpbWl0ID8gTnVtYmVyKGxpbWl0KSA6IDIwLFxuICAgIH0pO1xuICB9XG5cbiAgQEdldCgnY2FydCcpXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUm9sZXMoVXNlclJvbGUuQ1VTVE9NRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnR2V0IGF1dGhlbnRpY2F0ZWQgY3VzdG9tZXIgc2hvcHBpbmcgY2FydCcgfSlcbiAgYXN5bmMgZ2V0Q2FydChAQ3VycmVudFVzZXIoKSB1c2VyOiBSZXF1ZXN0VXNlcikge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnByb2R1Y3RzU2VydmljZS5nZXRDYXJ0KHVzZXIuaWQpO1xuICAgIHJldHVybiB7IGRhdGEgfTtcbiAgfVxuXG4gIEBQb3N0KCdjYXJ0JylcbiAgQEFwaUJlYXJlckF1dGgoJ2FjY2Vzcy10b2tlbicpXG4gIEBSb2xlcyhVc2VyUm9sZS5DVVNUT01FUilcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdBZGQgYSBwcm9kdWN0IHRvIHNob3BwaW5nIGNhcnQnIH0pXG4gIGFzeW5jIGFkZFRvQ2FydChcbiAgICBAQ3VycmVudFVzZXIoKSB1c2VyOiBSZXF1ZXN0VXNlcixcbiAgICBAQm9keShuZXcgWm9kVmFsaWRhdGlvblBpcGUoYWRkVG9DYXJ0U2NoZW1hKSkgYm9keTogQWRkVG9DYXJ0SW5wdXQsXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnByb2R1Y3RzU2VydmljZS5hZGRUb0NhcnQodXNlci5pZCwgYm9keSk7XG4gICAgcmV0dXJuIHsgbWVzc2FnZTogJ0FkZGVkIHRvIGNhcnQnLCBkYXRhIH07XG4gIH1cblxuICBAUGF0Y2goJ2NhcnQvOml0ZW1JZCcpXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUm9sZXMoVXNlclJvbGUuQ1VTVE9NRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnVXBkYXRlIGNhcnQgaXRlbSBxdWFudGl0eScgfSlcbiAgYXN5bmMgdXBkYXRlQ2FydEl0ZW0oXG4gICAgQEN1cnJlbnRVc2VyKCkgdXNlcjogUmVxdWVzdFVzZXIsXG4gICAgQFBhcmFtKCdpdGVtSWQnKSBpdGVtSWQ6IHN0cmluZyxcbiAgICBAQm9keShuZXcgWm9kVmFsaWRhdGlvblBpcGUodXBkYXRlQ2FydEl0ZW1TY2hlbWEpKSBib2R5OiBVcGRhdGVDYXJ0SXRlbUlucHV0LFxuICApIHtcbiAgICBjb25zdCBkYXRhID0gYXdhaXQgdGhpcy5wcm9kdWN0c1NlcnZpY2UudXBkYXRlQ2FydEl0ZW0odXNlci5pZCwgaXRlbUlkLCBib2R5KTtcbiAgICByZXR1cm4geyBtZXNzYWdlOiAnQ2FydCB1cGRhdGVkJywgZGF0YSB9O1xuICB9XG5cbiAgQERlbGV0ZSgnY2FydC86aXRlbUlkJylcbiAgQEFwaUJlYXJlckF1dGgoJ2FjY2Vzcy10b2tlbicpXG4gIEBSb2xlcyhVc2VyUm9sZS5DVVNUT01FUilcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdSZW1vdmUgaXRlbSBmcm9tIGNhcnQnIH0pXG4gIGFzeW5jIHJlbW92ZUNhcnRJdGVtKFxuICAgIEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyLFxuICAgIEBQYXJhbSgnaXRlbUlkJykgaXRlbUlkOiBzdHJpbmcsXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnByb2R1Y3RzU2VydmljZS5yZW1vdmVDYXJ0SXRlbSh1c2VyLmlkLCBpdGVtSWQpO1xuICAgIHJldHVybiB7IG1lc3NhZ2U6ICdJdGVtIHJlbW92ZWQgZnJvbSBjYXJ0JywgZGF0YSB9O1xuICB9XG5cbiAgQFBvc3QoJ2NhcnQvY2hlY2tvdXQnKVxuICBAQXBpQmVhcmVyQXV0aCgnYWNjZXNzLXRva2VuJylcbiAgQFJvbGVzKFVzZXJSb2xlLkNVU1RPTUVSKVxuICBAQXBpT3BlcmF0aW9uKHsgc3VtbWFyeTogJ0NoZWNrb3V0IGNhcnQgYW5kIGNyZWF0ZSBjb25maXJtZWQgcHJvZHVjdCBvcmRlcicgfSlcbiAgYXN5bmMgY2hlY2tvdXRDYXJ0KFxuICAgIEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyLFxuICAgIEBCb2R5KCkgYm9keT86IHsgc2hpcHBpbmdBZGRyZXNzPzogc3RyaW5nIH0sXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnByb2R1Y3RzU2VydmljZS5jaGVja291dENhcnQoXG4gICAgICB1c2VyLmlkLFxuICAgICAgYm9keT8uc2hpcHBpbmdBZGRyZXNzLFxuICAgICk7XG4gICAgcmV0dXJuIHsgbWVzc2FnZTogJ09yZGVyIHBsYWNlZCBzdWNjZXNzZnVsbHknLCBkYXRhIH07XG4gIH1cblxuICBAUG9zdCgnYnV5LW5vdycpXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUm9sZXMoVXNlclJvbGUuQ1VTVE9NRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnSW5zdGFudCBCdXkgTm93IGNoZWNrb3V0IGZvciBhIHNpbmdsZSBwcm9kdWN0JyB9KVxuICBhc3luYyBidXlOb3coXG4gICAgQEN1cnJlbnRVc2VyKCkgdXNlcjogUmVxdWVzdFVzZXIsXG4gICAgQEJvZHkobmV3IFpvZFZhbGlkYXRpb25QaXBlKGJ1eU5vd1Byb2R1Y3RTY2hlbWEpKSBib2R5OiBCdXlOb3dQcm9kdWN0SW5wdXQsXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnByb2R1Y3RzU2VydmljZS5idXlOb3codXNlci5pZCwgYm9keSk7XG4gICAgcmV0dXJuIHsgbWVzc2FnZTogJ09yZGVyIGNvbmZpcm1lZCcsIGRhdGEgfTtcbiAgfVxuXG4gIEBHZXQoJ29yZGVycy9teScpXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUm9sZXMoVXNlclJvbGUuQ1VTVE9NRVIpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnTGlzdCBhdXRoZW50aWNhdGVkIGN1c3RvbWVyIG9yZGVycycgfSlcbiAgYXN5bmMgbGlzdE15T3JkZXJzKEBDdXJyZW50VXNlcigpIHVzZXI6IFJlcXVlc3RVc2VyKSB7XG4gICAgY29uc3QgZGF0YSA9IGF3YWl0IHRoaXMucHJvZHVjdHNTZXJ2aWNlLmxpc3RPcmRlcnModXNlci5pZCk7XG4gICAgcmV0dXJuIHsgZGF0YSB9O1xuICB9XG5cbiAgQFB1YmxpYygpXG4gIEBHZXQoJzppZCcpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnR2V0IHByb2R1Y3QgZGV0YWlscyBieSBJRCcgfSlcbiAgYXN5bmMgZ2V0UHJvZHVjdEJ5SWQoQFBhcmFtKCdpZCcpIGlkOiBzdHJpbmcpIHtcbiAgICBjb25zdCBkYXRhID0gYXdhaXQgdGhpcy5wcm9kdWN0c1NlcnZpY2UuZ2V0UHJvZHVjdEJ5SWQoaWQpO1xuICAgIHJldHVybiB7IGRhdGEgfTtcbiAgfVxufVxuIl0sInZlcnNpb24iOjN9

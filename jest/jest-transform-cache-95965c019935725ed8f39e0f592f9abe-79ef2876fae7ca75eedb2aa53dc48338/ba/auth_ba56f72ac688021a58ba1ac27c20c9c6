@@ -1,0 +1,38 @@
+c3ebcdd9b88d4733ec88b40fc6708ebe
+"use strict";
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.loginSchema = exports.publicRegisterSchema = void 0;
+const zod_1 = require("zod");
+const enums_1 = require("../enums");
+exports.publicRegisterSchema = zod_1.z
+    .object({
+    name: zod_1.z.string().trim().min(2, 'Full name must be at least 2 characters').max(100),
+    email: zod_1.z.string().trim().email('Please enter a valid email address').toLowerCase(),
+    phone: zod_1.z
+        .string()
+        .trim()
+        .regex(/^\+?[0-9\s\-()]{7,20}$/, 'Please enter a valid phone number'),
+    password: zod_1.z
+        .string()
+        .min(8, 'Password must be at least 8 characters')
+        .max(100)
+        .regex(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/, 'Password must include uppercase, lowercase, and a number'),
+    confirmPassword: zod_1.z.string().min(1, 'Please confirm your password'),
+    role: zod_1.z.enum([enums_1.UserRole.CUSTOMER, enums_1.UserRole.SALON_OWNER], {
+        errorMap: () => ({
+            message: 'Public registration is restricted to Customer or Salon Owner accounts',
+        }),
+    }),
+    acceptTerms: zod_1.z.literal(true, {
+        errorMap: () => ({ message: 'You must accept the Terms and Conditions' }),
+    }),
+})
+    .refine((data) => data.password === data.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+});
+exports.loginSchema = zod_1.z.object({
+    email: zod_1.z.string().trim().email('Please enter a valid email address').toLowerCase(),
+    password: zod_1.z.string().min(1, 'Password is required'),
+});
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxwYWNrYWdlc1xcc2hhcmVkXFxzcmNcXHNjaGVtYXNcXGF1dGgudHMiLCJtYXBwaW5ncyI6Ijs7O0FBQUEsNkJBQXdCO0FBQ3hCLG9DQUFvQztBQUV2QixRQUFBLG9CQUFvQixHQUFHLE9BQUM7S0FDbEMsTUFBTSxDQUFDO0lBQ04sSUFBSSxFQUFFLE9BQUMsQ0FBQyxNQUFNLEVBQUUsQ0FBQyxJQUFJLEVBQUUsQ0FBQyxHQUFHLENBQUMsQ0FBQyxFQUFFLHlDQUF5QyxDQUFDLENBQUMsR0FBRyxDQUFDLEdBQUcsQ0FBQztJQUNsRixLQUFLLEVBQUUsT0FBQyxDQUFDLE1BQU0sRUFBRSxDQUFDLElBQUksRUFBRSxDQUFDLEtBQUssQ0FBQyxvQ0FBb0MsQ0FBQyxDQUFDLFdBQVcsRUFBRTtJQUNsRixLQUFLLEVBQUUsT0FBQztTQUNMLE1BQU0sRUFBRTtTQUNSLElBQUksRUFBRTtTQUNOLEtBQUssQ0FBQyx3QkFBd0IsRUFBRSxtQ0FBbUMsQ0FBQztJQUN2RSxRQUFRLEVBQUUsT0FBQztTQUNSLE1BQU0sRUFBRTtTQUNSLEdBQUcsQ0FBQyxDQUFDLEVBQUUsd0NBQXdDLENBQUM7U0FDaEQsR0FBRyxDQUFDLEdBQUcsQ0FBQztTQUNSLEtBQUssQ0FDSixvQ0FBb0MsRUFDcEMsMERBQTBELENBQzNEO0lBQ0gsZUFBZSxFQUFFLE9BQUMsQ0FBQyxNQUFNLEVBQUUsQ0FBQyxHQUFHLENBQUMsQ0FBQyxFQUFFLDhCQUE4QixDQUFDO0lBQ2xFLElBQUksRUFBRSxPQUFDLENBQUMsSUFBSSxDQUFDLENBQUMsZ0JBQVEsQ0FBQyxRQUFRLEVBQUUsZ0JBQVEsQ0FBQyxXQUFXLENBQUMsRUFBRTtRQUN0RCxRQUFRLEVBQUUsR0FBRyxFQUFFLENBQUMsQ0FBQztZQUNmLE9BQU8sRUFBRSx1RUFBdUU7U0FDakYsQ0FBQztLQUNILENBQUM7SUFDRixXQUFXLEVBQUUsT0FBQyxDQUFDLE9BQU8sQ0FBQyxJQUFJLEVBQUU7UUFDM0IsUUFBUSxFQUFFLEdBQUcsRUFBRSxDQUFDLENBQUMsRUFBRSxPQUFPLEVBQUUsMENBQTBDLEVBQUUsQ0FBQztLQUMxRSxDQUFDO0NBQ0gsQ0FBQztLQUNELE1BQU0sQ0FBQyxDQUFDLElBQUksRUFBRSxFQUFFLENBQUMsSUFBSSxDQUFDLFFBQVEsS0FBSyxJQUFJLENBQUMsZUFBZSxFQUFFO0lBQ3hELE9BQU8sRUFBRSx3QkFBd0I7SUFDakMsSUFBSSxFQUFFLENBQUMsaUJBQWlCLENBQUM7Q0FDMUIsQ0FBQyxDQUFDO0FBRVEsUUFBQSxXQUFXLEdBQUcsT0FBQyxDQUFDLE1BQU0sQ0FBQztJQUNsQyxLQUFLLEVBQUUsT0FBQyxDQUFDLE1BQU0sRUFBRSxDQUFDLElBQUksRUFBRSxDQUFDLEtBQUssQ0FBQyxvQ0FBb0MsQ0FBQyxDQUFDLFdBQVcsRUFBRTtJQUNsRixRQUFRLEVBQUUsT0FBQyxDQUFDLE1BQU0sRUFBRSxDQUFDLEdBQUcsQ0FBQyxDQUFDLEVBQUUsc0JBQXNCLENBQUM7Q0FDcEQsQ0FBQyxDQUFDIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxQcm9qZWN0XFxTYWxvbkh1YlxccGFja2FnZXNcXHNoYXJlZFxcc3JjXFxzY2hlbWFzXFxhdXRoLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IHogfSBmcm9tICd6b2QnO1xuaW1wb3J0IHsgVXNlclJvbGUgfSBmcm9tICcuLi9lbnVtcyc7XG5cbmV4cG9ydCBjb25zdCBwdWJsaWNSZWdpc3RlclNjaGVtYSA9IHpcbiAgLm9iamVjdCh7XG4gICAgbmFtZTogei5zdHJpbmcoKS50cmltKCkubWluKDIsICdGdWxsIG5hbWUgbXVzdCBiZSBhdCBsZWFzdCAyIGNoYXJhY3RlcnMnKS5tYXgoMTAwKSxcbiAgICBlbWFpbDogei5zdHJpbmcoKS50cmltKCkuZW1haWwoJ1BsZWFzZSBlbnRlciBhIHZhbGlkIGVtYWlsIGFkZHJlc3MnKS50b0xvd2VyQ2FzZSgpLFxuICAgIHBob25lOiB6XG4gICAgICAuc3RyaW5nKClcbiAgICAgIC50cmltKClcbiAgICAgIC5yZWdleCgvXlxcKz9bMC05XFxzXFwtKCldezcsMjB9JC8sICdQbGVhc2UgZW50ZXIgYSB2YWxpZCBwaG9uZSBudW1iZXInKSxcbiAgICBwYXNzd29yZDogelxuICAgICAgLnN0cmluZygpXG4gICAgICAubWluKDgsICdQYXNzd29yZCBtdXN0IGJlIGF0IGxlYXN0IDggY2hhcmFjdGVycycpXG4gICAgICAubWF4KDEwMClcbiAgICAgIC5yZWdleChcbiAgICAgICAgL14oPz0uKlthLXpdKSg/PS4qW0EtWl0pKD89LipcXGQpLiskLyxcbiAgICAgICAgJ1Bhc3N3b3JkIG11c3QgaW5jbHVkZSB1cHBlcmNhc2UsIGxvd2VyY2FzZSwgYW5kIGEgbnVtYmVyJyxcbiAgICAgICksXG4gICAgY29uZmlybVBhc3N3b3JkOiB6LnN0cmluZygpLm1pbigxLCAnUGxlYXNlIGNvbmZpcm0geW91ciBwYXNzd29yZCcpLFxuICAgIHJvbGU6IHouZW51bShbVXNlclJvbGUuQ1VTVE9NRVIsIFVzZXJSb2xlLlNBTE9OX09XTkVSXSwge1xuICAgICAgZXJyb3JNYXA6ICgpID0+ICh7XG4gICAgICAgIG1lc3NhZ2U6ICdQdWJsaWMgcmVnaXN0cmF0aW9uIGlzIHJlc3RyaWN0ZWQgdG8gQ3VzdG9tZXIgb3IgU2Fsb24gT3duZXIgYWNjb3VudHMnLFxuICAgICAgfSksXG4gICAgfSksXG4gICAgYWNjZXB0VGVybXM6IHoubGl0ZXJhbCh0cnVlLCB7XG4gICAgICBlcnJvck1hcDogKCkgPT4gKHsgbWVzc2FnZTogJ1lvdSBtdXN0IGFjY2VwdCB0aGUgVGVybXMgYW5kIENvbmRpdGlvbnMnIH0pLFxuICAgIH0pLFxuICB9KVxuICAucmVmaW5lKChkYXRhKSA9PiBkYXRhLnBhc3N3b3JkID09PSBkYXRhLmNvbmZpcm1QYXNzd29yZCwge1xuICAgIG1lc3NhZ2U6ICdQYXNzd29yZHMgZG8gbm90IG1hdGNoJyxcbiAgICBwYXRoOiBbJ2NvbmZpcm1QYXNzd29yZCddLFxuICB9KTtcblxuZXhwb3J0IGNvbnN0IGxvZ2luU2NoZW1hID0gei5vYmplY3Qoe1xuICBlbWFpbDogei5zdHJpbmcoKS50cmltKCkuZW1haWwoJ1BsZWFzZSBlbnRlciBhIHZhbGlkIGVtYWlsIGFkZHJlc3MnKS50b0xvd2VyQ2FzZSgpLFxuICBwYXNzd29yZDogei5zdHJpbmcoKS5taW4oMSwgJ1Bhc3N3b3JkIGlzIHJlcXVpcmVkJyksXG59KTtcblxuZXhwb3J0IHR5cGUgUHVibGljUmVnaXN0ZXJJbnB1dCA9IHouaW5mZXI8dHlwZW9mIHB1YmxpY1JlZ2lzdGVyU2NoZW1hPjtcbmV4cG9ydCB0eXBlIExvZ2luSW5wdXQgPSB6LmluZmVyPHR5cGVvZiBsb2dpblNjaGVtYT47XG4iXSwidmVyc2lvbiI6M30=

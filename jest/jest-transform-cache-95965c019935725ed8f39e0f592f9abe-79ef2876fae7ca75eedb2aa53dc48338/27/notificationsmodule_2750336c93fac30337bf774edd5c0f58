@@ -1,0 +1,36 @@
+9a6dcf572ee43d35488b5d846db57e51
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.NotificationsModule = void 0;
+const common_1 = require("@nestjs/common");
+const config_1 = require("@nestjs/config");
+const jwt_1 = require("@nestjs/jwt");
+const notifications_controller_1 = require("./notifications.controller");
+const notifications_gateway_1 = require("./notifications.gateway");
+const notifications_service_1 = require("./notifications.service");
+let NotificationsModule = class NotificationsModule {
+};
+exports.NotificationsModule = NotificationsModule;
+exports.NotificationsModule = NotificationsModule = __decorate([
+    (0, common_1.Global)(),
+    (0, common_1.Module)({
+        imports: [
+            jwt_1.JwtModule.registerAsync({
+                inject: [config_1.ConfigService],
+                useFactory: (config) => ({
+                    secret: config.get('JWT_ACCESS_SECRET'),
+                }),
+            }),
+        ],
+        controllers: [notifications_controller_1.NotificationsController],
+        providers: [notifications_gateway_1.NotificationsGateway, notifications_service_1.NotificationsService],
+        exports: [notifications_gateway_1.NotificationsGateway, notifications_service_1.NotificationsService],
+    })
+], NotificationsModule);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcbm90aWZpY2F0aW9uc1xcbm90aWZpY2F0aW9ucy5tb2R1bGUudHMiLCJtYXBwaW5ncyI6Ijs7Ozs7Ozs7O0FBQUEsMkNBQWdEO0FBQ2hELDJDQUErQztBQUMvQyxxQ0FBd0M7QUFDeEMseUVBQXFFO0FBQ3JFLG1FQUErRDtBQUMvRCxtRUFBK0Q7QUFnQnhELElBQU0sbUJBQW1CLEdBQXpCLE1BQU0sbUJBQW1CO0NBQUcsQ0FBQTtBQUF0QixrREFBbUI7OEJBQW5CLG1CQUFtQjtJQWQvQixJQUFBLGVBQU0sR0FBRTtJQUNSLElBQUEsZUFBTSxFQUFDO1FBQ04sT0FBTyxFQUFFO1lBQ1AsZUFBUyxDQUFDLGFBQWEsQ0FBQztnQkFDdEIsTUFBTSxFQUFFLENBQUMsc0JBQWEsQ0FBQztnQkFDdkIsVUFBVSxFQUFFLENBQUMsTUFBcUIsRUFBRSxFQUFFLENBQUMsQ0FBQztvQkFDdEMsTUFBTSxFQUFFLE1BQU0sQ0FBQyxHQUFHLENBQVMsbUJBQW1CLENBQUM7aUJBQ2hELENBQUM7YUFDSCxDQUFDO1NBQ0g7UUFDRCxXQUFXLEVBQUUsQ0FBQyxrREFBdUIsQ0FBQztRQUN0QyxTQUFTLEVBQUUsQ0FBQyw0Q0FBb0IsRUFBRSw0Q0FBb0IsQ0FBQztRQUN2RCxPQUFPLEVBQUUsQ0FBQyw0Q0FBb0IsRUFBRSw0Q0FBb0IsQ0FBQztLQUN0RCxDQUFDO0dBQ1csbUJBQW1CLENBQUciLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcbm90aWZpY2F0aW9uc1xcbm90aWZpY2F0aW9ucy5tb2R1bGUudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgR2xvYmFsLCBNb2R1bGUgfSBmcm9tICdAbmVzdGpzL2NvbW1vbic7XG5pbXBvcnQgeyBDb25maWdTZXJ2aWNlIH0gZnJvbSAnQG5lc3Rqcy9jb25maWcnO1xuaW1wb3J0IHsgSnd0TW9kdWxlIH0gZnJvbSAnQG5lc3Rqcy9qd3QnO1xuaW1wb3J0IHsgTm90aWZpY2F0aW9uc0NvbnRyb2xsZXIgfSBmcm9tICcuL25vdGlmaWNhdGlvbnMuY29udHJvbGxlcic7XG5pbXBvcnQgeyBOb3RpZmljYXRpb25zR2F0ZXdheSB9IGZyb20gJy4vbm90aWZpY2F0aW9ucy5nYXRld2F5JztcbmltcG9ydCB7IE5vdGlmaWNhdGlvbnNTZXJ2aWNlIH0gZnJvbSAnLi9ub3RpZmljYXRpb25zLnNlcnZpY2UnO1xuXG5AR2xvYmFsKClcbkBNb2R1bGUoe1xuICBpbXBvcnRzOiBbXG4gICAgSnd0TW9kdWxlLnJlZ2lzdGVyQXN5bmMoe1xuICAgICAgaW5qZWN0OiBbQ29uZmlnU2VydmljZV0sXG4gICAgICB1c2VGYWN0b3J5OiAoY29uZmlnOiBDb25maWdTZXJ2aWNlKSA9PiAoe1xuICAgICAgICBzZWNyZXQ6IGNvbmZpZy5nZXQ8c3RyaW5nPignSldUX0FDQ0VTU19TRUNSRVQnKSxcbiAgICAgIH0pLFxuICAgIH0pLFxuICBdLFxuICBjb250cm9sbGVyczogW05vdGlmaWNhdGlvbnNDb250cm9sbGVyXSxcbiAgcHJvdmlkZXJzOiBbTm90aWZpY2F0aW9uc0dhdGV3YXksIE5vdGlmaWNhdGlvbnNTZXJ2aWNlXSxcbiAgZXhwb3J0czogW05vdGlmaWNhdGlvbnNHYXRld2F5LCBOb3RpZmljYXRpb25zU2VydmljZV0sXG59KVxuZXhwb3J0IGNsYXNzIE5vdGlmaWNhdGlvbnNNb2R1bGUge31cbiJdLCJ2ZXJzaW9uIjozfQ==

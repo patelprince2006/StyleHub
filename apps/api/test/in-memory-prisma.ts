@@ -27,6 +27,15 @@ export function createInMemoryPrisma() {
   const fcmTokens: any[] = [];
   const refreshTokens: any[] = [];
   const adminActivities: any[] = [];
+  const hairstyles: any[] = [];
+  const aiAnalyses: any[] = [];
+  const aiStyleResults: any[] = [];
+  const aiRecommendations: any[] = [];
+  const aiChats: any[] = [];
+  const aiChatMessages: any[] = [];
+  const products: any[] = [];
+  const cartItems: any[] = [];
+  const productOrders: any[] = [];
 
   let seq = 1;
   const nextId = (prefix: string) => `${prefix}_${seq++}`;
@@ -153,6 +162,7 @@ export function createInMemoryPrisma() {
     const sal = salons.find((s) => s.id === b.salonId);
     const wrk = workerProfiles.find((w) => w.id === b.workerId);
     const srv = services.find((sv) => sv.id === b.serviceId);
+    const hs = b.hairstyleId ? hairstyles.find((h) => h.id === b.hairstyleId) : null;
     const rev = reviews.find((r) => r.bookingId === b.id) || null;
     return {
       ...b,
@@ -176,6 +186,7 @@ export function createInMemoryPrisma() {
         : null,
       worker: wrk ? hydrateWorker(wrk) : null,
       service: srv || null,
+      hairstyle: hs || null,
       review: rev,
     };
   };
@@ -764,7 +775,256 @@ export function createInMemoryPrisma() {
         createdAt: new Date(),
       }),
     },
+    hairstyle: {
+      upsert: async ({ where, create, update }: any) => {
+        let hs = hairstyles.find((h) => h.slug === where.slug || h.name === where.name);
+        if (hs) {
+          Object.assign(hs, update, { updatedAt: new Date() });
+        } else {
+          hs = { id: nextId('hs'), isActive: true, createdAt: new Date(), updatedAt: new Date(), ...create };
+          hairstyles.push(hs);
+        }
+        return hs;
+      },
+      findMany: async ({ where }: any = {}) =>
+        hairstyles.filter((h) => {
+          if (where?.isActive !== undefined && h.isActive !== where.isActive) return false;
+          if (where?.category && h.category !== where.category) return false;
+          if (where?.hairLength && h.hairLength !== where.hairLength) return false;
+          if (where?.hairTexture && h.hairTexture !== where.hairTexture) return false;
+          if (where?.hairType && h.hairType !== where.hairType) return false;
+          if (where?.maintenance && h.maintenance !== where.maintenance) return false;
+          if (where?.faceShapes?.has && !(h.faceShapes || []).includes(where.faceShapes.has)) return false;
+          return true;
+        }),
+      findFirst: async ({ where }: any = {}) => {
+        if (!where) return hairstyles[0] || null;
+        if (where.OR) {
+          for (const cond of where.OR) {
+            const match = hairstyles.find(
+              (h) => (cond.id && h.id === cond.id) || (cond.slug && h.slug === cond.slug),
+            );
+            if (match) return match;
+          }
+          return null;
+        }
+        if (where.name) {
+          return hairstyles.find((h) => matchesStr(h.name, where.name)) || null;
+        }
+        return hairstyles[0] || null;
+      },
+    },
+    aIAnalysis: {
+      create: async ({ data }: any) => {
+        const row = { id: nextId('aia'), correctedFaceShape: null, createdAt: new Date(), ...data };
+        aiAnalyses.push(row);
+        return row;
+      },
+      findUnique: async ({ where }: any) =>
+        aiAnalyses.find((a) => a.id === where.id) || null,
+      findMany: async ({ where }: any = {}) =>
+        aiAnalyses
+          .filter((a) => (!where?.userId || a.userId === where.userId))
+          .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      update: async ({ where, data }: any) => {
+        const row = aiAnalyses.find((a) => a.id === where.id);
+        Object.assign(row, data);
+        return row;
+      },
+      delete: async ({ where }: any) => {
+        const idx = aiAnalyses.findIndex((a) => a.id === where.id);
+        if (idx >= 0) aiAnalyses.splice(idx, 1);
+        return { deleted: true };
+      },
+    },
+    aIStyleResult: {
+      create: async ({ data }: any) => {
+        const row = { id: nextId('aisr'), isFavorite: false, createdAt: new Date(), ...data };
+        aiStyleResults.push(row);
+        return {
+          ...row,
+          hairstyle: hairstyles.find((h) => h.id === row.hairstyleId) || null,
+          analysis: row.analysisId ? aiAnalyses.find((a) => a.id === row.analysisId) || null : null,
+        };
+      },
+      findUnique: async ({ where }: any) =>
+        aiStyleResults.find((s) => s.id === where.id) || null,
+      findMany: async ({ where }: any = {}) =>
+        aiStyleResults
+          .filter((s) => (!where?.userId || s.userId === where.userId))
+          .map((s) => ({
+            ...s,
+            hairstyle: hairstyles.find((h) => h.id === s.hairstyleId) || null,
+            analysis: s.analysisId ? aiAnalyses.find((a) => a.id === s.analysisId) || null : null,
+          })),
+      update: async ({ where, data }: any) => {
+        const row = aiStyleResults.find((s) => s.id === where.id);
+        Object.assign(row, data);
+        return {
+          ...row,
+          hairstyle: hairstyles.find((h) => h.id === row.hairstyleId) || null,
+        };
+      },
+      delete: async ({ where }: any) => {
+        const idx = aiStyleResults.findIndex((s) => s.id === where.id);
+        if (idx >= 0) aiStyleResults.splice(idx, 1);
+        return { deleted: true };
+      },
+    },
+    aIRecommendation: {
+      create: async ({ data }: any) => {
+        const row = { id: nextId('airec'), createdAt: new Date(), ...data };
+        aiRecommendations.push(row);
+        return row;
+      },
+    },
+    aIChat: {
+      create: async ({ data }: any) => {
+        const row = { id: nextId('chat'), createdAt: new Date(), updatedAt: new Date(), ...data };
+        aiChats.push(row);
+        return { ...row, messages: [] };
+      },
+      findUnique: async ({ where }: any) => {
+        const chat = aiChats.find((c) => c.id === where.id);
+        if (!chat) return null;
+        return {
+          ...chat,
+          messages: aiChatMessages
+            .filter((m) => m.chatId === chat.id)
+            .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
+        };
+      },
+      findMany: async ({ where }: any = {}) =>
+        aiChats
+          .filter((c) => (!where?.userId || c.userId === where.userId))
+          .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
+      update: async ({ where, data }: any) => {
+        const chat = aiChats.find((c) => c.id === where.id);
+        Object.assign(chat, data);
+        return chat;
+      },
+      delete: async ({ where }: any) => {
+        const idx = aiChats.findIndex((c) => c.id === where.id);
+        if (idx >= 0) aiChats.splice(idx, 1);
+        return { deleted: true };
+      },
+    },
+    aIChatMessage: {
+      create: async ({ data }: any) => {
+        const m = { id: nextId('cmsg'), createdAt: new Date(), ...data };
+        aiChatMessages.push(m);
+        return m;
+      },
+    },
+    product: {
+      create: async ({ data }: any) => {
+        const p = { id: nextId('prod'), isActive: true, rating: 4.7, reviewCount: 10, stock: 20, createdAt: new Date(), updatedAt: new Date(), ...data };
+        products.push(p);
+        return p;
+      },
+      createMany: async ({ data }: any) => {
+        for (const item of data) {
+          products.push({ id: nextId('prod'), isActive: true, rating: 4.7, reviewCount: 10, stock: 20, createdAt: new Date(), updatedAt: new Date(), ...item });
+        }
+        return { count: data.length };
+      },
+      count: async () => products.length,
+      findUnique: async ({ where }: any) => {
+        const p = products.find((item) => item.id === where.id);
+        if (!p) return null;
+        return {
+          ...p,
+          salon: p.salonId ? salons.find((s) => s.id === p.salonId) || null : null,
+        };
+      },
+      findMany: async ({ where }: any = {}) =>
+        products
+          .filter((p) => {
+            if (where?.isActive !== undefined && p.isActive !== where.isActive) return false;
+            if (where?.category && p.category !== where.category) return false;
+            return true;
+          })
+          .map((p) => ({
+            ...p,
+            salon: p.salonId ? salons.find((s) => s.id === p.salonId) || null : null,
+          })),
+      update: async ({ where, data }: any) => {
+        const p = products.find((item) => item.id === where.id);
+        if (data.stock?.decrement) {
+          p.stock -= data.stock.decrement;
+        } else {
+          Object.assign(p, data);
+        }
+        return p;
+      },
+    },
+    cartItem: {
+      findMany: async ({ where }: any = {}) =>
+        cartItems
+          .filter((c) => (!where?.userId || c.userId === where.userId))
+          .map((c) => ({
+            ...c,
+            product: products.find((p) => p.id === c.productId) || null,
+          })),
+      findUnique: async ({ where }: any) => {
+        if (where.id) {
+          const c = cartItems.find((i) => i.id === where.id);
+          return c ? { ...c, product: products.find((p) => p.id === c.productId) } : null;
+        }
+        if (where.userId_productId) {
+          return (
+            cartItems.find(
+              (i) =>
+                i.userId === where.userId_productId.userId &&
+                i.productId === where.userId_productId.productId,
+            ) || null
+          );
+        }
+        return null;
+      },
+      create: async ({ data }: any) => {
+        const c = { id: nextId('cart'), createdAt: new Date(), updatedAt: new Date(), ...data };
+        cartItems.push(c);
+        return { ...c, product: products.find((p) => p.id === c.productId) || null };
+      },
+      update: async ({ where, data }: any) => {
+        const c = cartItems.find((i) => i.id === where.id);
+        Object.assign(c, data, { updatedAt: new Date() });
+        return { ...c, product: products.find((p) => p.id === c.productId) || null };
+      },
+      delete: async ({ where }: any) => {
+        const idx = cartItems.findIndex((i) => i.id === where.id);
+        if (idx >= 0) cartItems.splice(idx, 1);
+        return { deleted: true };
+      },
+      deleteMany: async ({ where }: any) => {
+        for (let i = cartItems.length - 1; i >= 0; i--) {
+          if (!where?.userId || cartItems[i].userId === where.userId) {
+            cartItems.splice(i, 1);
+          }
+        }
+        return { count: 1 };
+      },
+    },
+    productOrder: {
+      create: async ({ data }: any) => {
+        const { items, ...rest } = data;
+        const ord = {
+          id: nextId('ord'),
+          createdAt: new Date(),
+          ...rest,
+          items: (items?.create || []).map((it: any) => ({
+            id: nextId('oitem'),
+            ...it,
+          })),
+        };
+        productOrders.push(ord);
+        return ord;
+      },
+      findMany: async ({ where }: any = {}) =>
+        productOrders.filter((o) => (!where?.userId || o.userId === where.userId)),
+    },
   };
 
-  return { client, users, salons, bookings, notifications };
+  return { client, users, salons, bookings, notifications, hairstyles, products };
 }

@@ -1,0 +1,68 @@
+dc7fb6e9694294882178bf010c2223c9
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ReviewsController = void 0;
+const common_1 = require("@nestjs/common");
+const swagger_1 = require("@nestjs/swagger");
+const shared_1 = require("@stylehub/shared");
+const current_user_decorator_1 = require("../common/decorators/current-user.decorator");
+const public_decorator_1 = require("../common/decorators/public.decorator");
+const roles_decorator_1 = require("../common/decorators/roles.decorator");
+const zod_validation_pipe_1 = require("../common/pipes/zod-validation.pipe");
+const reviews_service_1 = require("./reviews.service");
+let ReviewsController = class ReviewsController {
+    reviewsService;
+    constructor(reviewsService) {
+        this.reviewsService = reviewsService;
+    }
+    async listBySalon(salonId, page, limit) {
+        return this.reviewsService.listBySalon(salonId, page ? Number(page) : 1, limit ? Number(limit) : 10);
+    }
+    async createReview(user, body) {
+        const data = await this.reviewsService.createReview(user.id, body);
+        return { message: 'Review published successfully', data };
+    }
+};
+exports.ReviewsController = ReviewsController;
+__decorate([
+    (0, public_decorator_1.Public)(),
+    (0, common_1.Get)('salons/:id/reviews'),
+    (0, swagger_1.ApiOperation)({ summary: 'List verified customer reviews for a salon' }),
+    (0, swagger_1.ApiQuery)({ name: 'page', required: false, type: Number }),
+    (0, swagger_1.ApiQuery)({ name: 'limit', required: false, type: Number }),
+    __param(0, (0, common_1.Param)('id')),
+    __param(1, (0, common_1.Query)('page')),
+    __param(2, (0, common_1.Query)('limit')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [String, String, String]),
+    __metadata("design:returntype", Promise)
+], ReviewsController.prototype, "listBySalon", null);
+__decorate([
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Post)('reviews'),
+    (0, roles_decorator_1.Roles)(shared_1.UserRole.CUSTOMER),
+    (0, swagger_1.ApiOperation)({ summary: 'Submit a review for a salon or completed booking' }),
+    __param(0, (0, current_user_decorator_1.CurrentUser)()),
+    __param(1, (0, common_1.Body)(new zod_validation_pipe_1.ZodValidationPipe(shared_1.createReviewSchema))),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, Object]),
+    __metadata("design:returntype", Promise)
+], ReviewsController.prototype, "createReview", null);
+exports.ReviewsController = ReviewsController = __decorate([
+    (0, swagger_1.ApiTags)('Reviews'),
+    (0, common_1.Controller)(),
+    __metadata("design:paramtypes", [reviews_service_1.ReviewsService])
+], ReviewsController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xccmV2aWV3c1xccmV2aWV3cy5jb250cm9sbGVyLnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7OztBQUFBLDJDQUEyRTtBQUMzRSw2Q0FBaUY7QUFDakYsNkNBQW1GO0FBQ25GLHdGQUF1RjtBQUN2Riw0RUFBK0Q7QUFDL0QsMEVBQTZEO0FBQzdELDZFQUF3RTtBQUN4RSx1REFBbUQ7QUFJNUMsSUFBTSxpQkFBaUIsR0FBdkIsTUFBTSxpQkFBaUI7SUFDQztJQUE3QixZQUE2QixjQUE4QjtRQUE5QixtQkFBYyxHQUFkLGNBQWMsQ0FBZ0I7SUFBRyxDQUFDO0lBT3pELEFBQU4sS0FBSyxDQUFDLFdBQVcsQ0FDRixPQUFlLEVBQ2IsSUFBYSxFQUNaLEtBQWM7UUFFOUIsT0FBTyxJQUFJLENBQUMsY0FBYyxDQUFDLFdBQVcsQ0FDcEMsT0FBTyxFQUNQLElBQUksQ0FBQyxDQUFDLENBQUMsTUFBTSxDQUFDLElBQUksQ0FBQyxDQUFDLENBQUMsQ0FBQyxDQUFDLEVBQ3ZCLEtBQUssQ0FBQyxDQUFDLENBQUMsTUFBTSxDQUFDLEtBQUssQ0FBQyxDQUFDLENBQUMsQ0FBQyxFQUFFLENBQzNCLENBQUM7SUFDSixDQUFDO0lBTUssQUFBTixLQUFLLENBQUMsWUFBWSxDQUNELElBQWlCLEVBQ2lCLElBQXVCO1FBRXhFLE1BQU0sSUFBSSxHQUFHLE1BQU0sSUFBSSxDQUFDLGNBQWMsQ0FBQyxZQUFZLENBQUMsSUFBSSxDQUFDLEVBQUUsRUFBRSxJQUFJLENBQUMsQ0FBQztRQUNuRSxPQUFPLEVBQUUsT0FBTyxFQUFFLCtCQUErQixFQUFFLElBQUksRUFBRSxDQUFDO0lBQzVELENBQUM7Q0FDRixDQUFBO0FBL0JZLDhDQUFpQjtBQVF0QjtJQUxMLElBQUEseUJBQU0sR0FBRTtJQUNSLElBQUEsWUFBRyxFQUFDLG9CQUFvQixDQUFDO0lBQ3pCLElBQUEsc0JBQVksRUFBQyxFQUFFLE9BQU8sRUFBRSw0Q0FBNEMsRUFBRSxDQUFDO0lBQ3ZFLElBQUEsa0JBQVEsRUFBQyxFQUFFLElBQUksRUFBRSxNQUFNLEVBQUUsUUFBUSxFQUFFLEtBQUssRUFBRSxJQUFJLEVBQUUsTUFBTSxFQUFFLENBQUM7SUFDekQsSUFBQSxrQkFBUSxFQUFDLEVBQUUsSUFBSSxFQUFFLE9BQU8sRUFBRSxRQUFRLEVBQUUsS0FBSyxFQUFFLElBQUksRUFBRSxNQUFNLEVBQUUsQ0FBQztJQUV4RCxXQUFBLElBQUEsY0FBSyxFQUFDLElBQUksQ0FBQyxDQUFBO0lBQ1gsV0FBQSxJQUFBLGNBQUssRUFBQyxNQUFNLENBQUMsQ0FBQTtJQUNiLFdBQUEsSUFBQSxjQUFLLEVBQUMsT0FBTyxDQUFDLENBQUE7Ozs7b0RBT2hCO0FBTUs7SUFKTCxJQUFBLHVCQUFhLEVBQUMsY0FBYyxDQUFDO0lBQzdCLElBQUEsYUFBSSxFQUFDLFNBQVMsQ0FBQztJQUNmLElBQUEsdUJBQUssRUFBQyxpQkFBUSxDQUFDLFFBQVEsQ0FBQztJQUN4QixJQUFBLHNCQUFZLEVBQUMsRUFBRSxPQUFPLEVBQUUsa0RBQWtELEVBQUUsQ0FBQztJQUUzRSxXQUFBLElBQUEsb0NBQVcsR0FBRSxDQUFBO0lBQ2IsV0FBQSxJQUFBLGFBQUksRUFBQyxJQUFJLHVDQUFpQixDQUFDLDJCQUFrQixDQUFDLENBQUMsQ0FBQTs7OztxREFJakQ7NEJBOUJVLGlCQUFpQjtJQUY3QixJQUFBLGlCQUFPLEVBQUMsU0FBUyxDQUFDO0lBQ2xCLElBQUEsbUJBQVUsR0FBRTtxQ0FFa0MsZ0NBQWM7R0FEaEQsaUJBQWlCLENBK0I3QiIsIm5hbWVzIjpbXSwic291cmNlcyI6WyJEOlxcUHJvamVjdFxcU2Fsb25IdWJcXGFwcHNcXGFwaVxcc3JjXFxyZXZpZXdzXFxyZXZpZXdzLmNvbnRyb2xsZXIudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgQm9keSwgQ29udHJvbGxlciwgR2V0LCBQYXJhbSwgUG9zdCwgUXVlcnkgfSBmcm9tICdAbmVzdGpzL2NvbW1vbic7XG5pbXBvcnQgeyBBcGlCZWFyZXJBdXRoLCBBcGlPcGVyYXRpb24sIEFwaVF1ZXJ5LCBBcGlUYWdzIH0gZnJvbSAnQG5lc3Rqcy9zd2FnZ2VyJztcbmltcG9ydCB7IENyZWF0ZVJldmlld0lucHV0LCBjcmVhdGVSZXZpZXdTY2hlbWEsIFVzZXJSb2xlIH0gZnJvbSAnQHN0eWxlaHViL3NoYXJlZCc7XG5pbXBvcnQgeyBDdXJyZW50VXNlciwgUmVxdWVzdFVzZXIgfSBmcm9tICcuLi9jb21tb24vZGVjb3JhdG9ycy9jdXJyZW50LXVzZXIuZGVjb3JhdG9yJztcbmltcG9ydCB7IFB1YmxpYyB9IGZyb20gJy4uL2NvbW1vbi9kZWNvcmF0b3JzL3B1YmxpYy5kZWNvcmF0b3InO1xuaW1wb3J0IHsgUm9sZXMgfSBmcm9tICcuLi9jb21tb24vZGVjb3JhdG9ycy9yb2xlcy5kZWNvcmF0b3InO1xuaW1wb3J0IHsgWm9kVmFsaWRhdGlvblBpcGUgfSBmcm9tICcuLi9jb21tb24vcGlwZXMvem9kLXZhbGlkYXRpb24ucGlwZSc7XG5pbXBvcnQgeyBSZXZpZXdzU2VydmljZSB9IGZyb20gJy4vcmV2aWV3cy5zZXJ2aWNlJztcblxuQEFwaVRhZ3MoJ1Jldmlld3MnKVxuQENvbnRyb2xsZXIoKVxuZXhwb3J0IGNsYXNzIFJldmlld3NDb250cm9sbGVyIHtcbiAgY29uc3RydWN0b3IocHJpdmF0ZSByZWFkb25seSByZXZpZXdzU2VydmljZTogUmV2aWV3c1NlcnZpY2UpIHt9XG5cbiAgQFB1YmxpYygpXG4gIEBHZXQoJ3NhbG9ucy86aWQvcmV2aWV3cycpXG4gIEBBcGlPcGVyYXRpb24oeyBzdW1tYXJ5OiAnTGlzdCB2ZXJpZmllZCBjdXN0b21lciByZXZpZXdzIGZvciBhIHNhbG9uJyB9KVxuICBAQXBpUXVlcnkoeyBuYW1lOiAncGFnZScsIHJlcXVpcmVkOiBmYWxzZSwgdHlwZTogTnVtYmVyIH0pXG4gIEBBcGlRdWVyeSh7IG5hbWU6ICdsaW1pdCcsIHJlcXVpcmVkOiBmYWxzZSwgdHlwZTogTnVtYmVyIH0pXG4gIGFzeW5jIGxpc3RCeVNhbG9uKFxuICAgIEBQYXJhbSgnaWQnKSBzYWxvbklkOiBzdHJpbmcsXG4gICAgQFF1ZXJ5KCdwYWdlJykgcGFnZT86IHN0cmluZyxcbiAgICBAUXVlcnkoJ2xpbWl0JykgbGltaXQ/OiBzdHJpbmcsXG4gICkge1xuICAgIHJldHVybiB0aGlzLnJldmlld3NTZXJ2aWNlLmxpc3RCeVNhbG9uKFxuICAgICAgc2Fsb25JZCxcbiAgICAgIHBhZ2UgPyBOdW1iZXIocGFnZSkgOiAxLFxuICAgICAgbGltaXQgPyBOdW1iZXIobGltaXQpIDogMTAsXG4gICAgKTtcbiAgfVxuXG4gIEBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuICBAUG9zdCgncmV2aWV3cycpXG4gIEBSb2xlcyhVc2VyUm9sZS5DVVNUT01FUilcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdTdWJtaXQgYSByZXZpZXcgZm9yIGEgc2Fsb24gb3IgY29tcGxldGVkIGJvb2tpbmcnIH0pXG4gIGFzeW5jIGNyZWF0ZVJldmlldyhcbiAgICBAQ3VycmVudFVzZXIoKSB1c2VyOiBSZXF1ZXN0VXNlcixcbiAgICBAQm9keShuZXcgWm9kVmFsaWRhdGlvblBpcGUoY3JlYXRlUmV2aWV3U2NoZW1hKSkgYm9keTogQ3JlYXRlUmV2aWV3SW5wdXQsXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnJldmlld3NTZXJ2aWNlLmNyZWF0ZVJldmlldyh1c2VyLmlkLCBib2R5KTtcbiAgICByZXR1cm4geyBtZXNzYWdlOiAnUmV2aWV3IHB1Ymxpc2hlZCBzdWNjZXNzZnVsbHknLCBkYXRhIH07XG4gIH1cbn1cbiJdLCJ2ZXJzaW9uIjozfQ==

@@ -49,6 +49,22 @@ export class AllExceptionsFilter implements ExceptionFilter {
         message = 'Database request constraint failed';
         error = 'Bad Request';
       }
+    } else if (exception instanceof Prisma.PrismaClientInitializationError) {
+      status = HttpStatus.SERVICE_UNAVAILABLE;
+      message =
+        'Database connection failed. Please ensure PostgreSQL is running and DATABASE_URL is configured.';
+      error = 'Database Unavailable';
+      this.logger.error(
+        `Prisma initialization error on ${request.method} ${request.url}: ${exception.message}`,
+      );
+    } else if (exception instanceof Prisma.PrismaClientValidationError) {
+      status = HttpStatus.BAD_REQUEST;
+      message =
+        'Database schema mismatch or invalid query. Please ensure Prisma migrations have been applied.';
+      error = 'Database Validation Error';
+      this.logger.error(
+        `Prisma validation error on ${request.method} ${request.url}: ${exception.message}`,
+      );
     } else if (exception instanceof Error) {
       this.logger.error(
         `Unhandled error on ${request.method} ${request.url}: ${exception.message}`,

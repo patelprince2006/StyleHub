@@ -23,6 +23,9 @@ const envSchema = z.object({
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
+  AI_SERVICE_URL: z.string().default('http://localhost:8000'),
+  AI_SERVICE_API_KEY: z.string().default('stylehub-ai-internal-dev-key'),
+  AI_SERVICE_TIMEOUT_MS: z.coerce.number().default(45000),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

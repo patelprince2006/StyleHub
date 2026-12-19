@@ -1,0 +1,24 @@
+023fe884c646856dac25c837100689fe
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.ServicesModule = void 0;
+const common_1 = require("@nestjs/common");
+const services_controller_1 = require("./services.controller");
+const services_service_1 = require("./services.service");
+let ServicesModule = class ServicesModule {
+};
+exports.ServicesModule = ServicesModule;
+exports.ServicesModule = ServicesModule = __decorate([
+    (0, common_1.Module)({
+        controllers: [services_controller_1.ServicesController],
+        providers: [services_service_1.ServicesService],
+        exports: [services_service_1.ServicesService],
+    })
+], ServicesModule);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcc2VydmljZXNcXHNlcnZpY2VzLm1vZHVsZS50cyIsIm1hcHBpbmdzIjoiOzs7Ozs7Ozs7QUFBQSwyQ0FBd0M7QUFDeEMsK0RBQTJEO0FBQzNELHlEQUFxRDtBQU85QyxJQUFNLGNBQWMsR0FBcEIsTUFBTSxjQUFjO0NBQUcsQ0FBQTtBQUFqQix3Q0FBYzt5QkFBZCxjQUFjO0lBTDFCLElBQUEsZUFBTSxFQUFDO1FBQ04sV0FBVyxFQUFFLENBQUMsd0NBQWtCLENBQUM7UUFDakMsU0FBUyxFQUFFLENBQUMsa0NBQWUsQ0FBQztRQUM1QixPQUFPLEVBQUUsQ0FBQyxrQ0FBZSxDQUFDO0tBQzNCLENBQUM7R0FDVyxjQUFjLENBQUciLCJuYW1lcyI6W10sInNvdXJjZXMiOlsiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcc2VydmljZXNcXHNlcnZpY2VzLm1vZHVsZS50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBNb2R1bGUgfSBmcm9tICdAbmVzdGpzL2NvbW1vbic7XG5pbXBvcnQgeyBTZXJ2aWNlc0NvbnRyb2xsZXIgfSBmcm9tICcuL3NlcnZpY2VzLmNvbnRyb2xsZXInO1xuaW1wb3J0IHsgU2VydmljZXNTZXJ2aWNlIH0gZnJvbSAnLi9zZXJ2aWNlcy5zZXJ2aWNlJztcblxuQE1vZHVsZSh7XG4gIGNvbnRyb2xsZXJzOiBbU2VydmljZXNDb250cm9sbGVyXSxcbiAgcHJvdmlkZXJzOiBbU2VydmljZXNTZXJ2aWNlXSxcbiAgZXhwb3J0czogW1NlcnZpY2VzU2VydmljZV0sXG59KVxuZXhwb3J0IGNsYXNzIFNlcnZpY2VzTW9kdWxlIHt9XG4iXSwidmVyc2lvbiI6M30=

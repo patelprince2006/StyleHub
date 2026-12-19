@@ -1,0 +1,64 @@
+00d693cd9c43d5b84e2d1d931c5eba8e
+"use strict";
+var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+    var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+    if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+    else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+    return c > 3 && r && Object.defineProperty(target, key, r), r;
+};
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
+var __param = (this && this.__param) || function (paramIndex, decorator) {
+    return function (target, key) { decorator(target, key, paramIndex); }
+};
+Object.defineProperty(exports, "__esModule", { value: true });
+exports.UploadsController = void 0;
+const common_1 = require("@nestjs/common");
+const platform_express_1 = require("@nestjs/platform-express");
+const swagger_1 = require("@nestjs/swagger");
+const multer_1 = require("multer");
+const uploads_service_1 = require("./uploads.service");
+let UploadsController = class UploadsController {
+    uploadsService;
+    constructor(uploadsService) {
+        this.uploadsService = uploadsService;
+    }
+    async uploadImage(file, folder) {
+        const data = await this.uploadsService.uploadImage(file, folder);
+        return {
+            message: 'Image uploaded successfully',
+            data,
+        };
+    }
+};
+exports.UploadsController = UploadsController;
+__decorate([
+    (0, common_1.Post)('image'),
+    (0, swagger_1.ApiOperation)({ summary: 'Upload an avatar, salon logo, or salon cover image to Cloudinary' }),
+    (0, swagger_1.ApiConsumes)('multipart/form-data'),
+    (0, swagger_1.ApiBody)({
+        schema: {
+            type: 'object',
+            properties: {
+                file: { type: 'string', format: 'binary' },
+            },
+        },
+    }),
+    (0, common_1.UseInterceptors)((0, platform_express_1.FileInterceptor)('file', {
+        storage: (0, multer_1.memoryStorage)(),
+        limits: { fileSize: 5 * 1024 * 1024 },
+    })),
+    __param(0, (0, common_1.UploadedFile)()),
+    __param(1, (0, common_1.Query)('folder')),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, String]),
+    __metadata("design:returntype", Promise)
+], UploadsController.prototype, "uploadImage", null);
+exports.UploadsController = UploadsController = __decorate([
+    (0, swagger_1.ApiTags)('Uploads'),
+    (0, swagger_1.ApiBearerAuth)('access-token'),
+    (0, common_1.Controller)('uploads'),
+    __metadata("design:paramtypes", [uploads_service_1.UploadsService])
+], UploadsController);
+//# sourceMappingURL=data:application/json;charset=utf-8;base64,eyJmaWxlIjoiRDpcXFByb2plY3RcXFNhbG9uSHViXFxhcHBzXFxhcGlcXHNyY1xcdXBsb2Fkc1xcdXBsb2Fkcy5jb250cm9sbGVyLnRzIiwibWFwcGluZ3MiOiI7Ozs7Ozs7Ozs7Ozs7OztBQUFBLDJDQU13QjtBQUN4QiwrREFBMkQ7QUFDM0QsNkNBQTZGO0FBQzdGLG1DQUF1QztBQUN2Qyx1REFBbUQ7QUFLNUMsSUFBTSxpQkFBaUIsR0FBdkIsTUFBTSxpQkFBaUI7SUFDQztJQUE3QixZQUE2QixjQUE4QjtRQUE5QixtQkFBYyxHQUFkLGNBQWMsQ0FBZ0I7SUFBRyxDQUFDO0lBbUJ6RCxBQUFOLEtBQUssQ0FBQyxXQUFXLENBQ0MsSUFBeUIsRUFDeEIsTUFBZTtRQUVoQyxNQUFNLElBQUksR0FBRyxNQUFNLElBQUksQ0FBQyxjQUFjLENBQUMsV0FBVyxDQUFDLElBQUksRUFBRSxNQUFNLENBQUMsQ0FBQztRQUNqRSxPQUFPO1lBQ0wsT0FBTyxFQUFFLDZCQUE2QjtZQUN0QyxJQUFJO1NBQ0wsQ0FBQztJQUNKLENBQUM7Q0FDRixDQUFBO0FBOUJZLDhDQUFpQjtBQW9CdEI7SUFqQkwsSUFBQSxhQUFJLEVBQUMsT0FBTyxDQUFDO0lBQ2IsSUFBQSxzQkFBWSxFQUFDLEVBQUUsT0FBTyxFQUFFLGtFQUFrRSxFQUFFLENBQUM7SUFDN0YsSUFBQSxxQkFBVyxFQUFDLHFCQUFxQixDQUFDO0lBQ2xDLElBQUEsaUJBQU8sRUFBQztRQUNQLE1BQU0sRUFBRTtZQUNOLElBQUksRUFBRSxRQUFRO1lBQ2QsVUFBVSxFQUFFO2dCQUNWLElBQUksRUFBRSxFQUFFLElBQUksRUFBRSxRQUFRLEVBQUUsTUFBTSxFQUFFLFFBQVEsRUFBRTthQUMzQztTQUNGO0tBQ0YsQ0FBQztJQUNELElBQUEsd0JBQWUsRUFDZCxJQUFBLGtDQUFlLEVBQUMsTUFBTSxFQUFFO1FBQ3RCLE9BQU8sRUFBRSxJQUFBLHNCQUFhLEdBQUU7UUFDeEIsTUFBTSxFQUFFLEVBQUUsUUFBUSxFQUFFLENBQUMsR0FBRyxJQUFJLEdBQUcsSUFBSSxFQUFFO0tBQ3RDLENBQUMsQ0FDSDtJQUVFLFdBQUEsSUFBQSxxQkFBWSxHQUFFLENBQUE7SUFDZCxXQUFBLElBQUEsY0FBSyxFQUFDLFFBQVEsQ0FBQyxDQUFBOzs7O29EQU9qQjs0QkE3QlUsaUJBQWlCO0lBSDdCLElBQUEsaUJBQU8sRUFBQyxTQUFTLENBQUM7SUFDbEIsSUFBQSx1QkFBYSxFQUFDLGNBQWMsQ0FBQztJQUM3QixJQUFBLG1CQUFVLEVBQUMsU0FBUyxDQUFDO3FDQUV5QixnQ0FBYztHQURoRCxpQkFBaUIsQ0E4QjdCIiwibmFtZXMiOltdLCJzb3VyY2VzIjpbIkQ6XFxQcm9qZWN0XFxTYWxvbkh1YlxcYXBwc1xcYXBpXFxzcmNcXHVwbG9hZHNcXHVwbG9hZHMuY29udHJvbGxlci50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQge1xuICBDb250cm9sbGVyLFxuICBQb3N0LFxuICBRdWVyeSxcbiAgVXBsb2FkZWRGaWxlLFxuICBVc2VJbnRlcmNlcHRvcnMsXG59IGZyb20gJ0BuZXN0anMvY29tbW9uJztcbmltcG9ydCB7IEZpbGVJbnRlcmNlcHRvciB9IGZyb20gJ0BuZXN0anMvcGxhdGZvcm0tZXhwcmVzcyc7XG5pbXBvcnQgeyBBcGlCZWFyZXJBdXRoLCBBcGlCb2R5LCBBcGlDb25zdW1lcywgQXBpT3BlcmF0aW9uLCBBcGlUYWdzIH0gZnJvbSAnQG5lc3Rqcy9zd2FnZ2VyJztcbmltcG9ydCB7IG1lbW9yeVN0b3JhZ2UgfSBmcm9tICdtdWx0ZXInO1xuaW1wb3J0IHsgVXBsb2Fkc1NlcnZpY2UgfSBmcm9tICcuL3VwbG9hZHMuc2VydmljZSc7XG5cbkBBcGlUYWdzKCdVcGxvYWRzJylcbkBBcGlCZWFyZXJBdXRoKCdhY2Nlc3MtdG9rZW4nKVxuQENvbnRyb2xsZXIoJ3VwbG9hZHMnKVxuZXhwb3J0IGNsYXNzIFVwbG9hZHNDb250cm9sbGVyIHtcbiAgY29uc3RydWN0b3IocHJpdmF0ZSByZWFkb25seSB1cGxvYWRzU2VydmljZTogVXBsb2Fkc1NlcnZpY2UpIHt9XG5cbiAgQFBvc3QoJ2ltYWdlJylcbiAgQEFwaU9wZXJhdGlvbih7IHN1bW1hcnk6ICdVcGxvYWQgYW4gYXZhdGFyLCBzYWxvbiBsb2dvLCBvciBzYWxvbiBjb3ZlciBpbWFnZSB0byBDbG91ZGluYXJ5JyB9KVxuICBAQXBpQ29uc3VtZXMoJ211bHRpcGFydC9mb3JtLWRhdGEnKVxuICBAQXBpQm9keSh7XG4gICAgc2NoZW1hOiB7XG4gICAgICB0eXBlOiAnb2JqZWN0JyxcbiAgICAgIHByb3BlcnRpZXM6IHtcbiAgICAgICAgZmlsZTogeyB0eXBlOiAnc3RyaW5nJywgZm9ybWF0OiAnYmluYXJ5JyB9LFxuICAgICAgfSxcbiAgICB9LFxuICB9KVxuICBAVXNlSW50ZXJjZXB0b3JzKFxuICAgIEZpbGVJbnRlcmNlcHRvcignZmlsZScsIHtcbiAgICAgIHN0b3JhZ2U6IG1lbW9yeVN0b3JhZ2UoKSxcbiAgICAgIGxpbWl0czogeyBmaWxlU2l6ZTogNSAqIDEwMjQgKiAxMDI0IH0sXG4gICAgfSksXG4gIClcbiAgYXN5bmMgdXBsb2FkSW1hZ2UoXG4gICAgQFVwbG9hZGVkRmlsZSgpIGZpbGU6IEV4cHJlc3MuTXVsdGVyLkZpbGUsXG4gICAgQFF1ZXJ5KCdmb2xkZXInKSBmb2xkZXI/OiBzdHJpbmcsXG4gICkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCB0aGlzLnVwbG9hZHNTZXJ2aWNlLnVwbG9hZEltYWdlKGZpbGUsIGZvbGRlcik7XG4gICAgcmV0dXJuIHtcbiAgICAgIG1lc3NhZ2U6ICdJbWFnZSB1cGxvYWRlZCBzdWNjZXNzZnVsbHknLFxuICAgICAgZGF0YSxcbiAgICB9O1xuICB9XG59XG4iXSwidmVyc2lvbiI6M30=

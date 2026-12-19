@@ -245,6 +245,9 @@ export interface BookingDto {
   >;
   worker?: WorkerProfileDto;
   service?: ServiceDto;
+  hairstyleId?: string | null;
+  styleNameSnapshot?: string | null;
+  hairstyle?: HairstyleDto | null;
   review?: ReviewDto | null;
 }
 
@@ -325,4 +328,223 @@ export interface AdminDashboardDto {
   recentUsers: AuthUser[];
   recentSalons: SalonDto[];
   recentActivity: AdminActivityDto[];
+}
+
+// ================================
+// Phase 3: AI Style Studio & Marketplace DTOs
+// ================================
+
+export interface HairstyleDto {
+  id: string;
+  name: string;
+  slug: string;
+  category: string; // 'MEN' | 'WOMEN'
+  hairLength: string; // 'SHORT' | 'MEDIUM' | 'LONG'
+  hairTexture: string; // 'STRAIGHT' | 'WAVY' | 'CURLY' | 'COILY'
+  hairType: string; // 'FINE' | 'MEDIUM' | 'THICK'
+  maintenance: string; // 'LOW' | 'MEDIUM' | 'HIGH'
+  faceShapes: string[];
+  description: string;
+  stylingTips: string;
+  matchingServiceKeywords: string[];
+  previewImage: string;
+  isActive: boolean;
+}
+
+export interface FaceLandmarkPoint {
+  name: string;
+  x: number; // Normalized 0..1
+  y: number; // Normalized 0..1
+}
+
+export interface FaceMeasurementsDto {
+  faceLengthPx: number;
+  foreheadWidthPx: number;
+  cheekboneWidthPx: number;
+  jawlineWidthPx: number;
+  lengthToWidthRatio: number;
+  jawToForeheadRatio: number;
+  imageWidth: number;
+  imageHeight: number;
+}
+
+export interface FaceAnalysisDto {
+  id?: string;
+  userId?: string;
+  imageReference?: string | null;
+  estimatedFaceShape: string;
+  correctedFaceShape?: string | null;
+  confidence: number;
+  uncertaintyNote: string;
+  explanation: string;
+  measurements: FaceMeasurementsDto;
+  landmarks: FaceLandmarkPoint[];
+  recommendedHairstyles: HairstyleDto[];
+  providerMode: string;
+  isDemoMode: boolean;
+  disclaimer: string;
+  createdAt?: string;
+}
+
+export interface TryOnJobDto {
+  jobId: string;
+  status: 'QUEUED' | 'PROCESSING' | 'COMPLETED' | 'FAILED';
+  progress: number;
+  hairstyleId: string;
+  hairstyleName: string;
+  providerMode: string;
+  isDemoMode: boolean;
+  providerLabel: string;
+  generatedImageDataUrl?: string | null;
+  identityPreservedNote?: string;
+  errorMessage?: string | null;
+  createdAt: string;
+  completedAt?: string | null;
+}
+
+export interface AIStyleResultDto {
+  id: string;
+  userId: string;
+  analysisId: string | null;
+  hairstyleId: string;
+  hairstyleNameSnapshot: string;
+  sourceImageReference: string | null;
+  generatedImageReference: string;
+  jobId: string | null;
+  providerMode: string;
+  isFavorite: boolean;
+  notes: string | null;
+  createdAt: string;
+  hairstyle?: HairstyleDto;
+  analysis?: FaceAnalysisDto | null;
+}
+
+export interface HairstyleRecommendationItemDto {
+  hairstyle: HairstyleDto;
+  suitabilityScore: number;
+  explanation: string;
+  relatedServices: Array<{
+    id: string;
+    name: string;
+    price: number;
+    durationMinutes: number;
+    salonId: string;
+    salonName: string;
+    salonCity: string;
+  }>;
+}
+
+export interface SmartSalonRecommendationDto {
+  salonId: string;
+  salonName: string;
+  salonCoverImage: string | null;
+  city: string;
+  address: string;
+  rating: number;
+  reviewCount: number;
+  distanceKm: number | null;
+  isOpenNow: boolean;
+  nextAvailableSlot: string | null;
+  nextAvailableDate: string | null;
+  matchingService: {
+    id: string;
+    name: string;
+    price: number;
+    durationMinutes: number;
+  };
+  topWorker: {
+    id: string;
+    name: string;
+    specialization: string;
+    experience: number;
+    averageRating: number;
+  } | null;
+  recommendationScore: number; // 0-100
+  scoreBreakdown: {
+    expertise: number;
+    rating: number;
+    distance: number;
+    availability: number;
+    price: number;
+  };
+  reasons: string[];
+}
+
+export interface ProductDto {
+  id: string;
+  salonId: string | null;
+  name: string;
+  brand: string;
+  category: string;
+  description: string;
+  price: number;
+  volume: string | null;
+  stock: number;
+  image: string;
+  rating: number;
+  reviewCount: number;
+  suitableHairTypes: string[];
+  suitableHairstyles: string[];
+  isActive: boolean;
+  salon?: Pick<SalonDto, 'id' | 'name' | 'city'> | null;
+}
+
+export interface CartItemDto {
+  id: string;
+  userId: string;
+  productId: string;
+  quantity: number;
+  createdAt: string;
+  product: ProductDto;
+}
+
+export interface ProductOrderDto {
+  id: string;
+  orderCode: string;
+  userId: string;
+  totalAmount: number;
+  status: string;
+  shippingAddress: string | null;
+  createdAt: string;
+  items: Array<{
+    id: string;
+    productId: string;
+    productNameSnapshot: string;
+    unitPriceSnapshot: number;
+    quantity: number;
+    product?: ProductDto;
+  }>;
+}
+
+export interface AIChatMessageDto {
+  id: string;
+  chatId: string;
+  role: 'USER' | 'ASSISTANT' | 'SYSTEM';
+  content: string;
+  recommendedProducts?: ProductDto[];
+  recommendedSalons?: SmartSalonRecommendationDto[];
+  providerMode?: string;
+  createdAt: string;
+}
+
+export interface AIChatDto {
+  id: string;
+  userId: string;
+  conversationTitle: string;
+  createdAt: string;
+  updatedAt: string;
+  messages?: AIChatMessageDto[];
+}
+
+export interface AIStudioCapabilitiesDto {
+  aiServiceReachable: boolean;
+  mediapipeAvailable: boolean;
+  externalTryOnConfigured: boolean;
+  externalChatConfigured: boolean;
+  activeTryOnProvider: string;
+  activeFaceProvider: string;
+  activeChatProvider: string;
+  isDemoTryOn: boolean;
+  isDemoChat: boolean;
+  disclaimer: string;
 }

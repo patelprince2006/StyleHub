@@ -10,6 +10,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { useRef, useState } from 'react';
+import Link from 'next/link';
 import { Reveal } from '@/components/animations/Reveal';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -97,11 +98,19 @@ export function AIStudioSection({
               </p>
             </div>
 
-            <div className="rounded-2xl border border-champagne/30 bg-elevated px-4 py-3 text-xs text-accent-ink">
-              <p className="font-semibold">Implemented vs. Roadmap Transparency</p>
-              <p className="mt-0.5 text-ink-muted">
-                Photo upload &amp; slider comparison run live in-browser. Neural face-mesh &amp; generative AI rendering launch in Phase 4.
-              </p>
+            <div className="flex flex-wrap gap-2.5">
+              <Link href="/ai-studio/hairstyle-try-on">
+                <Button>
+                  <Sparkles className="h-4 w-4" />
+                  Launch Full AI Try-On
+                </Button>
+              </Link>
+              <Link href="/ai-studio/face-analysis">
+                <Button variant="outline">
+                  <ScanFace className="h-4 w-4" />
+                  Analyze Face Shape
+                </Button>
+              </Link>
             </div>
           </div>
         </Reveal>

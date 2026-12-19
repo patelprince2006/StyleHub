@@ -10,6 +10,8 @@ export const createBookingSchema = z.object({
   bookingDate: z.string().regex(dateRegex, 'Date must be in YYYY-MM-DD format'),
   startTime: z.string().regex(timeRegex, 'Time must be in HH:MM 24-hour format'),
   notes: z.string().trim().max(500).optional().nullable(),
+  hairstyleId: z.string().trim().optional().nullable(),
+  styleNameSnapshot: z.string().trim().max(120).optional().nullable(),
 });
 
 export const rejectBookingSchema = z.object({

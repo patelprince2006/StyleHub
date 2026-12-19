@@ -15,6 +15,7 @@ import { useAuth } from '@/providers/auth-provider';
 const NAV_LINKS: NavItemLink[] = [
   { href: '/', label: 'Home' },
   { href: '/salons', label: 'Explore Salons' },
+  { href: '/ai-studio', label: 'AI Style Studio' },
   { href: '/book', label: 'Book Appointment' },
   { href: '/about', label: 'About' },
   { href: '/contact', label: 'Contact' },
