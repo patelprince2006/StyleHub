@@ -90,7 +90,7 @@ function SalonDiscoveryContent() {
         haircutSpecialist,
         lat: userLocation?.lat,
         lng: userLocation?.lng,
-        radiusKm: userLocation ? radiusKm : undefined,
+        radiusKm: userLocation && radiusKm > 0 ? radiusKm : undefined,
         sort,
         page,
         limit: 12,
@@ -111,8 +111,8 @@ function SalonDiscoveryContent() {
       (pos) => {
         setLocating(false);
         setUserLocation({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
         });
         setCity('');
         setSort('nearest');
@@ -120,18 +120,24 @@ function SalonDiscoveryContent() {
         toast({
           variant: 'success',
           title: 'Location Updated',
-          message: 'Showing verified salons nearest to your current coordinates.',
+          message: 'Showing salons nearest to your current GPS coordinates.',
         });
       },
-      () => {
+      (err) => {
         setLocating(false);
+        const message =
+          err.code === err.PERMISSION_DENIED
+            ? 'Location access denied. Allow GPS in your browser or filter manually by city.'
+            : err.code === err.TIMEOUT
+              ? 'GPS lookup timed out. Please try again or filter manually by city.'
+              : 'Could not detect your GPS location. You can filter manually by city instead.';
         toast({
           variant: 'info',
-          title: 'Permission Denied',
-          message: 'Location access denied. You can filter manually by city instead.',
+          title: 'Location Unavailable',
+          message,
         });
       },
-      { timeout: 8000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   };
 
@@ -338,6 +344,7 @@ function SalonDiscoveryContent() {
               <option value="10">Within 10 km</option>
               <option value="25">Within 25 km</option>
               <option value="50">Within 50 km</option>
+              <option value="0">Any Distance</option>
             </select>
           )}
 
@@ -401,7 +408,7 @@ function SalonDiscoveryContent() {
               className="h-9 rounded-xl border border-line bg-canvas px-3 text-xs font-medium text-ink focus:border-champagne focus:outline-none"
             >
               {userLocation && <option value="nearest">Nearest First</option>}
-              <option value="rating">Highest Rated</option>
+              <option value="rating">Best / Highest Rated</option>
               <option value="price">Lowest Price</option>
               <option value="popular">Most Popular</option>
             </select>
@@ -432,9 +439,16 @@ function SalonDiscoveryContent() {
           <p className="mt-2 text-sm text-ink-muted">
             Try expanding your search radius, clearing the price cap, or resetting filters.
           </p>
-          <Button variant="outline" className="mt-5" onClick={resetFilters}>
-            Reset All Filters
-          </Button>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            {userLocation && radiusKm > 0 && (
+              <Button onClick={() => { setRadiusKm(0); setPage(1); }}>
+                Show All Distances
+              </Button>
+            )}
+            <Button variant="outline" onClick={resetFilters}>
+              Reset All Filters
+            </Button>
+          </div>
         </div>
       ) : viewMode === 'map' ? (
         <div className="grid gap-6 lg:grid-cols-12">

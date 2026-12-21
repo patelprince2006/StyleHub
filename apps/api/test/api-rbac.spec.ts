@@ -169,7 +169,7 @@ describe('StyleHub API Integration & RBAC Tests', () => {
     expect(res.body.data.customerProfile.city).toBe('New York');
   });
 
-  it('allows Salon Owner to register a salon (starts PENDING) and blocks other owners from editing', async () => {
+  it('allows Salon Owner to register a salon (immediately APPROVED for discovery) and blocks other owners from editing', async () => {
     const createRes = await request(app.getHttpServer())
       .post('/api/salons')
       .set('Authorization', `Bearer ${ownerToken}`)
@@ -195,13 +195,13 @@ describe('StyleHub API Integration & RBAC Tests', () => {
       .expect(201);
 
     salonId = createRes.body.data.id;
-    expect(createRes.body.data.verificationStatus).toBe(VerificationStatus.PENDING);
+    expect(createRes.body.data.verificationStatus).toBe(VerificationStatus.APPROVED);
 
-    // Pending salon cannot be viewed by unrelated customer
+    // Newly registered salon is immediately viewable by customers
     await request(app.getHttpServer())
       .get(`/api/salons/${salonId}`)
       .set('Authorization', `Bearer ${customerToken}`)
-      .expect(403);
+      .expect(200);
 
     // Another owner cannot edit this salon
     await request(app.getHttpServer())

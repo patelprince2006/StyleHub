@@ -27,6 +27,7 @@ import {
   IndianRupee,
   LayoutDashboard,
   Loader2,
+  LocateFixed,
   Plus,
   Scissors,
   Settings,
@@ -86,6 +87,7 @@ export default function OwnerDashboardPage() {
   } | null>(null);
   const [workerDialogOpen, setWorkerDialogOpen] = useState(false);
   const [workerFeedback, setWorkerFeedback] = useState<string | null>(null);
+  const [locatingGps, setLocatingGps] = useState(false);
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -166,6 +168,13 @@ export default function OwnerDashboardPage() {
         );
       });
 
+      const hasValidCoords =
+        primarySalon.latitude !== null &&
+        primarySalon.latitude !== undefined &&
+        primarySalon.longitude !== null &&
+        primarySalon.longitude !== undefined &&
+        !(primarySalon.latitude === 0 && primarySalon.longitude === 0);
+
       salonForm.reset({
         name: primarySalon.name,
         email: primarySalon.email,
@@ -176,8 +185,8 @@ export default function OwnerDashboardPage() {
         city: primarySalon.city,
         state: primarySalon.state,
         postalCode: primarySalon.postalCode,
-        latitude: primarySalon.latitude ?? undefined,
-        longitude: primarySalon.longitude ?? undefined,
+        latitude: hasValidCoords ? primarySalon.latitude! : null,
+        longitude: hasValidCoords ? primarySalon.longitude! : null,
         logo: primarySalon.logo || '',
         coverImage: primarySalon.coverImage || '',
         workingHours: sortedHours,
@@ -212,10 +221,14 @@ export default function OwnerDashboardPage() {
         res.message ||
         (primarySalon
           ? 'Salon profile and opening hours updated.'
-          : 'Salon submitted for administrator verification.');
+          : 'Salon registered and is now live for customers to discover and book.');
       setFeedback({ type: 'success', message: msg });
       toast({ variant: 'success', title: 'Salon Saved', message: msg });
-      await queryClient.invalidateQueries({ queryKey: ['owner-salons'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['owner-salons'] }),
+        queryClient.invalidateQueries({ queryKey: ['salons-discover'] }),
+        queryClient.invalidateQueries({ queryKey: ['salons-nearby'] }),
+      ]);
     },
     onError: (err) => {
       const msg =
@@ -224,6 +237,47 @@ export default function OwnerDashboardPage() {
       toast({ variant: 'error', title: 'Save Failed', message: msg });
     },
   });
+
+  const handleDetectSalonGps = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      toast({
+        variant: 'error',
+        title: 'GPS Unavailable',
+        message: 'Your browser does not support geolocation. Enter coordinates manually.',
+      });
+      return;
+    }
+    setLocatingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocatingGps(false);
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        salonForm.setValue('latitude', lat, { shouldDirty: true, shouldValidate: true });
+        salonForm.setValue('longitude', lng, { shouldDirty: true, shouldValidate: true });
+        toast({
+          variant: 'success',
+          title: 'GPS Coordinates Detected',
+          message: `Pinned salon location at ${lat}, ${lng}. Save changes to publish.`,
+        });
+      },
+      (err) => {
+        setLocatingGps(false);
+        const message =
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission denied. Allow GPS in browser settings or enter coordinates manually.'
+            : err.code === err.TIMEOUT
+              ? 'GPS lookup timed out. Please try again outdoors or enter coordinates manually.'
+              : 'Could not determine your GPS position. Enter coordinates manually.';
+        toast({
+          variant: 'info',
+          title: 'GPS Detection Failed',
+          message,
+        });
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    );
+  };
 
   const createWorkerMutation = useMutation({
     mutationFn: (values: CreateWorkerInput) => apiClient.workers.create(values),
@@ -606,10 +660,10 @@ export default function OwnerDashboardPage() {
                 <CardTitle>
                   {primarySalon
                     ? 'Salon Profile, Branding & Business Hours'
-                    : 'Register Your Salon for Verification'}
+                    : 'Register Your Salon'}
                 </CardTitle>
                 <CardDescription>
-                  Complete all required studio details. New registrations enter Pending verification status.
+                  Complete all required studio details. Newly registered salons are published immediately so customers can find and book them right away.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -780,30 +834,67 @@ export default function OwnerDashboardPage() {
                           </p>
                         )}
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-2">
-                          <Label htmlFor="s-lat">Latitude (Optional)</Label>
-                          <Input
-                            id="s-lat"
-                            type="number"
-                            step="any"
-                            placeholder="40.7243"
-                            {...salonForm.register('latitude', {
-                              setValueAs: (v) => (v === '' ? null : Number(v)),
-                            })}
-                          />
+                      <div className="space-y-3 sm:col-span-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <Label>GPS Coordinates (Recommended for Nearby Search)</Label>
+                            <p className="text-xs text-ink-muted">
+                              Pin your salon&apos;s exact GPS location so nearby customers can discover it on the map.
+                            </p>
+                          </div>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleDetectSalonGps}
+                            disabled={locatingGps}
+                          >
+                            {locatingGps ? (
+                              <>
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                Detecting GPS...
+                              </>
+                            ) : (
+                              <>
+                                <LocateFixed className="h-3.5 w-3.5 text-champagne" />
+                                Use My Current GPS
+                              </>
+                            )}
+                          </Button>
                         </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="s-lng">Longitude (Optional)</Label>
-                          <Input
-                            id="s-lng"
-                            type="number"
-                            step="any"
-                            placeholder="-73.9988"
-                            {...salonForm.register('longitude', {
-                              setValueAs: (v) => (v === '' ? null : Number(v)),
-                            })}
-                          />
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-2">
+                            <Label htmlFor="s-lat">Latitude</Label>
+                            <Input
+                              id="s-lat"
+                              type="number"
+                              step="any"
+                              placeholder="22.6916"
+                              {...salonForm.register('latitude', {
+                                setValueAs: (v) => {
+                                  if (v === '' || v === null || v === undefined) return null;
+                                  const num = Number(v);
+                                  return Number.isFinite(num) ? num : null;
+                                },
+                              })}
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="s-lng">Longitude</Label>
+                            <Input
+                              id="s-lng"
+                              type="number"
+                              step="any"
+                              placeholder="72.8634"
+                              {...salonForm.register('longitude', {
+                                setValueAs: (v) => {
+                                  if (v === '' || v === null || v === undefined) return null;
+                                  const num = Number(v);
+                                  return Number.isFinite(num) ? num : null;
+                                },
+                              })}
+                            />
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -905,7 +996,7 @@ export default function OwnerDashboardPage() {
                     ) : primarySalon ? (
                       'Save Salon Changes'
                     ) : (
-                      'Submit Salon for Verification'
+                      'Register & Publish Salon'
                     )}
                   </Button>
                 </form>

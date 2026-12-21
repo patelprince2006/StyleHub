@@ -119,10 +119,25 @@ export function SalonMap({
     }
   }, [googleReady, salons, userLocation, onSelectSalon]);
 
-  const mappedSalons = salons.filter(
-    (s) => s.latitude !== null && s.longitude !== null,
+  const hasValidCoord = (lat?: number | null, lng?: number | null) =>
+    lat !== null &&
+    lat !== undefined &&
+    lng !== null &&
+    lng !== undefined &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    !(lat === 0 && lng === 0);
+
+  const mappedSalons = salons.filter((s) =>
+    hasValidCoord(s.latitude, s.longitude),
   );
   const focusSalon = activeSalon || mappedSalons[0] || salons[0] || null;
+  const mapCoords =
+    focusSalon && hasValidCoord(focusSalon.latitude, focusSalon.longitude)
+      ? { lat: focusSalon.latitude!, lng: focusSalon.longitude! }
+      : userLocation && hasValidCoord(userLocation.lat, userLocation.lng)
+        ? { lat: userLocation.lat, lng: userLocation.lng }
+        : null;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-line bg-surface shadow-sm">
@@ -130,13 +145,13 @@ export function SalonMap({
         <div ref={mapContainerRef} className={cn('w-full', heightClass)} />
       ) : (
         <div className={cn('relative flex flex-col justify-between overflow-hidden bg-elevated p-5', heightClass)}>
-          {/* OpenStreetMap embedded viewport for focus salon when Google Maps JS key isn't set */}
-          {focusSalon?.latitude && focusSalon?.longitude ? (
+          {/* OpenStreetMap embedded viewport for focus salon (or user location) when Google Maps JS key isn't set */}
+          {mapCoords ? (
             <iframe
-              title={`Map of ${focusSalon.name}`}
+              title={focusSalon ? `Map of ${focusSalon.name}` : 'Your current location'}
               className="absolute inset-0 h-full w-full border-0 opacity-90 dark:invert-[0.88] dark:hue-rotate-180"
               loading="lazy"
-              src={`https://www.openstreetmap.org/export/embed.html?bbox=${focusSalon.longitude - 0.025}%2C${focusSalon.latitude - 0.02}%2C${focusSalon.longitude + 0.025}%2C${focusSalon.latitude + 0.02}&layer=mapnik&marker=${focusSalon.latitude}%2C${focusSalon.longitude}`}
+              src={`https://www.openstreetmap.org/export/embed.html?bbox=${mapCoords.lng - 0.025}%2C${mapCoords.lat - 0.02}%2C${mapCoords.lng + 0.025}%2C${mapCoords.lat + 0.02}&layer=mapnik&marker=${mapCoords.lat}%2C${mapCoords.lng}`}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-ink-muted">

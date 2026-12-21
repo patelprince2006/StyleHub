@@ -280,8 +280,10 @@ export class AvailabilityService {
       ? timeStringToMinutes(salonBreakEndStr)
       : null;
 
-    // Fetch active workers assigned to this service (or filtered to specific workerId)
-    const workerLinks = await this.prisma.workerService.findMany({
+    // Fetch active workers explicitly assigned to this service (or filtered to specific workerId).
+    // If no workers are explicitly linked to this service yet, fall back to all active workers in the salon
+    // (matching the booking UI's behavior when a newly created service has no WorkerService rows).
+    let workerLinks = await this.prisma.workerService.findMany({
       where: {
         serviceId: service.id,
         ...(params.workerId ? { workerId: params.workerId } : {}),
@@ -309,6 +311,58 @@ export class AvailabilityService {
         },
       },
     });
+
+    if (workerLinks.length === 0) {
+      const hasAnyExplicitAssignment =
+        params.workerId
+          ? (
+              await this.prisma.workerService.findMany({
+                where: {
+                  serviceId: service.id,
+                  worker: {
+                    salonId: salon.id,
+                    user: { isActive: true },
+                  },
+                },
+                select: { workerId: true },
+              })
+            ).length > 0
+          : false;
+
+      if (!hasAnyExplicitAssignment) {
+        const salonWorkers = await this.prisma.workerProfile.findMany({
+          where: {
+            salonId: salon.id,
+            user: { isActive: true },
+          },
+          include: {
+            user: {
+              select: { id: true, name: true, profileImage: true, isActive: true },
+            },
+            schedules: {
+              where: { dayOfWeek: dayOfWeek as PrismaDayOfWeek },
+            },
+            leaves: {
+              where: {
+                startDate: { lte: params.date },
+                endDate: { gte: params.date },
+              },
+            },
+          },
+        });
+
+        const candidateWorkers = params.workerId
+          ? salonWorkers.filter((w) => w.id === params.workerId)
+          : salonWorkers;
+
+        workerLinks = candidateWorkers.map((worker) => ({
+          id: `fallback_${worker.id}_${service.id}`,
+          workerId: worker.id,
+          serviceId: service.id,
+          worker,
+        })) as typeof workerLinks;
+      }
+    }
 
     if (workerLinks.length === 0) {
       return {

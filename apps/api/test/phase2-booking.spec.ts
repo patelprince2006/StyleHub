@@ -194,11 +194,18 @@ describe('StyleHub Phase 2 Discovery, Availability, Bookings & Notifications Tes
     expect(nearbyRes.body.data.length).toBe(1);
     expect(nearbyRes.body.data[0].distanceKm).toBeLessThan(2);
 
-    // Out-of-radius returns empty
+    // Strict discover radius filter returns empty when no salon is within radiusKm
+    const strictFarRes = await request(app.getHttpServer())
+      .get('/api/salons?lat=28.6139&lng=77.2090&radiusKm=10')
+      .expect(200);
+    expect(strictFarRes.body.data.length).toBe(0);
+
+    // Nearby endpoint gracefully falls back to nearest/best salons with radiusFallback flag
     const farRes = await request(app.getHttpServer())
       .get('/api/salons/nearby?lat=28.6139&lng=77.2090&radiusKm=10')
       .expect(200);
-    expect(farRes.body.data.length).toBe(0);
+    expect(farRes.body.data.length).toBe(1);
+    expect(farRes.body.meta.radiusFallback).toBe(true);
   });
 
   it('calculates availability slots excluding breaks, holidays, and worker leaves', async () => {

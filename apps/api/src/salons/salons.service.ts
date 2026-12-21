@@ -57,6 +57,38 @@ function haversineDistanceKm(
   return Math.round(R * c * 10) / 10;
 }
 
+function normalizeCoordinates(
+  lat?: number | null,
+  lng?: number | null,
+): { latitude: number | null; longitude: number | null } {
+  if (
+    typeof lat !== 'number' ||
+    typeof lng !== 'number' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng)
+  ) {
+    return { latitude: null, longitude: null };
+  }
+  // Treat (0, 0) as unset coordinates ("Null Island")
+  if (lat === 0 && lng === 0) {
+    return { latitude: null, longitude: null };
+  }
+  return { latitude: lat, longitude: lng };
+}
+
+function hasValidCoords(
+  lat?: number | null,
+  lng?: number | null,
+): lat is number {
+  return (
+    typeof lat === 'number' &&
+    typeof lng === 'number' &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    !(lat === 0 && lng === 0)
+  );
+}
+
 @Injectable()
 export class SalonsService {
   constructor(
@@ -65,6 +97,8 @@ export class SalonsService {
   ) {}
 
   async createSalon(ownerId: string, input: CreateSalonInput) {
+    const coords = normalizeCoordinates(input.latitude, input.longitude);
+
     const salon = await this.prisma.salon.create({
       data: {
         ownerId,
@@ -81,16 +115,18 @@ export class SalonsService {
         city: input.city,
         state: input.state,
         postalCode: input.postalCode,
-        latitude: input.latitude ?? null,
-        longitude: input.longitude ?? null,
+        latitude: coords.latitude,
+        longitude: coords.longitude,
         slotIntervalMinutes: input.slotIntervalMinutes ?? 15,
         bufferMinutes: input.bufferMinutes ?? 0,
         cancellationWindowMinutes: input.cancellationWindowMinutes ?? 120,
         cancellationPolicy:
           input.cancellationPolicy ??
           'Free cancellation or reschedule up to 2 hours before appointment.',
-        // Always start as PENDING regardless of client input
-        verificationStatus: VerificationStatus.PENDING,
+        // Auto-approve newly registered salons so customers can immediately discover and book them.
+        // Administrators can still reject or suspend salons from the Admin Dashboard.
+        verificationStatus: VerificationStatus.APPROVED,
+        isActive: true,
         rejectionReason: null,
         workingHours: {
           create: input.workingHours.map((wh) => ({
@@ -194,24 +230,21 @@ export class SalonsService {
       for (const f of favs) favIds.add(f.salonId);
     }
 
-    const hasCoords =
-      typeof query.lat === 'number' &&
-      !Number.isNaN(query.lat) &&
-      typeof query.lng === 'number' &&
-      !Number.isNaN(query.lng);
+    const hasCoords = hasValidCoords(query.lat, query.lng);
 
     const enriched = await Promise.all(
       salons.map(async (salon) => {
         const openState = this.availabilityService.computeSalonOpenState(salon);
         const prices = salon.services.map((s) => s.price);
         const startingPrice = prices.length > 0 ? Math.min(...prices) : null;
+        const salonHasCoords = hasValidCoords(salon.latitude, salon.longitude);
         const distanceKm =
-          hasCoords && salon.latitude !== null && salon.longitude !== null
+          hasCoords && salonHasCoords
             ? haversineDistanceKm(
                 query.lat!,
                 query.lng!,
-                salon.latitude,
-                salon.longitude,
+                salon.latitude!,
+                salon.longitude!,
               )
             : null;
 
@@ -293,7 +326,15 @@ export class SalonsService {
       if (b.averageRating !== a.averageRating) {
         return b.averageRating - a.averageRating;
       }
-      return b.reviewCount - a.reviewCount;
+      if (b.reviewCount !== a.reviewCount) {
+        return b.reviewCount - a.reviewCount;
+      }
+      // Prefer currently open studios among equally rated salons
+      if (a.isCurrentlyOpen !== b.isCurrentlyOpen) {
+        return a.isCurrentlyOpen ? -1 : 1;
+      }
+      // Show newer salons before older unrated ones
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
 
     const total = filtered.length;
@@ -312,8 +353,9 @@ export class SalonsService {
   }
 
   /**
-   * Nearby salon discovery: attempts PostgreSQL PostGIS ST_DistanceSphere when coordinates are provided,
-   * and falls back gracefully to Haversine calculation on approved salons.
+   * Nearby salon discovery: calculates Haversine distances when GPS coordinates are provided.
+   * If no approved salon falls strictly within radiusKm, falls back to returning the nearest/best
+   * approved salons so users never see an empty screen.
    */
   async findNearbySalons(params: {
     lat?: number;
@@ -324,38 +366,17 @@ export class SalonsService {
     limit?: number;
     requesterId?: string;
   }) {
-    const hasCoords =
-      typeof params.lat === 'number' &&
-      !Number.isNaN(params.lat) &&
-      typeof params.lng === 'number' &&
-      !Number.isNaN(params.lng);
+    const hasCoords = hasValidCoords(params.lat, params.lng);
+    const radiusKm =
+      hasCoords && typeof params.radiusKm === 'number' && params.radiusKm > 0
+        ? params.radiusKm
+        : undefined;
 
-    if (hasCoords) {
-      try {
-        const radiusMeters = (params.radiusKm ?? 25) * 1000;
-        await this.prisma.$queryRaw`
-          SELECT id
-          FROM "Salon"
-          WHERE "verificationStatus" = 'APPROVED'
-            AND "isActive" = true
-            AND latitude IS NOT NULL
-            AND longitude IS NOT NULL
-            AND ST_DistanceSphere(
-              ST_MakePoint(longitude, latitude),
-              ST_MakePoint(${params.lng!}, ${params.lat!})
-            ) <= ${radiusMeters}
-          LIMIT 1
-        `;
-      } catch {
-        // PostGIS extension may not be installed on every dev database; Haversine path handles it seamlessly
-      }
-    }
-
-    return this.discoverSalons(
+    const primaryResult = await this.discoverSalons(
       {
-        lat: params.lat,
-        lng: params.lng,
-        radiusKm: hasCoords ? params.radiusKm ?? 25 : undefined,
+        lat: hasCoords ? params.lat : undefined,
+        lng: hasCoords ? params.lng : undefined,
+        radiusKm,
         city: params.city,
         sort: hasCoords ? 'nearest' : 'rating',
         page: params.page ?? 1,
@@ -363,6 +384,30 @@ export class SalonsService {
       },
       params.requesterId,
     );
+
+    if (hasCoords && radiusKm && primaryResult.data.length === 0) {
+      const fallbackResult = await this.discoverSalons(
+        {
+          lat: params.lat,
+          lng: params.lng,
+          radiusKm: undefined,
+          city: params.city,
+          sort: 'nearest',
+          page: params.page ?? 1,
+          limit: params.limit ?? 12,
+        },
+        params.requesterId,
+      );
+      return {
+        ...fallbackResult,
+        meta: {
+          ...fallbackResult.meta,
+          radiusFallback: true,
+        },
+      };
+    }
+
+    return primaryResult;
   }
 
   async getMySalons(ownerId: string, page = 1, limit = 10) {
@@ -524,7 +569,13 @@ export class SalonsService {
   async updateSalon(salonId: string, ownerId: string, input: UpdateSalonInput) {
     const existing = await this.prisma.salon.findUnique({
       where: { id: salonId },
-      select: { id: true, ownerId: true, verificationStatus: true },
+      select: {
+        id: true,
+        ownerId: true,
+        verificationStatus: true,
+        latitude: true,
+        longitude: true,
+      },
     });
 
     if (!existing) {
@@ -588,8 +639,12 @@ export class SalonsService {
           ...(input.city !== undefined ? { city: input.city } : {}),
           ...(input.state !== undefined ? { state: input.state } : {}),
           ...(input.postalCode !== undefined ? { postalCode: input.postalCode } : {}),
-          ...(input.latitude !== undefined ? { latitude: input.latitude } : {}),
-          ...(input.longitude !== undefined ? { longitude: input.longitude } : {}),
+          ...(input.latitude !== undefined || input.longitude !== undefined
+            ? normalizeCoordinates(
+                input.latitude !== undefined ? input.latitude : existing.latitude,
+                input.longitude !== undefined ? input.longitude : existing.longitude,
+              )
+            : {}),
           ...(input.slotIntervalMinutes !== undefined
             ? { slotIntervalMinutes: input.slotIntervalMinutes }
             : {}),

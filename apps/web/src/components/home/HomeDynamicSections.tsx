@@ -21,37 +21,46 @@ import { formatINR } from '@/lib/utils';
 
 export function PopularNearbySalonsSection() {
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locating, setLocating] = useState(false);
 
-  useEffect(() => {
+  const requestGpsLocation = () => {
     if (typeof window === 'undefined' || !navigator.geolocation) return;
+    setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setLocating(false);
         setCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
+          lat: Number(pos.coords.latitude.toFixed(6)),
+          lng: Number(pos.coords.longitude.toFixed(6)),
         });
       },
       () => {
-        // Gracefully show top-rated verified salons if location permission is not granted
+        setLocating(false);
+        // Gracefully show best/top-rated salons if location permission is not granted
       },
-      { timeout: 5000 },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
+  };
+
+  useEffect(() => {
+    requestGpsLocation();
   }, []);
 
   const salonsQuery = useQuery({
     queryKey: ['salons-nearby', 'home', coords?.lat, coords?.lng],
     queryFn: async () =>
-      (
-        await apiClient.salons.nearby({
-          lat: coords?.lat,
-          lng: coords?.lng,
-          radiusKm: 50,
-          limit: 6,
-        })
-      ).data,
+      apiClient.salons.nearby({
+        lat: coords?.lat,
+        lng: coords?.lng,
+        radiusKm: 50,
+        limit: 6,
+      }),
   });
 
-  const salons = salonsQuery.data ?? [];
+  const salons = salonsQuery.data?.data ?? [];
+  const radiusFallback = Boolean(
+    (salonsQuery.data?.meta as { radiusFallback?: boolean } | undefined)?.radiusFallback,
+  );
 
   return (
     <section
@@ -63,21 +72,47 @@ export function PopularNearbySalonsSection() {
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
               <LocateFixed className="h-3.5 w-3.5" />
-              <span>{coords ? 'Near Your Location' : 'Verified Studios'}</span>
+              <span>
+                {coords
+                  ? radiusFallback
+                    ? 'Nearest & Best Salons'
+                    : 'Near Your Location'
+                  : 'Best Rated Studios'}
+              </span>
             </div>
             <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
-              Popular Salons Near You
+              {coords ? 'Nearby & Best Salons' : 'Popular Salons Near You'}
             </h2>
             <p className="max-w-xl text-sm text-ink-muted">
-              Live verified salons with real-time opening status, starting prices, and instant slot booking.
+              {radiusFallback
+                ? 'No salons pinned within 50 km yet — showing the closest and highest-rated studios available.'
+                : 'Live salons with real-time opening status, starting prices, GPS distances, and instant slot booking.'}
             </p>
           </div>
-          <Link href="/salons">
-            <Button variant="outline" className="rounded-full">
-              View All Salons
-              <ArrowRight className="h-4 w-4" />
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={coords ? 'bronze' : 'outline'}
+              className="rounded-full"
+              onClick={requestGpsLocation}
+              disabled={locating}
+            >
+              <LocateFixed className="h-4 w-4" />
+              {locating ? 'Locating...' : coords ? 'GPS Active' : 'Use My Location'}
             </Button>
-          </Link>
+            <Link
+              href={
+                coords
+                  ? `/salons?lat=${coords.lat}&lng=${coords.lng}&sort=nearest`
+                  : '/salons'
+              }
+            >
+              <Button variant="outline" className="rounded-full">
+                View All Salons
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
         </div>
 
         {salonsQuery.isLoading ? (

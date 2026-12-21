@@ -15,6 +15,12 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { SalonsService } from './salons.service';
 
+function parseFiniteNumber(value?: string): number | undefined {
+  if (value === undefined || value.trim() === '') return undefined;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : undefined;
+}
+
 @ApiTags('Salons')
 @Controller('salons')
 export class SalonsController {
@@ -50,17 +56,17 @@ export class SalonsController {
         city,
         category,
         genderFocus,
-        minRating: minRating ? Number(minRating) : undefined,
-        maxPrice: maxPrice ? Number(maxPrice) : undefined,
+        minRating: parseFiniteNumber(minRating),
+        maxPrice: parseFiniteNumber(maxPrice),
         openNow: openNow === 'true',
         availableNow: availableNow === 'true',
         haircutSpecialist: haircutSpecialist === 'true',
-        lat: lat ? Number(lat) : undefined,
-        lng: lng ? Number(lng) : undefined,
-        radiusKm: radiusKm ? Number(radiusKm) : undefined,
+        lat: parseFiniteNumber(lat),
+        lng: parseFiniteNumber(lng),
+        radiusKm: parseFiniteNumber(radiusKm),
         sort,
-        page: page ? Number(page) : 1,
-        limit: limit ? Number(limit) : 12,
+        page: parseFiniteNumber(page) ?? 1,
+        limit: parseFiniteNumber(limit) ?? 12,
       },
       user?.id,
     );
@@ -69,7 +75,7 @@ export class SalonsController {
   @Public()
   @Get('nearby')
   @ApiOperation({
-    summary: 'Find nearest approved salons using geolocation / PostGIS / city fallback',
+    summary: 'Find nearest approved salons using geolocation / Haversine with smart fallback',
   })
   @ApiQuery({ name: 'lat', required: false, type: Number })
   @ApiQuery({ name: 'lng', required: false, type: Number })
@@ -85,12 +91,12 @@ export class SalonsController {
     @Query('limit') limit?: string,
   ) {
     return this.salonsService.findNearbySalons({
-      lat: lat ? Number(lat) : undefined,
-      lng: lng ? Number(lng) : undefined,
-      radiusKm: radiusKm ? Number(radiusKm) : 25,
+      lat: parseFiniteNumber(lat),
+      lng: parseFiniteNumber(lng),
+      radiusKm: parseFiniteNumber(radiusKm) ?? 25,
       city,
-      page: page ? Number(page) : 1,
-      limit: limit ? Number(limit) : 12,
+      page: parseFiniteNumber(page) ?? 1,
+      limit: parseFiniteNumber(limit) ?? 12,
       requesterId: user?.id,
     });
   }
@@ -98,14 +104,14 @@ export class SalonsController {
   @ApiBearerAuth('access-token')
   @Post()
   @Roles(UserRole.SALON_OWNER)
-  @ApiOperation({ summary: 'Register a new salon (initial status: PENDING)' })
+  @ApiOperation({ summary: 'Register a new salon (published immediately; admins may moderate)' })
   async createSalon(
     @CurrentUser() user: RequestUser,
     @Body(new ZodValidationPipe(createSalonSchema)) body: CreateSalonInput,
   ) {
     const salon = await this.salonsService.createSalon(user.id, body);
     return {
-      message: 'Salon submitted for administrator verification',
+      message: 'Salon registered and is now live for customers to discover and book',
       data: salon,
     };
   }
