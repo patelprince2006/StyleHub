@@ -59,6 +59,8 @@ export class NotificationsGateway
         secret,
       });
 
+      const account=await this.prisma.user.findUnique({where:{id:payload.sub},select:{isActive:true,role:true}});
+      if(!account?.isActive||account.role!==payload.role){client.disconnect(true);return}
       client.data.user = payload;
       await client.join(`user:${payload.sub}`);
 

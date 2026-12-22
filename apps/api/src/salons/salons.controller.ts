@@ -117,12 +117,22 @@ export class SalonsController {
   }
 
   @ApiBearerAuth('access-token')
+  @Get('branches')
+  @Roles(UserRole.SALON_OWNER)
+  @ApiOperation({ summary: 'Compare owned branches by lifetime booking value, stock and staffing' })
+  branches(@CurrentUser() user: RequestUser) {
+    return this.salonsService.branches(user.id);
+  }
+
+  @ApiBearerAuth('access-token')
   @Get('my')
+  @ApiQuery({ name: 'branchId', required: false, type: String })
   @Roles(UserRole.SALON_OWNER)
   @ApiOperation({ summary: 'List salons owned by the authenticated salon owner' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   async getMySalons(
+    @Query('branchId') branchId: string | undefined,
     @CurrentUser() user: RequestUser,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
@@ -131,6 +141,7 @@ export class SalonsController {
       user.id,
       page ? Number(page) : 1,
       limit ? Number(limit) : 10,
+      branchId,
     );
   }
 

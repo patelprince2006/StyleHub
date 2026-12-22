@@ -63,10 +63,7 @@ export function PopularNearbySalonsSection() {
   );
 
   return (
-    <section
-      id="popular-salons"
-      className="border-t border-line bg-canvas py-16 sm:py-24"
-    >
+    <section id="popular-salons" className="border-t border-line bg-canvas py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
@@ -101,11 +98,7 @@ export function PopularNearbySalonsSection() {
               {locating ? 'Locating...' : coords ? 'GPS Active' : 'Use My Location'}
             </Button>
             <Link
-              href={
-                coords
-                  ? `/salons?lat=${coords.lat}&lng=${coords.lng}&sort=nearest`
-                  : '/salons'
-              }
+              href={coords ? `/salons?lat=${coords.lat}&lng=${coords.lng}&sort=nearest` : '/salons'}
             >
               <Button variant="outline" className="rounded-full">
                 View All Salons
@@ -124,7 +117,8 @@ export function PopularNearbySalonsSection() {
         ) : salons.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface p-10 text-center">
             <p className="text-sm text-ink-muted">
-              No verified salons matched nearby yet. Explore the full salon directory or register your salon today.
+              No verified salons matched nearby yet. Explore the full salon directory or register
+              your salon today.
             </p>
             <div className="mt-4 flex justify-center gap-3">
               <Link href="/salons">
@@ -158,10 +152,7 @@ export function PopularServicesSection() {
   const services = servicesQuery.data ?? [];
 
   return (
-    <section
-      id="popular-services"
-      className="border-t border-line bg-surface py-16 sm:py-24"
-    >
+    <section id="popular-services" className="border-t border-line bg-surface py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
@@ -173,7 +164,8 @@ export function PopularServicesSection() {
               Popular Salon Services
             </h2>
             <p className="max-w-xl text-sm text-ink-muted">
-              Transparent pricing and exact duration from verified salons across Haircuts, Beard Care, Colouring, and Spa rituals.
+              Transparent pricing and exact duration from verified salons across Haircuts, Beard
+              Care, Colouring, and Spa rituals.
             </p>
           </div>
           <Link href="/book">
@@ -230,9 +222,7 @@ export function PopularServicesSection() {
                     <Clock className="h-3.5 w-3.5 text-champagne" />
                     {service.durationMinutes} min
                   </span>
-                  <Link
-                    href={`/book?salonId=${service.salonId}&serviceId=${service.id}`}
-                  >
+                  <Link href={`/book?salonId=${service.salonId}&serviceId=${service.id}`}>
                     <Button size="sm">
                       <CalendarCheck className="h-3.5 w-3.5" />
                       Book Now
@@ -248,78 +238,54 @@ export function PopularServicesSection() {
   );
 }
 
-const OFFERS = [
-  {
-    code: 'FIRSTCUT20',
-    title: 'First Studio Appointment',
-    description:
-      'Discover any verified salon on StyleHub with transparent pricing and zero booking fees.',
-    tag: 'New Members',
-  },
-  {
-    code: 'WEEKDAYGLOW',
-    title: 'Mid-Week Spa & Colour Slots',
-    description:
-      'Enjoy faster stylist availability Tuesday through Thursday mornings across partner studios.',
-    tag: 'Weekday Perks',
-  },
-  {
-    code: 'INSTANTIST',
-    title: 'Zero-Wait Instant Scheduling',
-    description:
-      'Real-time slot checks with automatic stylist assignment when your favorite expert is busy.',
-    tag: 'Smart Booking',
-  },
-];
-
 export function SpecialOffersSection() {
+  const q = useQuery({
+    queryKey: ['offers'],
+    queryFn: async () => (await apiClient.promotions()).data,
+  });
   return (
-    <section
-      id="special-offers"
-      className="border-t border-line bg-surface py-16 sm:py-24"
-    >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 space-y-2">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
-            <Tag className="h-3.5 w-3.5" />
-            <span>Curated Privileges</span>
-          </div>
-          <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
-            Special Offers &amp; Booking Perks
-          </h2>
-        </div>
-
-        <div className="grid gap-6 md:grid-cols-3">
-          {OFFERS.map((offer) => (
-            <div
-              key={offer.code}
-              className="flex flex-col justify-between rounded-2xl border border-champagne/30 bg-elevated p-6 shadow-sm"
-            >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Badge variant="bronze">{offer.tag}</Badge>
-                  <span className="rounded-lg border border-line bg-surface px-2.5 py-1 font-mono text-[11px] font-semibold text-ink">
-                    {offer.code}
-                  </span>
-                </div>
-                <h3 className="font-heading text-xl font-semibold text-ink">
-                  {offer.title}
+    <section id="special-offers" className="border-t border-line bg-surface py-16">
+      <div className="mx-auto max-w-7xl space-y-6 px-5">
+        <p className="text-xs uppercase tracking-widest text-champagne">Member benefits</p>
+        <h2 className="font-heading text-4xl text-ink">Plan your next visit</h2>
+        <p className="text-ink-muted">
+          Browse stylist portfolios, check the live queue and compare memberships. Participating
+          salons offer points on completed appointments.
+        </p>
+        <Link className="inline-block text-champagne" href="/salons">
+          Explore salons &rarr;
+        </Link>
+        {q.isError ? (
+          <Button onClick={() => q.refetch()}>Retry offers</Button>
+        ) : q.isPending ? (
+          <Skeleton className="h-24" />
+        ) : q.data.length ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {q.data.map((c) => (
+              <Link
+                className="rounded-2xl border border-line p-6 transition-colors hover:border-champagne"
+                key={c.id}
+                href={'/salons/' + c.salonId}
+              >
+                <p>{c.salon.name}</p>
+                <h3 className="my-3 font-heading text-2xl text-champagne">
+                  {c.value}
+                  {c.percent ? '%' : ' INR'} off | {c.code}
                 </h3>
-                <p className="text-sm leading-relaxed text-ink-muted">
-                  {offer.description}
+                <p>
+                  {c.services.map((s) => s.name).join(', ') || 'All services'} | INR {c.minimum}{' '}
+                  minimum | Up to INR {c.maximum}
                 </p>
-              </div>
-              <div className="pt-5">
-                <Link href="/salons">
-                  <Button variant="outline" size="sm" className="w-full">
-                    <Sparkles className="h-3.5 w-3.5 text-champagne" />
-                    Browse Eligible Salons
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          ))}
-        </div>
+                <p>
+                  {c.firstOnly ? 'First visit only. ' : ''}
+                  {c.membersOnly ? 'Members only.' : ''} Apply on an accepted appointment.
+                </p>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <p>No live offers today.</p>
+        )}
       </div>
     </section>
   );

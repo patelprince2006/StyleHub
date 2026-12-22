@@ -1,18 +1,12 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import {
-  AddToCartInput,
-  BuyNowProductInput,
-  UpdateCartItemInput,
-} from '@stylehub/shared';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { AddToCartInput, BuyNowProductInput, UpdateCartItemInput } from '@stylehub/shared';
+import { RazorpayService } from '../memberships/memberships.module';
+import { deduct } from './stock';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class ProductsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly gateway?: RazorpayService) {}
 
   async listProducts(params: {
     search?: string;
@@ -28,9 +22,8 @@ export class ProductsService {
     const all = await this.prisma.product.findMany({
       where: {
         isActive: true,
-        ...(params.category && params.category !== 'All'
-          ? { category: params.category }
-          : {}),
+        stock: { gt: 0 },
+        ...(params.category && params.category !== 'All' ? { category: params.category } : {}),
       },
       include: {
         salon: { select: { id: true, name: true, city: true } },
@@ -44,13 +37,17 @@ export class ProductsService {
 
     const filtered = all.filter((p) => {
       if (search) {
-        const hay = `${p.name} ${p.brand} ${p.category} ${p.description} ${(p.suitableHairstyles || []).join(' ')}`.toLowerCase();
+        const hay =
+          `${p.name} ${p.brand} ${p.category} ${p.description} ${(p.suitableHairstyles || []).join(' ')}`.toLowerCase();
         if (!hay.includes(search)) return false;
       }
       if (hairstyle) {
         const styles = (p.suitableHairstyles || []).map((s: string) => s.toLowerCase());
         const hay = `${p.name} ${p.description}`.toLowerCase();
-        if (!styles.some((s: string) => s.includes(hairstyle) || hairstyle.includes(s)) && !hay.includes(hairstyle)) {
+        if (
+          !styles.some((s: string) => s.includes(hairstyle) || hairstyle.includes(s)) &&
+          !hay.includes(hairstyle)
+        ) {
           return false;
         }
       }
@@ -179,17 +176,14 @@ export class ProductsService {
 
     const orderCode = `ORD-${Date.now().toString().slice(-5)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
     return this.prisma.$transaction(async (tx) => {
-      await tx.product.update({
-        where: { id: product.id },
-        data: { stock: { decrement: input.quantity } },
-      });
+      await deduct(tx, product.id, input.quantity, userId, orderCode, 'SALE', product.salonId);
 
       return tx.productOrder.create({
         data: {
           orderCode,
           userId,
           totalAmount: product.price * input.quantity,
-          status: 'CONFIRMED',
+          status: this.gateway?.enabled && product.salonId && product.price >= 1 ? 'AWAITING_PAYMENT' : 'CONFIRMED',
           shippingAddress: input.shippingAddress ?? null,
           items: {
             create: [
@@ -231,11 +225,20 @@ export class ProductsService {
     const orderCode = `ORD-${Date.now().toString().slice(-5)}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
 
     return this.prisma.$transaction(async (tx) => {
-      for (const item of cartItems) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.quantity } },
+      for (const item of cartItems.sort((a, b) => a.productId.localeCompare(b.productId))) {
+        const taken = await tx.cartItem.deleteMany({
+          where: { id: item.id, userId, quantity: item.quantity, updatedAt: item.updatedAt },
         });
+        if (!taken.count) throw new BadRequestException('Cart has changed. Refresh and retry.');
+        await deduct(
+          tx,
+          item.productId,
+          item.quantity,
+          userId,
+          orderCode,
+          'SALE',
+          item.product.salonId,
+        );
       }
 
       const order = await tx.productOrder.create({
@@ -243,7 +246,7 @@ export class ProductsService {
           orderCode,
           userId,
           totalAmount,
-          status: 'CONFIRMED',
+          status: this.gateway?.enabled && totalAmount >= 1 && cartItems[0].product.salonId && cartItems.every(i => i.product.salonId === cartItems[0].product.salonId) ? 'AWAITING_PAYMENT' : 'CONFIRMED',
           shippingAddress: shippingAddress ?? null,
           items: {
             create: cartItems.map((item) => ({
@@ -257,7 +260,6 @@ export class ProductsService {
         include: { items: true },
       });
 
-      await tx.cartItem.deleteMany({ where: { userId } });
       return order;
     });
   }

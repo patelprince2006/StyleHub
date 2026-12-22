@@ -39,7 +39,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
       withCredentials: true,
     });
 
-    socket.on('connect', () => setConnected(true));
+    const refreshQueue=()=>{void queryClient.invalidateQueries({queryKey:['queue']})};
+    socket.on('connect', () => {setConnected(true);refreshQueue()});
+    socket.on('queue:changed',refreshQueue);
     socket.on('disconnect', () => setConnected(false));
 
     socket.on('notification:new', (notification: NotificationDto) => {
@@ -53,6 +55,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
     });
 
     socket.on('booking:updated', () => {
+      void queryClient.invalidateQueries({queryKey:['changes']});
       void queryClient.invalidateQueries({ queryKey: ['my-bookings'] });
       void queryClient.invalidateQueries({ queryKey: ['salon-bookings'] });
       void queryClient.invalidateQueries({ queryKey: ['salon-overview'] });

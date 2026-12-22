@@ -86,8 +86,7 @@ export class AvailabilityService {
       if (holiday.specialOpenTime && holiday.specialCloseTime) {
         const openM = timeStringToMinutes(holiday.specialOpenTime);
         const closeM = timeStringToMinutes(holiday.specialCloseTime);
-        const isOpen =
-          ist.minutesFromMidnight >= openM && ist.minutesFromMidnight < closeM;
+        const isOpen = ist.minutesFromMidnight >= openM && ist.minutesFromMidnight < closeM;
         return {
           isCurrentlyOpen: isOpen,
           statusLabel: isOpen
@@ -112,10 +111,7 @@ export class AvailabilityService {
     const openMin = timeStringToMinutes(todayHours.openingTime);
     const closeMin = timeStringToMinutes(todayHours.closingTime);
 
-    if (
-      ist.minutesFromMidnight < openMin ||
-      ist.minutesFromMidnight >= closeMin
-    ) {
+    if (ist.minutesFromMidnight < openMin || ist.minutesFromMidnight >= closeMin) {
       return {
         isCurrentlyOpen: false,
         statusLabel: `Closed · Opens ${todayHours.openingTime}`,
@@ -151,6 +147,7 @@ export class AvailabilityService {
     serviceId: string;
     workerId?: string;
     excludeBookingId?: string;
+    durationOverride?: number;
     now?: Date;
   }): Promise<SalonAvailabilityResponseDto> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(params.date)) {
@@ -216,9 +213,7 @@ export class AvailabilityService {
 
     const holiday = salon.holidays[0];
     const dayOfWeek = getDayOfWeekFromDateStr(params.date);
-    const workingHour = salon.workingHours.find(
-      (wh) => String(wh.dayOfWeek) === String(dayOfWeek),
-    );
+    const workingHour = salon.workingHours.find((wh) => String(wh.dayOfWeek) === String(dayOfWeek));
 
     let salonOpenStr: string;
     let salonCloseStr: string;
@@ -273,12 +268,8 @@ export class AvailabilityService {
 
     const salonOpenMin = timeStringToMinutes(salonOpenStr);
     const salonCloseMin = timeStringToMinutes(salonCloseStr);
-    const salonBreakStartMin = salonBreakStartStr
-      ? timeStringToMinutes(salonBreakStartStr)
-      : null;
-    const salonBreakEndMin = salonBreakEndStr
-      ? timeStringToMinutes(salonBreakEndStr)
-      : null;
+    const salonBreakStartMin = salonBreakStartStr ? timeStringToMinutes(salonBreakStartStr) : null;
+    const salonBreakEndMin = salonBreakEndStr ? timeStringToMinutes(salonBreakEndStr) : null;
 
     // Fetch active workers explicitly assigned to this service (or filtered to specific workerId).
     // If no workers are explicitly linked to this service yet, fall back to all active workers in the salon
@@ -303,6 +294,7 @@ export class AvailabilityService {
             },
             leaves: {
               where: {
+                status: 'APPROVED',
                 startDate: { lte: params.date },
                 endDate: { gte: params.date },
               },
@@ -313,21 +305,20 @@ export class AvailabilityService {
     });
 
     if (workerLinks.length === 0) {
-      const hasAnyExplicitAssignment =
-        params.workerId
-          ? (
-              await this.prisma.workerService.findMany({
-                where: {
-                  serviceId: service.id,
-                  worker: {
-                    salonId: salon.id,
-                    user: { isActive: true },
-                  },
+      const hasAnyExplicitAssignment = params.workerId
+        ? (
+            await this.prisma.workerService.findMany({
+              where: {
+                serviceId: service.id,
+                worker: {
+                  salonId: salon.id,
+                  user: { isActive: true },
                 },
-                select: { workerId: true },
-              })
-            ).length > 0
-          : false;
+              },
+              select: { workerId: true },
+            })
+          ).length > 0
+        : false;
 
       if (!hasAnyExplicitAssignment) {
         const salonWorkers = await this.prisma.workerProfile.findMany({
@@ -344,6 +335,7 @@ export class AvailabilityService {
             },
             leaves: {
               where: {
+                status: 'APPROVED',
                 startDate: { lte: params.date },
                 endDate: { gte: params.date },
               },
@@ -395,12 +387,19 @@ export class AvailabilityService {
       },
     });
 
+    const inService = await this.prisma.queueEntry.findMany({
+      where: {
+        day: params.date,
+        workerId: { in: workerIds },
+        status: { in: ['CALLED', 'IN_SERVICE'] },
+      },
+      select: { workerId: true, endsAt: true },
+    });
     const interval = Math.max(salon.slotIntervalMinutes || 15, 5);
     const buffer = Math.max(salon.bufferMinutes || 0, 0);
-    const duration = service.durationMinutes;
+    const duration = params.durationOverride ?? service.durationMinutes;
     const istNow = utcToIstParts(now);
-    const minBookableMinForToday =
-      params.date === todayIst ? istNow.minutesFromMidnight + 15 : -1;
+    const minBookableMinForToday = params.date === todayIst ? istNow.minutesFromMidnight + 15 : -1;
 
     const slotMap = new Map<
       string,
@@ -429,12 +428,8 @@ export class AvailabilityService {
 
       if (wEndMin - wStartMin < duration) continue;
 
-      const wBreakStartMin = schedule?.breakStart
-        ? timeStringToMinutes(schedule.breakStart)
-        : null;
-      const wBreakEndMin = schedule?.breakEnd
-        ? timeStringToMinutes(schedule.breakEnd)
-        : null;
+      const wBreakStartMin = schedule?.breakStart ? timeStringToMinutes(schedule.breakStart) : null;
+      const wBreakEndMin = schedule?.breakEnd ? timeStringToMinutes(schedule.breakEnd) : null;
 
       const workerBookings = existingBookings
         .filter((b) => b.workerId === worker.id)
@@ -443,6 +438,12 @@ export class AvailabilityService {
           end: timeStringToMinutes(b.endTimeLocal) + buffer,
         }));
 
+      for (const item of inService)
+        if (item.workerId === worker.id && item.endsAt)
+          workerBookings.push({
+            start: 0,
+            end: utcToIstParts(item.endsAt).minutesFromMidnight + 1 + buffer,
+          });
       for (let t = wStartMin; t + duration <= wEndMin; t += interval) {
         if (t < minBookableMinForToday) continue;
 
@@ -469,9 +470,7 @@ export class AvailabilityService {
         }
 
         // Check existing booking + buffer overlap
-        const hasConflict = workerBookings.some(
-          (b) => t < b.end && slotEnd > b.start,
-        );
+        const hasConflict = workerBookings.some((b) => t < b.end && slotEnd > b.start);
         if (hasConflict) continue;
 
         const startStr = minutesToTimeString(t);
@@ -525,11 +524,7 @@ export class AvailabilityService {
     });
   }
 
-  async upsertSalonHoliday(
-    salonId: string,
-    ownerId: string,
-    input: CreateSalonHolidayInput,
-  ) {
+  async upsertSalonHoliday(salonId: string, ownerId: string, input: CreateSalonHolidayInput) {
     const salon = await this.prisma.salon.findUnique({
       where: { id: salonId },
       select: { id: true, ownerId: true },
@@ -577,10 +572,7 @@ export class AvailabilityService {
   }
 
   // --- Worker Schedule & Leaves ---
-  private async verifyWorkerAccess(
-    workerId: string,
-    requester: { id: string; role: UserRole },
-  ) {
+  private async verifyWorkerAccess(workerId: string, requester: { id: string; role: UserRole }) {
     const worker = await this.prisma.workerProfile.findUnique({
       where: { id: workerId },
       include: { salon: { select: { ownerId: true } } },
@@ -588,10 +580,8 @@ export class AvailabilityService {
     if (!worker) throw new NotFoundException('Worker not found');
 
     const isOwner =
-      requester.role === UserRole.SALON_OWNER &&
-      worker.salon.ownerId === requester.id;
-    const isSelf =
-      requester.role === UserRole.WORKER && worker.userId === requester.id;
+      requester.role === UserRole.SALON_OWNER && worker.salon.ownerId === requester.id;
+    const isSelf = requester.role === UserRole.WORKER && worker.userId === requester.id;
 
     if (!isOwner && !isSelf) {
       throw new ForbiddenException('Not authorized to manage this worker schedule');
@@ -645,16 +635,55 @@ export class AvailabilityService {
     requester: { id: string; role: UserRole },
     input: CreateWorkerLeaveInput,
   ) {
-    await this.verifyWorkerAccess(workerId, requester);
-
-    return this.prisma.workerLeave.create({
-      data: {
-        workerId,
-        startDate: input.startDate,
-        endDate: input.endDate,
-        reason: input.reason ?? null,
+    const worker = await this.verifyWorkerAccess(workerId, requester);
+    const pending = requester.role === UserRole.WORKER;
+    return this.prisma.$transaction(
+      async (tx) => {
+        if (
+          await tx.workerLeave.count({
+            where: {
+              workerId,
+              status: { in: ['PENDING', 'APPROVED'] },
+              startDate: { lte: input.endDate },
+              endDate: { gte: input.startDate },
+            },
+          })
+        )
+          throw new BadRequestException('Overlapping leave');
+        if (
+          !pending &&
+          (await tx.booking.count({
+            where: {
+              workerId,
+              status: { in: ['ACCEPTED', 'PENDING'] },
+              bookingDate: { gte: input.startDate, lte: input.endDate },
+            },
+          }))
+        )
+          throw new BadRequestException('Resolve affected appointments before scheduling leave');
+        const leave = await tx.workerLeave.create({
+          data: {
+            workerId,
+            startDate: input.startDate,
+            endDate: input.endDate,
+            reason: input.reason ?? null,
+            status: pending ? 'PENDING' : 'APPROVED',
+          },
+        });
+        if (pending)
+          await tx.notification.create({
+            data: {
+              userId: worker.salon.ownerId,
+              salonId: worker.salonId,
+              type: 'SYSTEM',
+              title: 'Leave request',
+              message: 'Review time off from ' + input.startDate + ' to ' + input.endDate,
+            },
+          });
+        return leave;
       },
-    });
+      { isolationLevel: 'Serializable' },
+    );
   }
 
   async deleteWorkerLeave(
@@ -671,7 +700,13 @@ export class AvailabilityService {
       throw new NotFoundException('Leave record not found');
     }
 
-    await this.prisma.workerLeave.delete({ where: { id: leaveId } });
+    if (requester.role === UserRole.WORKER && leave.status !== 'PENDING')
+      throw new ForbiddenException('Only pending requests can be withdrawn');
+    const result = await this.prisma.workerLeave.updateMany({
+      where: { id: leaveId, status: leave.status },
+      data: { status: 'WITHDRAWN' },
+    });
+    if (!result.count) throw new BadRequestException('Leave changed. Reload and retry.');
     return { deleted: true };
   }
 }

@@ -175,8 +175,8 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
       setReschedTime('');
       toast({
         variant: 'success',
-        title: 'Appointment Rescheduled',
-        message: 'Customer notified with the updated time.',
+        title: 'Change proposed',
+        message: 'The current booking stays in place until the customer agrees.',
       });
       await refreshBookings();
     },
@@ -529,7 +529,7 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
                 disabled={!reschedTime || reschedMutation.isPending}
                 onClick={() => reschedMutation.mutate()}
               >
-                Save New Time
+                Send proposal
               </Button>
             </div>
           </div>

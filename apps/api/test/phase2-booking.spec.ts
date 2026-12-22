@@ -277,8 +277,13 @@ describe('StyleHub Phase 2 Discovery, Availability, Bookings & Notifications Tes
         startTime: '16:00',
       })
       .expect(200);
-    expect(reschedRes.body.data.startTimeLocal).toBe('16:00');
-    expect(reschedRes.body.data.endTimeLocal).toBe('17:00');
+    expect(reschedRes.body.data.startTimeLocal).toBe(acceptRes.body.data.startTimeLocal);
+    const path='/api/bookings/changes/'+reschedRes.body.data.proposalId;
+    await request(app.getHttpServer()).patch(path).set('Authorization',`Bearer ${workerToken}`).send({accept:true}).expect(403);
+    const confirmed=await request(app.getHttpServer()).patch(path).set('Authorization',`Bearer ${customerToken}`).send({accept:true}).expect(200);
+    expect(confirmed.body.data.startTimeLocal).toBe('16:00');
+    expect(confirmed.body.data.endTimeLocal).toBe('17:00');
+    await request(app.getHttpServer()).patch(path).set('Authorization',`Bearer ${customerToken}`).send({accept:true}).expect(404);
 
     // Complete booking
     const completeRes = await request(app.getHttpServer())

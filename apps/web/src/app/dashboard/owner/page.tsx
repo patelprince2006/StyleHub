@@ -1,4 +1,5 @@
 'use client';
+import { Support } from '@/components/dashboard/Support';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -38,6 +39,13 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PageTransition } from '@/components/animations/PageTransition';
 import { NotificationsPanel } from '@/components/dashboard/NotificationsPanel';
+import { Coupons } from '@/components/dashboard/Coupons';
+import { Directory } from '@/components/dashboard/Directory';
+import dynamic from 'next/dynamic';
+import { Finance } from '@/components/dashboard/Finance';
+import { Program } from '@/components/dashboard/Rewards';
+import { StaffReport } from '@/components/dashboard/StaffReport';
+import { BranchOperations } from '@/components/dashboard/BranchOperations';
 import { OwnerAppointmentsPanel } from '@/components/dashboard/owner/OwnerAppointmentsPanel';
 import { OwnerAvailabilityPanel } from '@/components/dashboard/owner/OwnerAvailabilityPanel';
 import { OwnerCalendarPanel } from '@/components/dashboard/owner/OwnerCalendarPanel';
@@ -47,13 +55,7 @@ import { StatsCard } from '@/components/dashboard/StatsCard';
 import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -69,6 +71,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 import { cn, formatINR, getVerificationBadgeStyle } from '@/lib/utils';
+import { LiveQueue } from '@/components/dashboard/LiveQueue';
+import { Memberships } from '@/components/dashboard/Memberships';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -79,8 +83,24 @@ const DEFAULT_WORKING_HOURS: WorkingHourInput[] = DAYS_OF_WEEK_ORDER.map((day) =
   isClosed: day === DayOfWeek.SUNDAY,
 }));
 
+const Analytics = dynamic(() => import('@/components/dashboard/Analytics'), {
+  ssr: false,
+  loading: () => <Skeleton className="h-64" />,
+});
 export default function OwnerDashboardPage() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const { user } = useAuth();
+  const [selection, select] = useState<string>('');
+  return (
+    <BranchStudio
+      key={JSON.stringify([user?.id, selection])}
+      selection={selection}
+      select={select}
+    />
+  );
+}
+
+function BranchStudio({ selection, select }: { selection: string; select: (id: string) => void }) {
+  const [activeTab, setActiveTab] = useState(selection === 'new' ? 'salon' : 'overview');
   const [feedback, setFeedback] = useState<{
     type: 'success' | 'error';
     message: string;
@@ -93,11 +113,25 @@ export default function OwnerDashboardPage() {
   const queryClient = useQueryClient();
 
   const salonsQuery = useQuery({
-    queryKey: ['owner-salons'],
-    queryFn: async () => (await apiClient.salons.getMySalons(1, 10)).data,
+    queryKey: ['owner-salons', user?.id],
+    enabled: user?.role === UserRole.SALON_OWNER,
+    queryFn: async () => (await apiClient.salons.branches()).data,
+  });
+  const branches = salonsQuery.data ?? [];
+  const creating = selection === 'new';
+
+  const branchId = creating ? undefined : selection || branches[0]?.id;
+  const profile = useQuery({
+    queryKey: ['owner-salons', user?.id, branchId],
+    enabled: Boolean(branchId),
+    queryFn: async () => {
+      const salon = (await apiClient.salons.getMySalons(1, 1, branchId)).data[0];
+      if (!salon || salon.id !== branchId) throw new Error('Branch list changed');
+      return salon;
+    },
   });
 
-  const primarySalon = salonsQuery.data?.[0];
+  const primarySalon = branchId ? profile.data : undefined;
 
   const workersQuery = useQuery({
     queryKey: ['owner-workers', primarySalon?.id],
@@ -108,8 +142,7 @@ export default function OwnerDashboardPage() {
 
   const overviewQuery = useQuery({
     queryKey: ['owner-overview', primarySalon?.id],
-    queryFn: async () =>
-      (await apiClient.bookings.getSalonOverview(primarySalon!.id)).data,
+    queryFn: async () => (await apiClient.bookings.getSalonOverview(primarySalon!.id)).data,
     enabled: Boolean(primarySalon?.id),
   });
 
@@ -229,10 +262,10 @@ export default function OwnerDashboardPage() {
         queryClient.invalidateQueries({ queryKey: ['salons-discover'] }),
         queryClient.invalidateQueries({ queryKey: ['salons-nearby'] }),
       ]);
+      if (!primarySalon) select(res.data.id);
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError ? err.message : 'Could not save salon details.';
+      const msg = err instanceof ApiClientError ? err.message : 'Could not save salon details.';
       setFeedback({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Save Failed', message: msg });
     },
@@ -316,8 +349,7 @@ export default function OwnerDashboardPage() {
       await refreshUser();
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError ? err.message : 'Failed to save owner settings.';
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to save owner settings.';
       setFeedback({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Save Failed', message: msg });
     },
@@ -338,6 +370,20 @@ export default function OwnerDashboardPage() {
       icon: <Users className="h-4 w-4" />,
       badge: workersQuery.data?.length ?? primarySalon?._count?.workers ?? 0,
     },
+    ...(primarySalon
+      ? [
+          { id: 'support', label: 'Support', icon: <ShieldCheck className="h-4 w-4" /> },
+          { id: 'analytics', label: 'Analytics', icon: <LayoutDashboard className="h-4 w-4" /> },
+          { id: 'finance', label: 'Finance', icon: <Building2 className="h-4 w-4" /> },
+          { id: 'directory', label: 'Customers', icon: <Users className="h-4 w-4" /> },
+          { id: 'coupons', label: 'Coupons', icon: <ShieldCheck className="h-4 w-4" /> },
+          { id: 'memberships', label: 'Memberships', icon: <ShieldCheck className="h-4 w-4" /> },
+          { id: 'rewards', label: 'Rewards', icon: <ShieldCheck className="h-4 w-4" /> },
+          { id: 'queue', label: 'Live queue', icon: <Clock className="h-4 w-4" /> },
+          { id: 'attendance', label: 'Attendance', icon: <Clock className="h-4 w-4" /> },
+          { id: 'operations', label: 'Branch operations', icon: <Building2 className="h-4 w-4" /> },
+        ]
+      : []),
     { id: 'services', label: 'Services', icon: <Scissors className="h-4 w-4" /> },
     { id: 'availability', label: 'Availability', icon: <Clock className="h-4 w-4" /> },
     {
@@ -368,7 +414,12 @@ export default function OwnerDashboardPage() {
         setActiveTab(tab);
       }}
     >
-      {salonsQuery.isLoading ? (
+      {salonsQuery.isError || profile.isError ? (
+        <div role="alert">
+          Could not load branch details.{' '}
+          <Button onClick={() => window.location.reload()}>Reload</Button>
+        </div>
+      ) : salonsQuery.isPending || profile.isLoading ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <Skeleton className="h-32" />
           <Skeleton className="h-32" />
@@ -377,6 +428,76 @@ export default function OwnerDashboardPage() {
         </div>
       ) : (
         <PageTransition>
+          {branches.length > 0 && (
+            <Card className="mb-6">
+              <CardContent className="space-y-4 pt-6">
+                <div className="flex flex-wrap items-center gap-3">
+                  <label htmlFor="branch">{branches.length} locations</label>
+                  <select
+                    id="branch"
+                    className="min-w-0 max-w-full rounded-xl bg-surface p-3 text-champagne"
+                    disabled={saveSalonMutation.isPending || locatingGps}
+                    value={branchId ?? 'new'}
+                    onChange={(event) => select(event.target.value)}
+                  >
+                    {branches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} &middot; {b.address}, {b.city}
+                      </option>
+                    ))}
+                    <option value="new">+ Register another branch</option>
+                  </select>
+                </div>
+                <details>
+                  <summary className="cursor-pointer text-champagne">
+                    Compare branches &middot; &#8377;
+                    {branches.reduce((sum, b) => sum + b.completedValue, 0).toLocaleString('en-IN')}{' '}
+                    in completed appointments
+                  </summary>
+                  <div className="overflow-x-auto">
+                    <table className="w-full whitespace-nowrap text-left text-sm [&_td]:p-3 [&_th]:p-3">
+                      <caption className="py-3 text-ink-muted">
+                        Lifetime values include completed services and confirmed product orders.
+                        Payments are unverified. Stock is in units.
+                      </caption>
+                      <thead>
+                        <tr>
+                          {[
+                            'Branch',
+                            'Bookings',
+                            'Completed value',
+                            'Product orders',
+                            'Staff',
+                            'Services',
+                            'Stock',
+                            'Rating',
+                          ].map((h) => (
+                            <th key={h}>{h}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {branches.map((b) => (
+                          <tr key={b.id}>
+                            <th>
+                              {b.name} &middot; {b.address}
+                            </th>
+                            <td>{b._count.bookings}</td>
+                            <td>&#8377;{b.completedValue.toLocaleString('en-IN')}</td>
+                            <td>INR {b.orderValue.toLocaleString('en-IN')}</td>
+                            <td>{b._count.workers}</td>
+                            <td>{b._count.services}</td>
+                            <td>{b.stock}</td>
+                            <td>{b.averageRating || 'Unrated'}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              </CardContent>
+            </Card>
+          )}
           {activeTab === 'overview' && (
             <div className="space-y-7">
               {!primarySalon ? (
@@ -387,7 +508,8 @@ export default function OwnerDashboardPage() {
                       Complete Your Salon Registration
                     </h2>
                     <p className="max-w-xl text-sm text-ink-muted">
-                      Submit your salon profile, imagery, location, and weekly operating hours for administrator verification.
+                      Submit your salon profile, imagery, location, and weekly operating hours for
+                      administrator verification.
                     </p>
                   </div>
                   <Button onClick={() => setActiveTab('salon')}>
@@ -408,11 +530,7 @@ export default function OwnerDashboardPage() {
                 >
                   <div className="space-y-2">
                     <div className="flex items-center gap-2.5">
-                      <Badge
-                        className={getVerificationBadgeStyle(
-                          primarySalon.verificationStatus,
-                        )}
-                      >
+                      <Badge className={getVerificationBadgeStyle(primarySalon.verificationStatus)}>
                         {primarySalon.verificationStatus}
                       </Badge>
                       <span className="text-xs font-medium text-ink-muted">
@@ -529,9 +647,7 @@ export default function OwnerDashboardPage() {
                           className="rounded-xl border border-line bg-elevated p-3.5 text-xs"
                         >
                           <p className="font-semibold text-ink">{day.label}</p>
-                          <p className="mt-1 text-2xl font-bold text-accent-ink">
-                            {day.total}
-                          </p>
+                          <p className="mt-1 text-2xl font-bold text-accent-ink">{day.total}</p>
                           <p className="text-ink-muted">
                             {day.total === 1 ? 'booking' : 'bookings'}
                           </p>
@@ -560,9 +676,7 @@ export default function OwnerDashboardPage() {
                   <CardContent>
                     <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                       {DAYS_OF_WEEK_ORDER.map((day) => {
-                        const row = primarySalon.workingHours?.find(
-                          (h) => h.dayOfWeek === day,
-                        );
+                        const row = primarySalon.workingHours?.find((h) => h.dayOfWeek === day);
                         return (
                           <div
                             key={day}
@@ -592,8 +706,8 @@ export default function OwnerDashboardPage() {
             </div>
           )}
 
-          {activeTab === 'appointments' && (
-            primarySalon ? (
+          {activeTab === 'appointments' &&
+            (primarySalon ? (
               <OwnerAppointmentsPanel salonId={primarySalon.id} />
             ) : (
               <Card>
@@ -601,20 +715,15 @@ export default function OwnerDashboardPage() {
                   <p className="font-medium text-ink">
                     Register your salon first to receive and manage appointments.
                   </p>
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    onClick={() => setActiveTab('salon')}
-                  >
+                  <Button variant="outline" className="mt-4" onClick={() => setActiveTab('salon')}>
                     Go to Salon Registration
                   </Button>
                 </CardContent>
               </Card>
-            )
-          )}
+            ))}
 
-          {activeTab === 'calendar' && (
-            primarySalon ? (
+          {activeTab === 'calendar' &&
+            (primarySalon ? (
               <OwnerCalendarPanel salonId={primarySalon.id} />
             ) : (
               <Card>
@@ -622,26 +731,33 @@ export default function OwnerDashboardPage() {
                   Register your salon first to view the booking calendar.
                 </CardContent>
               </Card>
-            )
-          )}
+            ))}
 
-          {activeTab === 'services' && (
-            primarySalon ? (
-              <OwnerServicesPanel
-                salonId={primarySalon.id}
-                workers={workersQuery.data || []}
-              />
+          {activeTab === 'support' && primarySalon && <Support id={primarySalon.id} />}
+          {activeTab === 'analytics' && primarySalon && <Analytics id={primarySalon.id} />}
+          {activeTab === 'finance' && primarySalon && (
+            <Finance id={primarySalon.id} name={primarySalon.name} />
+          )}
+          {activeTab === 'directory' && primarySalon && <Directory id={primarySalon.id} />}
+          {activeTab === 'coupons' && primarySalon && <Coupons id={primarySalon.id} />}
+          {activeTab === 'memberships' && primarySalon && <Memberships id={primarySalon.id} />}
+          {activeTab === 'rewards' && primarySalon && <Program id={primarySalon.id} />}
+          {activeTab === 'queue' && primarySalon && <LiveQueue id={primarySalon.id} />}
+          {activeTab === 'attendance' && primarySalon && <StaffReport id={primarySalon.id} />}
+          {activeTab === 'operations' && primarySalon && <BranchOperations id={primarySalon.id} />}
+          {activeTab === 'services' &&
+            (primarySalon ? (
+              <OwnerServicesPanel salonId={primarySalon.id} workers={workersQuery.data || []} />
             ) : (
               <Card>
                 <CardContent className="p-10 text-center text-sm text-ink-muted">
                   Register your salon first to publish services and pricing.
                 </CardContent>
               </Card>
-            )
-          )}
+            ))}
 
-          {activeTab === 'availability' && (
-            primarySalon ? (
+          {activeTab === 'availability' &&
+            (primarySalon ? (
               <OwnerAvailabilityPanel salon={primarySalon} />
             ) : (
               <Card>
@@ -649,8 +765,7 @@ export default function OwnerDashboardPage() {
                   Register your salon first to manage open/close status and holidays.
                 </CardContent>
               </Card>
-            )
-          )}
+            ))}
 
           {activeTab === 'notifications' && <NotificationsPanel />}
 
@@ -663,7 +778,8 @@ export default function OwnerDashboardPage() {
                     : 'Register Your Salon'}
                 </CardTitle>
                 <CardDescription>
-                  Complete all required studio details. Newly registered salons are published immediately so customers can find and book them right away.
+                  Complete all required studio details. Newly registered salons are published
+                  immediately so customers can find and book them right away.
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -676,9 +792,7 @@ export default function OwnerDashboardPage() {
                 )}
 
                 <form
-                  onSubmit={salonForm.handleSubmit((values) =>
-                    saveSalonMutation.mutate(values),
-                  )}
+                  onSubmit={salonForm.handleSubmit((values) => saveSalonMutation.mutate(values))}
                   className="space-y-8"
                 >
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -757,9 +871,7 @@ export default function OwnerDashboardPage() {
 
                   {/* Images */}
                   <div className="space-y-5 border-t border-line pt-6">
-                    <h4 className="font-heading text-lg font-semibold text-ink">
-                      Salon Imagery
-                    </h4>
+                    <h4 className="font-heading text-lg font-semibold text-ink">Salon Imagery</h4>
                     <ImageUploadField
                       label="Salon Logo"
                       value={salonForm.watch('logo') || ''}
@@ -797,11 +909,7 @@ export default function OwnerDashboardPage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="s-city">City *</Label>
-                        <Input
-                          id="s-city"
-                          placeholder="New York"
-                          {...salonForm.register('city')}
-                        />
+                        <Input id="s-city" placeholder="New York" {...salonForm.register('city')} />
                         {salonForm.formState.errors.city && (
                           <p className="text-xs text-rose-400">
                             {salonForm.formState.errors.city.message}
@@ -810,11 +918,7 @@ export default function OwnerDashboardPage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="s-state">State / Province *</Label>
-                        <Input
-                          id="s-state"
-                          placeholder="NY"
-                          {...salonForm.register('state')}
-                        />
+                        <Input id="s-state" placeholder="NY" {...salonForm.register('state')} />
                         {salonForm.formState.errors.state && (
                           <p className="text-xs text-rose-400">
                             {salonForm.formState.errors.state.message}
@@ -839,7 +943,8 @@ export default function OwnerDashboardPage() {
                           <div>
                             <Label>GPS Coordinates (Recommended for Nearby Search)</Label>
                             <p className="text-xs text-ink-muted">
-                              Pin your salon&apos;s exact GPS location so nearby customers can discover it on the map.
+                              Pin your salon&apos;s exact GPS location so nearby customers can
+                              discover it on the map.
                             </p>
                           </div>
                           <Button
@@ -983,11 +1088,7 @@ export default function OwnerDashboardPage() {
                     )}
                   </div>
 
-                  <Button
-                    type="submit"
-                    size="lg"
-                    disabled={saveSalonMutation.isPending}
-                  >
+                  <Button type="submit" size="lg" disabled={saveSalonMutation.isPending}>
                     {saveSalonMutation.isPending ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -1004,18 +1105,14 @@ export default function OwnerDashboardPage() {
             </Card>
           )}
 
-          {activeTab === 'workers' && (
-            !primarySalon ? (
+          {activeTab === 'workers' &&
+            (!primarySalon ? (
               <Card>
                 <CardContent className="p-10 text-center">
                   <p className="font-medium text-ink">
                     Register your salon first before adding staff members.
                   </p>
-                  <Button
-                    variant="outline"
-                    className="mt-4"
-                    onClick={() => setActiveTab('salon')}
-                  >
+                  <Button variant="outline" className="mt-4" onClick={() => setActiveTab('salon')}>
                     Go to Salon Registration
                   </Button>
                 </CardContent>
@@ -1027,8 +1124,7 @@ export default function OwnerDashboardPage() {
                 isLoading={workersQuery.isLoading}
                 onOpenAddWorker={() => setWorkerDialogOpen(true)}
               />
-            )
-          )}
+            ))}
 
           <Dialog open={workerDialogOpen} onOpenChange={setWorkerDialogOpen}>
             <DialogContent>
@@ -1039,9 +1135,7 @@ export default function OwnerDashboardPage() {
                 </DialogDescription>
               </DialogHeader>
 
-              {workerFeedback && (
-                <FeedbackBanner type="error" message={workerFeedback} />
-              )}
+              {workerFeedback && <FeedbackBanner type="error" message={workerFeedback} />}
 
               <form
                 onSubmit={workerForm.handleSubmit((vals) =>
@@ -1055,10 +1149,7 @@ export default function OwnerDashboardPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Full Name</Label>
-                    <Input
-                      placeholder="Julian Moreau"
-                      {...workerForm.register('name')}
-                    />
+                    <Input placeholder="Julian Moreau" {...workerForm.register('name')} />
                     {workerForm.formState.errors.name && (
                       <p className="text-xs text-rose-400">
                         {workerForm.formState.errors.name.message}
@@ -1067,10 +1158,7 @@ export default function OwnerDashboardPage() {
                   </div>
                   <div className="space-y-1.5">
                     <Label>Phone</Label>
-                    <Input
-                      placeholder="+91 98200 11223"
-                      {...workerForm.register('phone')}
-                    />
+                    <Input placeholder="+91 98200 11223" {...workerForm.register('phone')} />
                     {workerForm.formState.errors.phone && (
                       <p className="text-xs text-rose-400">
                         {workerForm.formState.errors.phone.message}
@@ -1136,20 +1224,11 @@ export default function OwnerDashboardPage() {
 
                 <div className="space-y-1.5">
                   <Label>Bio (Optional)</Label>
-                  <Textarea
-                    placeholder="Short stylist intro..."
-                    {...workerForm.register('bio')}
-                  />
+                  <Textarea placeholder="Short stylist intro..." {...workerForm.register('bio')} />
                 </div>
 
-                <Button
-                  type="submit"
-                  className="w-full"
-                  disabled={createWorkerMutation.isPending}
-                >
-                  {createWorkerMutation.isPending
-                    ? 'Creating...'
-                    : 'Create Worker Account'}
+                <Button type="submit" className="w-full" disabled={createWorkerMutation.isPending}>
+                  {createWorkerMutation.isPending ? 'Creating...' : 'Create Worker Account'}
                 </Button>
               </form>
             </DialogContent>
@@ -1159,9 +1238,7 @@ export default function OwnerDashboardPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Owner Account Settings</CardTitle>
-                <CardDescription>
-                  Manage your personal owner credentials and photo.
-                </CardDescription>
+                <CardDescription>Manage your personal owner credentials and photo.</CardDescription>
               </CardHeader>
               <CardContent>
                 {feedback && (
@@ -1180,9 +1257,7 @@ export default function OwnerDashboardPage() {
                   <ImageUploadField
                     label="Owner Profile Picture"
                     value={ownerProfileForm.watch('profileImage') || ''}
-                    onChange={(url) =>
-                      ownerProfileForm.setValue('profileImage', url)
-                    }
+                    onChange={(url) => ownerProfileForm.setValue('profileImage', url)}
                     folder="avatars"
                   />
                   <div className="grid gap-5 sm:grid-cols-2">
@@ -1195,10 +1270,7 @@ export default function OwnerDashboardPage() {
                       <Input {...ownerProfileForm.register('phone')} />
                     </div>
                   </div>
-                  <Button
-                    type="submit"
-                    disabled={updateOwnerProfileMutation.isPending}
-                  >
+                  <Button type="submit" disabled={updateOwnerProfileMutation.isPending}>
                     <CheckCircle2 className="h-4 w-4" />
                     Save Owner Settings
                   </Button>

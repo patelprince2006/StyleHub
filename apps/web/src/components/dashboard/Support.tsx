@@ -1,0 +1,219 @@
+'use client';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiClient } from '@/lib/api-client';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardTitle } from '@/components/ui/card';
+import { Textarea } from '@/components/ui/textarea';
+import { ImageUploadField } from '@/components/ui/image-upload-field';
+import { useAuth } from '@/providers/auth-provider';
+
+function Compose({
+  salonId,
+  ticket,
+}: {
+  salonId?: string;
+  ticket?: { id: string; status: string; priority: string; escalated: boolean };
+}) {
+  const cache = useQueryClient();
+  const { user } = useAuth();
+  const [image, set] = useState('');
+  const m = useMutation({
+    mutationFn: (body: unknown) => apiClient.sendTicket(ticket?.id, body),
+    onSuccess: () => cache.invalidateQueries({ queryKey: ['support'] }),
+  });
+  const manage =
+    ticket &&
+    user?.role !== 'CUSTOMER' &&
+    (!ticket.escalated || user?.role === 'ADMIN');
+  return (
+    <form
+      className="space-y-3 py-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = e.currentTarget,
+          d = new FormData(f);
+        m.mutate(
+          {
+            body: d.get('body'),
+            image: image || undefined,
+            ...(!ticket
+              ? { salonId, category: d.get('category') }
+              : manage
+                ? {
+                    status: d.get('status'),
+                    priority: d.get('priority'),
+                    assign: d.has('assign'),
+                    escalate: d.has('escalate'),
+                  }
+                : {}),
+          },
+          {
+            onSuccess: () => {
+              set('');
+              if (!ticket) f.reset();
+              else
+                (f.elements.namedItem('body') as HTMLTextAreaElement).value =
+                  '';
+            },
+          },
+        );
+      }}
+    >
+      {!ticket && (
+        <select
+          name="category"
+          aria-label="Issue type"
+          className="rounded-lg bg-elevated p-2"
+        >
+          {['Appointment', 'Order', 'Service', 'Membership', 'Other'].map(
+            (k) => (
+              <option key={k}>{k}</option>
+            ),
+          )}
+        </select>
+      )}
+      <Textarea
+        name="body"
+        required
+        minLength={2}
+        maxLength={3000}
+        aria-label="Support message"
+        placeholder="Describe the issue or reply"
+      />
+      <details>
+        <summary>Attach a photo</summary>
+        <p>
+          Only share non-sensitive evidence. Uploaded images use public
+          Cloudinary URLs.
+        </p>
+        <ImageUploadField
+          label="Evidence"
+          folder="salons/gallery"
+          value={image}
+          onChange={set}
+        />
+      </details>
+      {manage && (
+        <div className="flex flex-wrap gap-3">
+          <select
+            name="status"
+            defaultValue={ticket.status}
+            aria-label="Status"
+            className="max-w-full rounded-lg bg-elevated p-2"
+          >
+            {[
+              'OPEN',
+              'IN_PROGRESS',
+              'WAITING_FOR_CUSTOMER',
+              'RESOLVED',
+              'CLOSED',
+            ].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <select
+            name="priority"
+            defaultValue={ticket.priority}
+            aria-label="Priority"
+            className="rounded-lg bg-elevated p-2"
+          >
+            {['LOW', 'NORMAL', 'HIGH', 'URGENT'].map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+          <label>
+            <input type="checkbox" name="assign" /> Assign to me
+          </label>
+          {!ticket.escalated && (
+            <label>
+              <input type="checkbox" name="escalate" /> Escalate to admin
+            </label>
+          )}
+        </div>
+      )}
+      <Button disabled={m.isPending}>{ticket ? 'Reply' : 'Open ticket'}</Button>
+      {m.isError ? (
+        <p role="alert">{m.error.message}</p>
+      ) : (
+        m.isSuccess && <p role="status">Saved in Support</p>
+      )}
+    </form>
+  );
+}
+export function Support({
+  id,
+  create = false,
+}: {
+  id?: string;
+  create?: boolean;
+}) {
+  const { user } = useAuth();
+  const [page, set] = useState(1);
+  const q = useQuery({
+    queryKey: ['support', user?.id, id, page],
+    queryFn: async () => (await apiClient.tickets(page, id)).data,
+    enabled: !create,
+    staleTime: 0,
+  });
+  if (create)
+    return (
+      <details>
+        <summary className="cursor-pointer">
+          Contact this salon about a problem
+        </summary>
+        <Compose salonId={id} />
+      </details>
+    );
+  if (q.isError)
+    return <Button onClick={() => q.refetch()}>Retry tickets</Button>;
+  if (!q.data) return <p>Loading tickets...</p>;
+  return (
+    <Card>
+      <CardContent className="space-y-4 pt-6">
+        <CardTitle>Support</CardTitle>
+        <p>
+          {q.data.counts
+            .map((c) => c.status + ' ' + c._count._all)
+            .join(' | ') ||
+            'No tickets. Customers can open a ticket from a salon page.'}
+        </p>
+        {q.data.tickets.map((t) => (
+          <details className="space-y-3 border-t border-line py-3" key={t.id}>
+            <summary className="cursor-pointer text-champagne">
+              {t.salon.name} | {t.category} | {t.priority} | {t.status}{' '}
+              {t.escalated ? ' | Escalated' : ''}
+            </summary>
+            <p>Assigned to {t.assignee?.name || 'nobody'}</p>
+            {t.messages.map((m) => (
+              <section className="rounded-lg bg-elevated p-3" key={m.id}>
+                <small>
+                  {m.author.name} | {m.author.role} |{' '}
+                  {new Date(m.createdAt).toLocaleString()}
+                </small>
+                <p className="break-words">{m.body}</p>
+                {m.image && (
+                  <a target="_blank" rel="noreferrer" href={m.image}>
+                    View attachment
+                  </a>
+                )}
+              </section>
+            ))}
+            {t.status !== 'CLOSED' && <Compose ticket={t} />}
+          </details>
+        ))}
+        <div className="flex gap-2">
+          <Button disabled={page === 1} onClick={() => set(page - 1)}>
+            Previous
+          </Button>
+          <Button
+            disabled={q.data.tickets.length !== 20}
+            onClick={() => set(page + 1)}
+          >
+            Next
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

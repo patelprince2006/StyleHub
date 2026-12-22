@@ -1,4 +1,5 @@
 'use client';
+import { Support } from '@/components/dashboard/Support';
 
 import { SalonDto, UserRole, VerificationStatus } from '@stylehub/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -22,13 +23,7 @@ import { StatsCard } from '@/components/dashboard/StatsCard';
 import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -45,6 +40,73 @@ import { apiClient, ApiClientError } from '@/lib/api-client';
 import { formatDate, formatRoleLabel, getVerificationBadgeStyle } from '@/lib/utils';
 import { useToast } from '@/providers/toast-provider';
 
+function BusinessPanel() {
+  const cache = useQueryClient();
+  const q = useQuery({
+    queryKey: ['admin-business'],
+    queryFn: async () => (await apiClient.business()).data,
+  });
+  const m = useMutation({
+    mutationFn: apiClient.disableCampaign,
+    onSuccess: () =>
+      Promise.all(
+        ['admin-business', 'offers'].map((k) => cache.invalidateQueries({ queryKey: [k] })),
+      ),
+  });
+  if (q.isError) return <Button onClick={() => q.refetch()}>Retry metrics</Button>;
+  if (!q.data) return <Skeleton className="h-48" />;
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {Object.entries(q.data.metrics).map(([k, v]) => (
+          <StatsCard key={k} label={k} value={v} icon={<Activity />} />
+        ))}
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Campaigns</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {m.isError && <p role="alert">{m.error.message}</p>}
+          {!q.data.campaigns.length
+            ? 'No campaigns.'
+            : q.data.campaigns.map((c) => (
+                <div
+                  className="flex flex-wrap justify-between gap-2 border-b border-line py-3"
+                  key={c.id}
+                >
+                  {c.salon.name} | {c.code} | {c._count.uses} uses
+                  {c.active ? (
+                    <Button
+                      disabled={m.isPending}
+                      onClick={() => {
+                        if (window.confirm('Disable this campaign?')) m.mutate(c.id);
+                      }}
+                    >
+                      Disable
+                    </Button>
+                  ) : (
+                    'Disabled'
+                  )}
+                </div>
+              ))}
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Recent admin actions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {q.data.activity.map((a) => (
+            <p key={a.id}>
+              {new Date(a.createdAt).toLocaleString()} | {a.description}
+            </p>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState('overview');
   const [salonStatusFilter, setSalonStatusFilter] = useState<VerificationStatus | ''>('');
@@ -168,6 +230,8 @@ export default function AdminDashboardPage() {
   const stats = dashboardQuery.data?.stats;
 
   const navItems: SidebarNavItem[] = [
+    { id: 'business', label: 'Business activity', icon: <Activity className="h-4 w-4" /> },
+    { id: 'support', label: 'Support', icon: <ShieldCheck className="h-4 w-4" /> },
     {
       id: 'overview',
       label: 'Platform Overview',
@@ -243,14 +307,12 @@ export default function AdminDashboardPage() {
       }}
     >
       {feedback && (
-        <FeedbackBanner
-          type={feedback.type}
-          message={feedback.message}
-          className="mb-6"
-        />
+        <FeedbackBanner type={feedback.type} message={feedback.message} className="mb-6" />
       )}
 
       <PageTransition>
+        {activeTab === 'business' && <BusinessPanel />}
+        {activeTab === 'support' && <Support />}
         {activeTab === 'overview' && (
           <div className="space-y-8">
             {dashboardQuery.isLoading ? (
@@ -311,7 +373,9 @@ export default function AdminDashboardPage() {
                     tone="emerald"
                     label="Approved Salons"
                     value={stats?.approvedSalons ?? 0}
-                    icon={<CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />}
+                    icon={
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-300" />
+                    }
                     sublabel="Ready for public listing"
                   />
                 </div>
@@ -324,9 +388,7 @@ export default function AdminDashboardPage() {
                         <BarChart3 className="h-4 w-4 text-champagne" />
                         Salon Verification Distribution
                       </CardTitle>
-                      <CardDescription>
-                        Live proportion across verification states
-                      </CardDescription>
+                      <CardDescription>Live proportion across verification states</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {salonBreakdown.map((item) => {
@@ -334,9 +396,7 @@ export default function AdminDashboardPage() {
                         return (
                           <div key={item.label} className="space-y-1.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-ink">
-                                {item.label}
-                              </span>
+                              <span className="font-medium text-ink">{item.label}</span>
                               <span className="text-ink-muted">
                                 {item.count} ({pct}%)
                               </span>
@@ -359,9 +419,7 @@ export default function AdminDashboardPage() {
                         <Users className="h-4 w-4 text-champagne" />
                         Platform Role Composition
                       </CardTitle>
-                      <CardDescription>
-                        Distribution of active member roles
-                      </CardDescription>
+                      <CardDescription>Distribution of active member roles</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       {userBreakdown.map((item) => {
@@ -369,9 +427,7 @@ export default function AdminDashboardPage() {
                         return (
                           <div key={item.label} className="space-y-1.5 text-xs">
                             <div className="flex items-center justify-between">
-                              <span className="font-medium text-ink">
-                                {item.label}
-                              </span>
+                              <span className="font-medium text-ink">{item.label}</span>
                               <span className="text-ink-muted">
                                 {item.count} ({pct}%)
                               </span>
@@ -394,9 +450,7 @@ export default function AdminDashboardPage() {
                   <Card>
                     <CardHeader>
                       <CardTitle>Recent Registrations</CardTitle>
-                      <CardDescription>
-                        Newest accounts across all platform roles
-                      </CardDescription>
+                      <CardDescription>Newest accounts across all platform roles</CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="divide-y divide-line">
@@ -410,9 +464,7 @@ export default function AdminDashboardPage() {
                               <p className="text-xs text-ink-muted">{u.email}</p>
                             </div>
                             <div className="text-right">
-                              <Badge variant="outline">
-                                {formatRoleLabel(u.role)}
-                              </Badge>
+                              <Badge variant="outline">{formatRoleLabel(u.role)}</Badge>
                               <p className="mt-1 text-[11px] text-ink-muted">
                                 {formatDate(u.createdAt)}
                               </p>
@@ -448,9 +500,7 @@ export default function AdminDashboardPage() {
                                   {formatDate(act.createdAt)}
                                 </span>
                               </div>
-                              <p className="text-xs text-ink-muted">
-                                {act.description}
-                              </p>
+                              <p className="text-xs text-ink-muted">{act.description}</p>
                             </div>
                           ))}
                         </div>
@@ -524,10 +574,7 @@ export default function AdminDashboardPage() {
                     </thead>
                     <tbody className="divide-y divide-line">
                       {salonsQuery.data.data.map((salon) => (
-                        <tr
-                          key={salon.id}
-                          className="transition-colors hover:bg-elevated/60"
-                        >
+                        <tr key={salon.id} className="transition-colors hover:bg-elevated/60">
                           <td className="py-4 pr-4">
                             <p className="font-semibold text-ink">{salon.name}</p>
                             <p className="text-xs text-ink-muted">{salon.category}</p>
@@ -540,11 +587,7 @@ export default function AdminDashboardPage() {
                             {salon.city}, {salon.state}
                           </td>
                           <td className="py-4 pr-4">
-                            <Badge
-                              className={getVerificationBadgeStyle(
-                                salon.verificationStatus,
-                              )}
-                            >
+                            <Badge className={getVerificationBadgeStyle(salon.verificationStatus)}>
                               {salon.verificationStatus}
                             </Badge>
                           </td>
@@ -558,8 +601,7 @@ export default function AdminDashboardPage() {
                                 <Eye className="h-3.5 w-3.5" />
                                 Inspect
                               </Button>
-                              {salon.verificationStatus !==
-                                VerificationStatus.APPROVED && (
+                              {salon.verificationStatus !== VerificationStatus.APPROVED && (
                                 <Button
                                   size="sm"
                                   disabled={approveMutation.isPending}
@@ -569,8 +611,7 @@ export default function AdminDashboardPage() {
                                   Approve
                                 </Button>
                               )}
-                              {salon.verificationStatus !==
-                                VerificationStatus.REJECTED && (
+                              {salon.verificationStatus !== VerificationStatus.REJECTED && (
                                 <Button
                                   size="sm"
                                   variant="outline"
@@ -580,8 +621,7 @@ export default function AdminDashboardPage() {
                                   Reject
                                 </Button>
                               )}
-                              {salon.verificationStatus !==
-                                VerificationStatus.SUSPENDED && (
+                              {salon.verificationStatus !== VerificationStatus.SUSPENDED && (
                                 <Button
                                   size="sm"
                                   variant="destructive"
@@ -604,8 +644,7 @@ export default function AdminDashboardPage() {
               {salonsQuery.data?.meta && salonsQuery.data.meta.totalPages > 1 && (
                 <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-xs text-ink-muted">
                   <span>
-                    Page {salonsQuery.data.meta.page} of{' '}
-                    {salonsQuery.data.meta.totalPages}
+                    Page {salonsQuery.data.meta.page} of {salonsQuery.data.meta.totalPages}
                   </span>
                   <div className="flex gap-2">
                     <Button
@@ -675,9 +714,7 @@ export default function AdminDashboardPage() {
               {usersQuery.isLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : !usersQuery.data?.data?.length ? (
-                <div className="py-12 text-center text-sm text-ink-muted">
-                  No users found.
-                </div>
+                <div className="py-12 text-center text-sm text-ink-muted">No users found.</div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
@@ -692,10 +729,7 @@ export default function AdminDashboardPage() {
                     </thead>
                     <tbody className="divide-y divide-line">
                       {usersQuery.data.data.map((u) => (
-                        <tr
-                          key={u.id}
-                          className="transition-colors hover:bg-elevated/60"
-                        >
+                        <tr key={u.id} className="transition-colors hover:bg-elevated/60">
                           <td className="py-4 pr-4">
                             <p className="font-semibold text-ink">{u.name}</p>
                             <p className="text-xs text-ink-muted">{u.email}</p>
@@ -772,10 +806,7 @@ export default function AdminDashboardPage() {
       </PageTransition>
 
       {/* Inspect Salon Modal */}
-      <Dialog
-        open={Boolean(inspectSalon)}
-        onOpenChange={(o) => !o && setInspectSalon(null)}
-      >
+      <Dialog open={Boolean(inspectSalon)} onOpenChange={(o) => !o && setInspectSalon(null)}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
             <DialogTitle>{inspectSalon?.name}</DialogTitle>
@@ -834,7 +865,8 @@ export default function AdminDashboardPage() {
           <DialogHeader>
             <DialogTitle>Reject Salon Registration</DialogTitle>
             <DialogDescription>
-              Provide a clear reason for rejecting &ldquo;{rejectTarget?.name}&rdquo;. The salon owner will see this message on their dashboard.
+              Provide a clear reason for rejecting &ldquo;{rejectTarget?.name}&rdquo;. The salon
+              owner will see this message on their dashboard.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">

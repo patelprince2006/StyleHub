@@ -21,6 +21,7 @@ export function createInMemoryPrisma() {
   const services: any[] = [];
   const workerServices: any[] = [];
   const bookings: any[] = [];
+  const proposals:any[]=[];
   const reviews: any[] = [];
   const notifications: any[] = [];
   const favorites: any[] = [];
@@ -577,6 +578,15 @@ export function createInMemoryPrisma() {
         return { count: 1 };
       },
     },
+    membershipUsage:{findUnique:async()=>null},
+    loyaltyProgram:{findUnique:async()=>null},loyaltyTransaction:{findUnique:async()=>null},
+    appointmentWaitlist:{count:async()=>0},
+    appointmentReschedule:{
+      create:async({data}:any)=>{const row={id:String(proposals.length+1),status:'PENDING',...data};proposals.push(row);return row},
+      findFirst:async({where}:any)=>proposals.find(p=>p.id===where.id&&p.status===where.status&&bookings.some(b=>b.id===p.bookingId&&b.customerId===where.booking.customerId)),
+      updateMany:async({where,data}:any)=>{const rows=proposals.filter(p=>Object.entries(where).every(([key,value])=>String(p[key])===String(value)));rows.forEach(p=>Object.assign(p,data));return {count:rows.length}},
+    },
+    queueEntry: {findFirst:async()=>null,findMany:async()=>[]},
     booking: {
       create: async ({ data }: any) => {
         const bk = {
@@ -746,7 +756,8 @@ export function createInMemoryPrisma() {
       updateMany: async ({ where, data }: any) => {
         for (const rt of refreshTokens) {
           if (
-            (!where.tokenHash || rt.tokenHash === where.tokenHash) &&
+                          (!where.id || rt.id === where.id) &&
+(!where.tokenHash || rt.tokenHash === where.tokenHash) &&
             (!where.userId || rt.userId === where.userId) &&
             (where.revokedAt === null ? rt.revokedAt === null : true)
           ) {
@@ -916,7 +927,16 @@ export function createInMemoryPrisma() {
         return m;
       },
     },
+    inventoryTransaction:{create:async({data}:any)=>data},
     product: {
+      findUniqueOrThrow:async(args:any)=>client.product.findUnique(args),
+      updateMany:async({where,data}:any)=>{
+        const p=products.find(item=>item.id===where.id&&item.salonId===where.salonId&&
+          (where.isActive===undefined||item.isActive===where.isActive)&&item.stock>=where.stock.gte);
+        if(!p)return {count:0};
+        p.stock-=data.stock.decrement;
+        return {count:1};
+      },
       create: async ({ data }: any) => {
         const p = { id: nextId('prod'), isActive: true, rating: 4.7, reviewCount: 10, stock: 20, createdAt: new Date(), updatedAt: new Date(), ...data };
         products.push(p);
@@ -998,12 +1018,14 @@ export function createInMemoryPrisma() {
         return { deleted: true };
       },
       deleteMany: async ({ where }: any) => {
+        let count=0;
         for (let i = cartItems.length - 1; i >= 0; i--) {
-          if (!where?.userId || cartItems[i].userId === where.userId) {
+          if (Object.entries(where).every(([k,v])=>v===undefined||cartItems[i][k]===v)) {
             cartItems.splice(i, 1);
+            count++;
           }
         }
-        return { count: 1 };
+        return { count };
       },
     },
     productOrder: {

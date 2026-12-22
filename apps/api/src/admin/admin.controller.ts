@@ -20,6 +20,14 @@ import { AdminService } from './admin.service';
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
+  @Get('business')
+  @ApiOperation({summary:'Platform business volume, complaints and campaign oversight'})
+  business(){return this.adminService.business()}
+
+  @Patch('campaigns/:id/disable')
+  @ApiOperation({summary:'Disable a campaign and record the administrator action'})
+  disable(@Param('id') id:string,@CurrentUser('id') adminId:string){return this.adminService.disableCampaign(id,adminId)}
+
   @Get('dashboard')
   @ApiOperation({ summary: 'Get platform overview metrics, recent users, salons, and audit log' })
   async getDashboard() {

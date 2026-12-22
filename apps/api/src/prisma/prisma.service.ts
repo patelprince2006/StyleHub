@@ -11,7 +11,7 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
       this.logger.log('Connected to PostgreSQL via Prisma');
     } catch (error) {
       this.logger.warn(
-        `PostgreSQL connection deferred/unavailable on startup: ${error instanceof Error ? error.message : String(error)}`,
+        `PostgreSQL connection deferred/unavailable on startup`,
       );
     }
   }

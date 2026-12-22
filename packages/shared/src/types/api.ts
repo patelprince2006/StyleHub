@@ -90,6 +90,7 @@ export interface WorkerScheduleDto {
 }
 
 export interface WorkerLeaveDto {
+  status?: 'PENDING' | 'APPROVED' | 'DECLINED' | 'WITHDRAWN';
   id: string;
   workerId: string;
   startDate: string;
@@ -499,6 +500,8 @@ export interface CartItemDto {
 }
 
 export interface ProductOrderDto {
+  paidAt?: string | null;
+  gatewayOrderId?: string | null;
   id: string;
   orderCode: string;
   userId: string;

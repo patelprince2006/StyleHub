@@ -1,4 +1,5 @@
 'use client';
+import { Support } from '@/components/dashboard/Support';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
@@ -38,13 +39,7 @@ import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-sh
 import { SalonCard } from '@/components/salons/SalonCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
   DialogContent,
@@ -67,6 +62,11 @@ import {
   getBookingStatusBadgeStyle,
   getGoogleMapsDirectionsUrl,
 } from '@/lib/utils';
+import { QueueHistory } from '@/components/dashboard/LiveQueue';
+import { ApplyCoupon } from '@/components/dashboard/Coupons';
+import { Rewards } from '@/components/dashboard/Rewards';
+import { Changes } from '@/components/dashboard/Changes';
+import { Memberships } from '@/components/dashboard/Memberships';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -81,6 +81,7 @@ export default function CustomerDashboardPage() {
   const [cancelReason, setCancelReason] = useState('');
   const [reschedTarget, setReschedTarget] = useState<BookingDto | null>(null);
   const [reschedDate, setReschedDate] = useState(() => getTodayIstDateString());
+  const [stylist, setStylist] = useState('');
   const [reschedTime, setReschedTime] = useState('');
   const [reviewTarget, setReviewTarget] = useState<BookingDto | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
@@ -124,7 +125,6 @@ export default function CustomerDashboardPage() {
           salonId: reschedTarget!.salonId,
           date: reschedDate,
           serviceId: reschedTarget!.serviceId,
-          workerId: reschedTarget!.workerId,
         })
       ).data,
     enabled: Boolean(reschedTarget && reschedDate),
@@ -168,8 +168,7 @@ export default function CustomerDashboardPage() {
   }, [profileQuery.data, reset]);
 
   const updateMutation = useMutation({
-    mutationFn: (payload: UpdateProfileInput) =>
-      apiClient.users.updateProfile(payload),
+    mutationFn: (payload: UpdateProfileInput) => apiClient.users.updateProfile(payload),
     onSuccess: async () => {
       const msg = 'Your personal profile and address were saved.';
       setFeedback({ type: 'success', message: msg });
@@ -178,8 +177,7 @@ export default function CustomerDashboardPage() {
       await refreshUser();
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError ? err.message : 'Failed to update profile.';
+      const msg = err instanceof ApiClientError ? err.message : 'Failed to update profile.';
       setFeedback({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Update Failed', message: msg });
     },
@@ -216,7 +214,7 @@ export default function CustomerDashboardPage() {
       id: string;
       bookingDate: string;
       startTime: string;
-    }) => apiClient.bookings.reschedule(id, { bookingDate, startTime }),
+    }) => apiClient.bookings.reschedule(id, { bookingDate, startTime, workerId: stylist }),
     onSuccess: async () => {
       setReschedTarget(null);
       setReschedTime('');
@@ -289,6 +287,11 @@ export default function CustomerDashboardPage() {
   );
 
   const navItems: SidebarNavItem[] = [
+    { id: 'support', label: 'Support', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'memberships', label: 'Memberships', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'rewards', label: 'Rewards', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'changes', label: 'Booking changes', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'queue', label: 'My queue', icon: <CalendarClock className="h-4 w-4" /> },
     { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="h-4 w-4" /> },
     {
       id: 'upcoming',
@@ -328,9 +331,7 @@ export default function CustomerDashboardPage() {
   ];
 
   const profile = profileQuery.data;
-  const hasAddress = Boolean(
-    profile?.customerProfile?.address && profile?.customerProfile?.city,
-  );
+  const hasAddress = Boolean(profile?.customerProfile?.address && profile?.customerProfile?.city);
 
   const renderBookingList = (list: BookingDto[], emptyLabel: string) => {
     if (bookingsQuery.isLoading) {
@@ -353,25 +354,21 @@ export default function CustomerDashboardPage() {
       <div className="space-y-4">
         {list.map((b) => {
           const canModify =
-            b.status === BookingStatus.PENDING ||
-            b.status === BookingStatus.ACCEPTED;
+            b.status === BookingStatus.PENDING || b.status === BookingStatus.ACCEPTED;
           return (
             <Card key={b.id} className="overflow-hidden">
               <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                 <div className="space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge className={getBookingStatusBadgeStyle(b.status)}>
-                      {b.status}
-                    </Badge>
-                    <span className="font-mono text-xs text-ink-muted">
-                      {b.bookingCode}
-                    </span>
+                    <Badge className={getBookingStatusBadgeStyle(b.status)}>{b.status}</Badge>
+                    <span className="font-mono text-xs text-ink-muted">{b.bookingCode}</span>
                   </div>
 
                   <div>
                     <h3 className="font-heading text-lg font-semibold text-ink">
                       {b.serviceNameSnapshot} · {formatINR(b.priceSnapshot)}
                     </h3>
+                    {b.status === 'ACCEPTED' && <ApplyCoupon id={b.id} />}
                     <p className="text-xs text-ink-muted">
                       {b.salon?.name} · Stylist: {b.worker?.user?.name}
                     </p>
@@ -380,8 +377,8 @@ export default function CustomerDashboardPage() {
                   <div className="flex flex-wrap gap-4 text-xs text-ink">
                     <span className="inline-flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-champagne" />
-                      {formatLocalYyyyMmDd(b.bookingDate)} · {b.startTimeLocal} –{' '}
-                      {b.endTimeLocal} IST
+                      {formatLocalYyyyMmDd(b.bookingDate)} · {b.startTimeLocal} – {b.endTimeLocal}{' '}
+                      IST
                     </span>
                     <span className="inline-flex items-center gap-1 text-ink-muted">
                       <MapPin className="h-3.5 w-3.5 text-champagne" />
@@ -391,11 +388,7 @@ export default function CustomerDashboardPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => setInspectBooking(b)}
-                  >
+                  <Button size="sm" variant="outline" onClick={() => setInspectBooking(b)}>
                     Details
                   </Button>
                   {canModify && (
@@ -412,11 +405,7 @@ export default function CustomerDashboardPage() {
                         <RefreshCw className="h-3.5 w-3.5" />
                         Reschedule
                       </Button>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => setCancelTarget(b)}
-                      >
+                      <Button size="sm" variant="destructive" onClick={() => setCancelTarget(b)}>
                         Cancel
                       </Button>
                     </>
@@ -457,6 +446,7 @@ export default function CustomerDashboardPage() {
         </div>
       ) : (
         <PageTransition>
+          {activeTab === 'support' && <Support />}
           {activeTab === 'overview' && (
             <div className="space-y-8">
               <div className="flex flex-col justify-between gap-5 rounded-3xl border border-champagne/30 bg-gradient-to-r from-elevated via-surface to-canvas p-6 sm:flex-row sm:items-center sm:p-8">
@@ -469,7 +459,8 @@ export default function CustomerDashboardPage() {
                     </span>
                   </h2>
                   <p className="max-w-xl text-sm text-ink-muted">
-                    Track confirmed appointments, pending salon requests, and instant status updates in Asia/Kolkata time.
+                    Track confirmed appointments, pending salon requests, and instant status updates
+                    in Asia/Kolkata time.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
@@ -506,9 +497,7 @@ export default function CustomerDashboardPage() {
                 />
                 <StatsCard
                   label="Completed Visits"
-                  value={
-                    bookings.filter((b) => b.status === BookingStatus.COMPLETED).length
-                  }
+                  value={bookings.filter((b) => b.status === BookingStatus.COMPLETED).length}
                   icon={<Star className="h-5 w-5 text-champagne" />}
                   sublabel={`Member since ${formatDate(profile?.createdAt)}`}
                 />
@@ -529,7 +518,9 @@ export default function CustomerDashboardPage() {
                     <Button size="sm">Virtual Try-On</Button>
                   </Link>
                   <Link href="/ai-studio/my-styles">
-                    <Button size="sm" variant="outline">My AI Styles</Button>
+                    <Button size="sm" variant="outline">
+                      My AI Styles
+                    </Button>
                   </Link>
                 </div>
               </div>
@@ -539,11 +530,7 @@ export default function CustomerDashboardPage() {
                   <h3 className="font-heading text-xl font-semibold text-ink">
                     Recent Appointments
                   </h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setActiveTab('upcoming')}
-                  >
+                  <Button variant="ghost" size="sm" onClick={() => setActiveTab('upcoming')}>
                     View all &rarr;
                   </Button>
                 </div>
@@ -556,16 +543,10 @@ export default function CustomerDashboardPage() {
           )}
 
           {activeTab === 'upcoming' &&
-            renderBookingList(
-              upcomingBookings,
-              'No confirmed upcoming appointments right now.',
-            )}
+            renderBookingList(upcomingBookings, 'No confirmed upcoming appointments right now.')}
 
           {activeTab === 'pending' &&
-            renderBookingList(
-              pendingBookings,
-              'No pending booking requests.',
-            )}
+            renderBookingList(pendingBookings, 'No pending booking requests.')}
 
           {activeTab === 'history' &&
             renderBookingList(
@@ -574,16 +555,11 @@ export default function CustomerDashboardPage() {
             )}
 
           {activeTab === 'cancelled' &&
-            renderBookingList(
-              cancelledBookings,
-              'No cancelled appointments.',
-            )}
+            renderBookingList(cancelledBookings, 'No cancelled appointments.')}
 
           {activeTab === 'favorites' && (
             <div className="space-y-5">
-              <h2 className="font-heading text-2xl font-semibold text-ink">
-                Favourite Salons
-              </h2>
+              <h2 className="font-heading text-2xl font-semibold text-ink">Favourite Salons</h2>
               {favoritesQuery.isLoading ? (
                 <Skeleton className="h-64 w-full" />
               ) : !favoritesQuery.data?.length ? (
@@ -607,6 +583,10 @@ export default function CustomerDashboardPage() {
             </div>
           )}
 
+          {activeTab === 'memberships' && <Memberships />}
+          {activeTab === 'rewards' && <Rewards />}
+          {activeTab === 'changes' && <Changes />}
+          {activeTab === 'queue' && <QueueHistory />}
           {activeTab === 'notifications' && <NotificationsPanel />}
 
           {activeTab === 'profile' && (
@@ -704,10 +684,7 @@ export default function CustomerDashboardPage() {
       )}
 
       {/* Inspect Booking Details & Contact Salon Modal */}
-      <Dialog
-        open={Boolean(inspectBooking)}
-        onOpenChange={(o) => !o && setInspectBooking(null)}
-      >
+      <Dialog open={Boolean(inspectBooking)} onOpenChange={(o) => !o && setInspectBooking(null)}>
         <DialogContent className="max-w-lg">
           {inspectBooking && (
             <>
@@ -720,13 +697,10 @@ export default function CustomerDashboardPage() {
                     {inspectBooking.bookingCode}
                   </span>
                 </div>
-                <DialogTitle className="pt-2">
-                  {inspectBooking.serviceNameSnapshot}
-                </DialogTitle>
+                <DialogTitle className="pt-2">{inspectBooking.serviceNameSnapshot}</DialogTitle>
                 <DialogDescription>
-                  {inspectBooking.salon?.name} ·{' '}
-                  {formatLocalYyyyMmDd(inspectBooking.bookingDate)} at{' '}
-                  {inspectBooking.startTimeLocal} IST
+                  {inspectBooking.salon?.name} · {formatLocalYyyyMmDd(inspectBooking.bookingDate)}{' '}
+                  at {inspectBooking.startTimeLocal} IST
                 </DialogDescription>
               </DialogHeader>
 
@@ -735,8 +709,8 @@ export default function CustomerDashboardPage() {
                   <div>
                     <span className="text-ink-muted">Price &amp; Duration</span>
                     <p className="mt-1 font-semibold text-ink">
-                      {formatINR(inspectBooking.priceSnapshot)} ·{' '}
-                      {inspectBooking.durationSnapshot} min
+                      {formatINR(inspectBooking.priceSnapshot)} · {inspectBooking.durationSnapshot}{' '}
+                      min
                     </p>
                   </div>
                   <div>
@@ -810,10 +784,7 @@ export default function CustomerDashboardPage() {
       </Dialog>
 
       {/* Cancel Modal */}
-      <Dialog
-        open={Boolean(cancelTarget)}
-        onOpenChange={(o) => !o && setCancelTarget(null)}
-      >
+      <Dialog open={Boolean(cancelTarget)} onOpenChange={(o) => !o && setCancelTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cancel Appointment</DialogTitle>
@@ -854,10 +825,7 @@ export default function CustomerDashboardPage() {
       </Dialog>
 
       {/* Reschedule Modal */}
-      <Dialog
-        open={Boolean(reschedTarget)}
-        onOpenChange={(o) => !o && setReschedTarget(null)}
-      >
+      <Dialog open={Boolean(reschedTarget)} onOpenChange={(o) => !o && setReschedTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Reschedule Appointment</DialogTitle>
@@ -885,26 +853,30 @@ export default function CustomerDashboardPage() {
                 <Skeleton className="h-24 w-full" />
               ) : !reschedAvailQuery.data?.slots.length ? (
                 <p className="text-xs text-ink-muted">
-                  {reschedAvailQuery.data?.closureReason ||
-                    'No slots available on this date.'}
+                  {reschedAvailQuery.data?.closureReason || 'No slots available on this date.'}
                 </p>
               ) : (
                 <div className="grid grid-cols-4 gap-2">
-                  {reschedAvailQuery.data.slots.map((s) => (
-                    <button
-                      key={s.startTime}
-                      type="button"
-                      onClick={() => setReschedTime(s.startTime)}
-                      className={cn(
-                        'rounded-xl border py-2 text-xs font-semibold transition-colors',
-                        reschedTime === s.startTime
-                          ? 'border-champagne bg-champagne text-[#08090D]'
-                          : 'border-line bg-canvas text-ink hover:border-champagne',
-                      )}
-                    >
-                      {s.startTime}
-                    </button>
-                  ))}
+                  {reschedAvailQuery.data.slots.flatMap((s) =>
+                    s.availableWorkers.map((w) => (
+                      <button
+                        key={s.startTime + w.id}
+                        type="button"
+                        onClick={() => {
+                          setReschedTime(s.startTime);
+                          setStylist(w.id);
+                        }}
+                        className={cn(
+                          'rounded-xl border py-2 text-xs font-semibold transition-colors',
+                          reschedTime === s.startTime && stylist === w.id
+                            ? 'border-champagne bg-champagne text-[#08090D]'
+                            : 'border-line bg-canvas text-ink hover:border-champagne',
+                        )}
+                      >
+                        {s.startTime} | {w.name}
+                      </button>
+                    )),
+                  )}
                 </div>
               )}
             </div>
@@ -931,10 +903,7 @@ export default function CustomerDashboardPage() {
       </Dialog>
 
       {/* Review Modal */}
-      <Dialog
-        open={Boolean(reviewTarget)}
-        onOpenChange={(o) => !o && setReviewTarget(null)}
-      >
+      <Dialog open={Boolean(reviewTarget)} onOpenChange={(o) => !o && setReviewTarget(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Rate Your Visit</DialogTitle>
@@ -954,9 +923,7 @@ export default function CustomerDashboardPage() {
                   <Star
                     className={cn(
                       'h-6 w-6',
-                      star <= reviewRating
-                        ? 'fill-champagne text-champagne'
-                        : 'text-ink-muted',
+                      star <= reviewRating ? 'fill-champagne text-champagne' : 'text-ink-muted',
                     )}
                   />
                 </button>

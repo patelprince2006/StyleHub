@@ -7,11 +7,33 @@ import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
   const configService = app.get(ConfigService);
   const logger = new Logger('Bootstrap');
 
   app.setGlobalPrefix('api');
+  app.use(
+    (
+      req: import('express').Request,
+      res: import('express').Response,
+      next: import('express').NextFunction,
+    ) => {
+      const start = Date.now();
+      res.on('finish', () => {
+        const duration = Date.now() - start;
+        if (duration > 1000 || res.statusCode >= 500)
+          logger.warn(
+            JSON.stringify({
+              method: req.method,
+              route: req.route?.path,
+              status: res.statusCode,
+              durationMs: duration,
+            }),
+          );
+      });
+      next();
+    },
+  );
   app.use(helmet());
   app.use(cookieParser());
 
@@ -26,9 +48,9 @@ async function bootstrap() {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('StyleHub Smart Salon Platform API')
     .setDescription(
-      'Phase 2 REST & Socket.IO API for Authentication, RBAC, Geolocation Salon Discovery, Services, Availability (Asia/Kolkata), Appointment Bookings, Reviews, Favorites, and Real-Time Notifications.',
+      'Phase 5 branch operations, attendance, queue, memberships, loyalty and scheduling. REST & Socket.IO API for Authentication, RBAC, Geolocation Salon Discovery, Services, Availability (Asia/Kolkata), Appointment Bookings, Reviews, Favorites, and Real-Time Notifications.',
     )
-    .setVersion('2.0.0')
+    .setVersion('5.0.0')
     .addBearerAuth(
       {
         type: 'http',
@@ -46,7 +68,8 @@ async function bootstrap() {
   });
 
   const port = configService.get<number>('PORT') || 4000;
-  await app.listen(port);
+  if (process.env.BIND_HOST) await app.listen(port, process.env.BIND_HOST);
+  else await app.listen(port);
   logger.log(`StyleHub API running on http://localhost:${port}/api`);
   logger.log(`Swagger Docs available at http://localhost:${port}/api/docs`);
 }

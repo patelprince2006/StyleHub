@@ -21,6 +21,7 @@ import {
   UserRole,
   utcToIstParts,
 } from '@stylehub/shared';
+import { earn } from '../loyalty/loyalty.module';
 import { AvailabilityService } from '../availability/availability.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -46,6 +47,7 @@ const BOOKING_INCLUDE = {
       phone: true,
       email: true,
       coverImage: true,
+      bufferMinutes: true,
       cancellationWindowMinutes: true,
       cancellationPolicy: true,
     },
@@ -96,9 +98,7 @@ export class BookingsService {
       );
     }
 
-    const matchingSlot = availability.slots.find(
-      (s) => s.startTime === input.startTime,
-    );
+    const matchingSlot = availability.slots.find((s) => s.startTime === input.startTime);
 
     if (!matchingSlot || matchingSlot.availableWorkers.length === 0) {
       throw new ConflictException(
@@ -162,7 +162,16 @@ export class BookingsService {
             select: { id: true },
           });
 
-          if (conflict) {
+          if (
+            conflict ||
+            (await tx.queueEntry.findFirst({
+              where: {
+                workerId: chosenWorker.id,
+                status: { in: ['CALLED', 'IN_SERVICE'] },
+                endsAt: { gt: bufferedStart },
+              },
+            }))
+          ) {
             throw new ConflictException(
               'This time slot was just reserved by another guest. Please select another time.',
             );
@@ -369,7 +378,11 @@ export class BookingsService {
     let dailyEarnings = 0;
 
     for (const b of allBookings) {
-      if (b.bookingDate === todayIst && b.status !== BookingStatus.CANCELLED && b.status !== BookingStatus.REJECTED) {
+      if (
+        b.bookingDate === todayIst &&
+        b.status !== BookingStatus.CANCELLED &&
+        b.status !== BookingStatus.REJECTED
+      ) {
         todayCount++;
       }
       if (b.status === BookingStatus.PENDING) pendingCount++;
@@ -388,9 +401,7 @@ export class BookingsService {
       const dayBookings = allBookings.filter(
         (b) => b.bookingDate === parts.dateStr && b.bookingDate >= startWindowIst,
       );
-      const completedDay = dayBookings.filter(
-        (b) => b.status === BookingStatus.COMPLETED,
-      );
+      const completedDay = dayBookings.filter((b) => b.status === BookingStatus.COMPLETED);
       weeklyOverview.push({
         date: parts.dateStr,
         label: parts.dayOfWeek.slice(0, 3),
@@ -464,23 +475,43 @@ export class BookingsService {
     input: RejectBookingInput,
   ) {
     const booking = await this.loadAndAuthorizeManager(bookingId, requester);
-    if (
-      booking.status !== BookingStatus.PENDING &&
-      booking.status !== BookingStatus.ACCEPTED
-    ) {
-      throw new BadRequestException(
-        `Cannot reject a booking in ${booking.status} status`,
-      );
+    if (booking.status !== BookingStatus.PENDING && booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(`Cannot reject a booking in ${booking.status} status`);
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
-        status: BookingStatus.REJECTED,
-        rejectionReason: input.reason,
+    const updated = await this.prisma.$transaction(
+      async (tx) => {
+        const result = await tx.booking.update({
+          where: { id: bookingId, status: booking.status, updatedAt: booking.updatedAt },
+          data: {
+            status: BookingStatus.REJECTED,
+            rejectionReason: input.reason,
+          },
+          include: BOOKING_INCLUDE,
+        });
+        const usage = await tx.membershipUsage.findUnique({ where: { bookingId } });
+        if (usage && !usage.reversedAt) {
+          await tx.membershipUsage.update({
+            where: { bookingId, reversedAt: null },
+            data: { reversedAt: new Date() },
+          });
+          if (usage.credit)
+            await tx.customerMembership.update({
+              where: { id: usage.membershipId },
+              data: { remaining: { increment: 1 } },
+            });
+        }
+        const used = await tx.loyaltyTransaction.findUnique({
+          where: { bookingId_kind: { bookingId, kind: 'REDEEM' } },
+        });
+        if (used)
+          await tx.loyaltyTransaction.create({
+            data: { bookingId, accountId: used.accountId, kind: 'REFUND', points: -used.points },
+          });
+        return result;
       },
-      include: BOOKING_INCLUDE,
-    });
+      { isolationLevel: 'Serializable' },
+    );
 
     await this.notificationsService.notifyUser({
       userId: updated.customerId,
@@ -493,6 +524,7 @@ export class BookingsService {
     });
     this.notificationsService.emitBookingEventToSalon(updated.salonId, updated);
 
+    await this.alertWaitlist(booking);
     return updated;
   }
 
@@ -515,13 +547,8 @@ export class BookingsService {
       throw new ForbiddenException('You are not authorized to cancel this booking');
     }
 
-    if (
-      booking.status !== BookingStatus.PENDING &&
-      booking.status !== BookingStatus.ACCEPTED
-    ) {
-      throw new BadRequestException(
-        `Bookings in ${booking.status} status cannot be cancelled`,
-      );
+    if (booking.status !== BookingStatus.PENDING && booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(`Bookings in ${booking.status} status cannot be cancelled`);
     }
 
     if (isCustomer) {
@@ -534,14 +561,40 @@ export class BookingsService {
       }
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
-        status: BookingStatus.CANCELLED,
-        cancellationReason: input.reason || (isCustomer ? 'Cancelled by customer' : 'Cancelled by salon'),
+    const updated = await this.prisma.$transaction(
+      async (tx) => {
+        const result = await tx.booking.update({
+          where: { id: bookingId, status: booking.status, updatedAt: booking.updatedAt },
+          data: {
+            status: BookingStatus.CANCELLED,
+            cancellationReason:
+              input.reason || (isCustomer ? 'Cancelled by customer' : 'Cancelled by salon'),
+          },
+          include: BOOKING_INCLUDE,
+        });
+        const usage = await tx.membershipUsage.findUnique({ where: { bookingId } });
+        if (usage && !usage.reversedAt) {
+          await tx.membershipUsage.update({
+            where: { bookingId, reversedAt: null },
+            data: { reversedAt: new Date() },
+          });
+          if (usage.credit)
+            await tx.customerMembership.update({
+              where: { id: usage.membershipId },
+              data: { remaining: { increment: 1 } },
+            });
+        }
+        const used = await tx.loyaltyTransaction.findUnique({
+          where: { bookingId_kind: { bookingId, kind: 'REDEEM' } },
+        });
+        if (used)
+          await tx.loyaltyTransaction.create({
+            data: { bookingId, accountId: used.accountId, kind: 'REFUND', points: -used.points },
+          });
+        return result;
       },
-      include: BOOKING_INCLUDE,
-    });
+      { isolationLevel: 'Serializable' },
+    );
 
     if (isCustomer) {
       await Promise.all([
@@ -581,13 +634,128 @@ export class BookingsService {
     }
 
     this.notificationsService.emitBookingEventToSalon(updated.salonId, updated);
+    await this.alertWaitlist(booking);
     return updated;
+  }
+
+  async alerts(customerId: string) {
+    const proposals = await this.prisma.appointmentReschedule.findMany({
+      where: {
+        booking: { customerId },
+        OR: [
+          { status: { not: 'PENDING' } },
+          {
+            booking: { status: { in: ['ACCEPTED', 'PENDING'] } },
+            proposedStart: { gt: new Date() },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        previousStart: true,
+        proposedStart: true,
+        status: true,
+        worker: { select: { user: { select: { name: true } } } },
+        booking: { select: { serviceNameSnapshot: true, salon: { select: { name: true } } } },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+    const waits = await this.prisma.appointmentWaitlist.findMany({
+      where: { customerId, active: true, day: { gte: getTodayIstDateString() } },
+      select: {
+        day: true,
+        serviceId: true,
+        service: { select: { name: true, salon: { select: { name: true } } } },
+      },
+      orderBy: { day: 'asc' },
+      take: 50,
+    });
+    return { proposals, waits };
+  }
+
+  async decide(id: string, customerId: string, accept: boolean) {
+    const p = await this.prisma.appointmentReschedule.findFirst({
+      where: { id, status: 'PENDING', booking: { customerId } },
+    });
+    if (!p) throw new NotFoundException('No active proposal');
+    if (!accept) {
+      const result = await this.prisma.appointmentReschedule.updateMany({
+        where: { id, status: 'PENDING' },
+        data: { status: 'DECLINED' },
+      });
+      if (!result.count) throw new ConflictException('Proposal changed');
+      return result;
+    }
+    const { dateStr, timeStr } = utcToIstParts(p.proposedStart);
+    return this.rescheduleBooking(
+      p.bookingId,
+      { id: customerId, role: UserRole.CUSTOMER },
+      { bookingDate: dateStr, startTime: timeStr, workerId: p.workerId },
+      p.id,
+    );
+  }
+
+  async wait(customerId: string, serviceId: string, day: string, active: boolean) {
+    const service = await this.prisma.service.findFirst({
+      where: {
+        id: serviceId,
+        isActive: true,
+        salon: { isActive: true, verificationStatus: 'APPROVED' },
+      },
+    });
+    if ((active && !service) || day < getTodayIstDateString())
+      throw new BadRequestException('Invalid date or service');
+    const key = { customerId, serviceId, day };
+    return this.prisma.appointmentWaitlist.upsert({
+      where: { customerId_serviceId_day: key },
+      create: { ...key, active },
+      update: { active },
+    });
+  }
+
+  private async alertWaitlist(booking: {
+    serviceId: string;
+    salonId: string;
+    bookingDate: string;
+    startTimeUtc: Date;
+  }) {
+    if (+booking.startTimeUtc < Date.now() + 900000) return;
+    const where = { serviceId: booking.serviceId, day: booking.bookingDate, active: true };
+    if (!(await this.prisma.appointmentWaitlist.count({ where }))) return;
+    const available = await this.availabilityService.getAvailableSlots({
+      serviceId: booking.serviceId,
+      salonId: booking.salonId,
+      date: booking.bookingDate,
+    });
+    if (!available.slots.length) return;
+    await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.appointmentWaitlist.updateManyAndReturn({
+        where,
+        data: { active: false },
+        select: { customerId: true },
+      });
+      if (rows.length)
+        await tx.notification.createMany({
+          data: rows.map((r) => ({
+            userId: r.customerId,
+            salonId: booking.salonId,
+            type: 'SYSTEM' as const,
+            title: 'A slot is available',
+            message:
+              'Check availability for ' +
+              booking.bookingDate +
+              ' before booking. Slots are not reserved.',
+          })),
+        });
+    });
   }
 
   async rescheduleBooking(
     bookingId: string,
     requester: { id: string; role: UserRole },
     input: RescheduleBookingInput,
+    proposalId?: string,
   ) {
     const booking = await this.prisma.booking.findUnique({
       where: { id: bookingId },
@@ -603,13 +771,8 @@ export class BookingsService {
       throw new ForbiddenException('You are not authorized to reschedule this booking');
     }
 
-    if (
-      booking.status !== BookingStatus.PENDING &&
-      booking.status !== BookingStatus.ACCEPTED
-    ) {
-      throw new BadRequestException(
-        `Bookings in ${booking.status} status cannot be rescheduled`,
-      );
+    if (booking.status !== BookingStatus.PENDING && booking.status !== BookingStatus.ACCEPTED) {
+      throw new BadRequestException(`Bookings in ${booking.status} status cannot be rescheduled`);
     }
 
     const availability = await this.availabilityService.getAvailableSlots({
@@ -618,6 +781,7 @@ export class BookingsService {
       serviceId: booking.serviceId,
       workerId: input.workerId || booking.workerId,
       excludeBookingId: booking.id,
+      durationOverride: booking.durationSnapshot,
     });
 
     if (!availability.isOpenForDate) {
@@ -626,13 +790,9 @@ export class BookingsService {
       );
     }
 
-    const matchingSlot = availability.slots.find(
-      (s) => s.startTime === input.startTime,
-    );
+    const matchingSlot = availability.slots.find((s) => s.startTime === input.startTime);
     if (!matchingSlot || matchingSlot.availableWorkers.length === 0) {
-      throw new ConflictException(
-        'Requested reschedule slot is not available',
-      );
+      throw new ConflictException('Requested reschedule slot is not available');
     }
 
     const targetWorkerId =
@@ -646,20 +806,104 @@ export class BookingsService {
     const startTimeUtc = istLocalToUtcDate(input.bookingDate, input.startTime);
     const endTimeUtc = istLocalToUtcDate(input.bookingDate, endTimeLocal);
 
+    const usage = await this.prisma.membershipUsage.findUnique({
+      where: { bookingId },
+      include: { membership: true },
+    });
+    if (usage && (!usage.membership.expiresAt || startTimeUtc >= usage.membership.expiresAt))
+      throw new ConflictException('Select a time within your membership term');
+    const change = {
+      bookingId,
+      requestedBy: requester.id,
+      workerId: targetWorkerId,
+      previousStart: booking.startTimeUtc,
+      proposedStart: startTimeUtc,
+      revision: booking.rescheduleCount,
+    };
+    if (!isCustomer) {
+      const proposal = await this.prisma.$transaction(
+        async (tx) => {
+          await tx.appointmentReschedule.updateMany({
+            where: { bookingId, status: 'PENDING' },
+            data: { status: 'SUPERSEDED' },
+          });
+          return tx.appointmentReschedule.create({ data: change });
+        },
+        { isolationLevel: 'Serializable' },
+      );
+      await this.notificationsService.notifyUser({
+        userId: booking.customerId,
+        type: NotificationType.BOOKING_RESCHEDULED,
+        title: 'Please review a time change',
+        message:
+          booking.salon.name +
+          ' proposes ' +
+          input.bookingDate +
+          ' at ' +
+          input.startTime +
+          ' IST. Your current booking is unchanged.',
+        bookingId,
+        salonId: booking.salonId,
+        bookingPayload: booking,
+      });
+      return { ...booking, proposalId: proposal.id };
+    }
+    if (
+      !proposalId &&
+      +booking.startTimeUtc - Date.now() < (booking.salon.cancellationWindowMinutes ?? 120) * 60000
+    )
+      throw new BadRequestException('Rescheduling window has closed');
+    const buffer = (booking.salon.bufferMinutes ?? 0) * 60000;
     const updated = await this.prisma.$transaction(
       async (tx) => {
+        const current = await tx.booking.findUnique({ where: { id: bookingId } });
+        if (
+          !current ||
+          current.rescheduleCount !== booking.rescheduleCount ||
+          current.status !== booking.status
+        )
+          throw new ConflictException('Booking changed');
+        if (proposalId) {
+          const result = await tx.appointmentReschedule.updateMany({
+            where: {
+              id: proposalId,
+              bookingId,
+              status: 'PENDING',
+              revision: booking.rescheduleCount,
+              workerId: targetWorkerId,
+              proposedStart: startTimeUtc,
+            },
+            data: { status: 'CONFIRMED' },
+          });
+          if (!result.count) throw new ConflictException('Proposal no longer active');
+        } else {
+          await tx.appointmentReschedule.updateMany({
+            where: { bookingId, status: 'PENDING' },
+            data: { status: 'SUPERSEDED' },
+          });
+          await tx.appointmentReschedule.create({ data: { ...change, status: 'CONFIRMED' } });
+        }
         const conflict = await tx.booking.findFirst({
           where: {
             id: { not: booking.id },
             workerId: targetWorkerId,
             status: { in: [BookingStatus.PENDING, BookingStatus.ACCEPTED] },
-            startTimeUtc: { lt: endTimeUtc },
-            endTimeUtc: { gt: startTimeUtc },
+            startTimeUtc: { lt: new Date(+endTimeUtc + buffer) },
+            endTimeUtc: { gt: new Date(+startTimeUtc - buffer) },
           },
           select: { id: true },
         });
 
-        if (conflict) {
+        if (
+          conflict ||
+          (await tx.queueEntry.findFirst({
+            where: {
+              workerId: targetWorkerId,
+              status: { in: ['CALLED', 'IN_SERVICE'] },
+              endsAt: { gt: new Date(+startTimeUtc - buffer) },
+            },
+          }))
+        ) {
           throw new ConflictException('Requested reschedule time conflicts with another booking');
         }
 
@@ -673,7 +917,7 @@ export class BookingsService {
             startTimeUtc,
             endTimeUtc,
             rescheduleCount: { increment: 1 },
-            status: isCustomer ? BookingStatus.PENDING : booking.status,
+            status: proposalId ? booking.status : BookingStatus.PENDING,
             ...(input.reason ? { notes: input.reason } : {}),
           },
           include: BOOKING_INCLUDE,
@@ -707,18 +951,21 @@ export class BookingsService {
             ]
           : []),
       ]);
-    } else {
-      await this.notificationsService.notifyUser({
-        userId: updated.customerId,
-        type: NotificationType.BOOKING_RESCHEDULED,
-        title: 'Appointment Rescheduled',
-        message: `${updated.salon.name} updated your appointment to ${updated.bookingDate} at ${updated.startTimeLocal} IST.`,
-        bookingId: updated.id,
-        salonId: updated.salonId,
-        bookingPayload: updated,
-      });
     }
-
+    if (booking.workerId !== updated.workerId)
+      await this.notificationsService.notifyUser({
+        userId: booking.worker.userId,
+        type: NotificationType.BOOKING_RESCHEDULED,
+        title: 'Appointment reassigned',
+        message:
+          'The appointment at ' +
+          booking.startTimeLocal +
+          ' on ' +
+          booking.bookingDate +
+          ' moved to another stylist.',
+        salonId: booking.salonId,
+      });
+    await this.alertWaitlist(booking);
     this.notificationsService.emitBookingEventToSalon(updated.salonId, updated);
     return updated;
   }
@@ -731,14 +978,21 @@ export class BookingsService {
       );
     }
 
-    const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
-      data: {
-        status: BookingStatus.COMPLETED,
-        completedAt: new Date(),
+    const updated = await this.prisma.$transaction(
+      async (tx) => {
+        const result = await tx.booking.update({
+          where: { id: bookingId, status: booking.status, updatedAt: booking.updatedAt },
+          data: {
+            status: BookingStatus.COMPLETED,
+            completedAt: new Date(),
+          },
+          include: BOOKING_INCLUDE,
+        });
+        await earn(tx, result);
+        return result;
       },
-      include: BOOKING_INCLUDE,
-    });
+      { isolationLevel: 'Serializable' },
+    );
 
     await this.notificationsService.notifyUser({
       userId: updated.customerId,
@@ -790,8 +1044,7 @@ export class BookingsService {
     if (!booking) throw new NotFoundException('Booking not found');
 
     const isOwner =
-      requester.role === UserRole.SALON_OWNER &&
-      booking.salon.ownerId === requester.id;
+      requester.role === UserRole.SALON_OWNER && booking.salon.ownerId === requester.id;
     const isAssignedWorker =
       requester.role === UserRole.WORKER && booking.worker.userId === requester.id;
 

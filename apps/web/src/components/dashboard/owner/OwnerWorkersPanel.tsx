@@ -308,7 +308,7 @@ export function OwnerWorkersPanel({
 
                 {w.leaves && w.leaves.length > 0 && (
                   <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
-                    Upcoming leave: {w.leaves[0].startDate} to {w.leaves[0].endDate}
+                    Leave ({w.leaves[0].status}) {w.leaves[0].startDate} to {w.leaves[0].endDate}
                     {w.leaves[0].reason ? ` (${w.leaves[0].reason})` : ''}
                   </div>
                 )}
@@ -590,14 +590,14 @@ export function OwnerWorkersPanel({
 
             {(leaveWorker?.leaves ?? []).length > 0 && (
               <div className="space-y-2 border-t border-line pt-3">
-                <Label>Scheduled Leaves</Label>
+                <Label>Leave records</Label>
                 {leaveWorker!.leaves!.map((lv) => (
                   <div
                     key={lv.id}
                     className="flex items-center justify-between rounded-xl border border-line bg-canvas px-3 py-2 text-xs"
                   >
                     <span>
-                      {lv.startDate} to {lv.endDate}
+                      {lv.status} | {lv.startDate} to {lv.endDate}
                       {lv.reason ? ` · ${lv.reason}` : ''}
                     </span>
                     <Button

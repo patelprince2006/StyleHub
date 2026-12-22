@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   DayOfWeek as PrismaDayOfWeek,
   GenderFocus as PrismaGenderFocus,
@@ -37,22 +33,14 @@ export interface DiscoverSalonsQuery {
   limit?: number;
 }
 
-function haversineDistanceKm(
-  lat1: number,
-  lon1: number,
-  lat2: number,
-  lon2: number,
-): number {
+function haversineDistanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const R = 6371;
   const dLat = toRad(lat2 - lat1);
   const dLon = toRad(lon2 - lon1);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c * 10) / 10;
 }
@@ -76,10 +64,7 @@ function normalizeCoordinates(
   return { latitude: lat, longitude: lng };
 }
 
-function hasValidCoords(
-  lat?: number | null,
-  lng?: number | null,
-): lat is number {
+function hasValidCoords(lat?: number | null, lng?: number | null): lat is number {
   return (
     typeof lat === 'number' &&
     typeof lng === 'number' &&
@@ -157,12 +142,8 @@ export class SalonsService {
     const where: Record<string, unknown> = {
       verificationStatus: VerificationStatus.APPROVED,
       isActive: true,
-      ...(query.city
-        ? { city: { contains: query.city.trim(), mode: 'insensitive' } }
-        : {}),
-      ...(query.category && query.category !== 'ALL'
-        ? { category: query.category }
-        : {}),
+      ...(query.city ? { city: { contains: query.city.trim(), mode: 'insensitive' } } : {}),
+      ...(query.category && query.category !== 'ALL' ? { category: query.category } : {}),
       ...(query.genderFocus && query.genderFocus !== 'ALL'
         ? {
             OR: [
@@ -240,12 +221,7 @@ export class SalonsService {
         const salonHasCoords = hasValidCoords(salon.latitude, salon.longitude);
         const distanceKm =
           hasCoords && salonHasCoords
-            ? haversineDistanceKm(
-                query.lat!,
-                query.lng!,
-                salon.latitude!,
-                salon.longitude!,
-              )
+            ? haversineDistanceKm(query.lat!, query.lng!, salon.latitude!, salon.longitude!)
             : null;
 
         let nextAvailableSlot: string | null = null;
@@ -410,24 +386,72 @@ export class SalonsService {
     return primaryResult;
   }
 
-  async getMySalons(ownerId: string, page = 1, limit = 10) {
+  async branches(ownerId: string) {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const branches = await tx.salon.findMany({
+          where: { ownerId },
+          select: {
+            id: true,
+            name: true,
+            city: true,
+            address: true,
+            averageRating: true,
+            _count: { select: { workers: true, bookings: true, services: true } },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        });
+        if (!branches.length) return [];
+        const salonId = { in: branches.map((branch) => branch.id) };
+        const bookings = await tx.booking.groupBy({
+          by: ['salonId'],
+          where: { salonId, status: 'COMPLETED' },
+          _sum: { priceSnapshot: true },
+        });
+        const inventory = await tx.product.groupBy({
+          by: ['salonId'],
+          where: { salonId },
+          _sum: { stock: true },
+        });
+        const orders = await tx.$queryRaw<Array<{ salonId: string; total: number }>>`
+        SELECT p."salonId", SUM(i.quantity * i."unitPriceSnapshot"::numeric)::float8 AS total
+        FROM "ProductOrderItem" i JOIN "Product" p ON p.id=i."productId"
+        JOIN "ProductOrder" o ON o.id=i."orderId" JOIN "Salon" s ON s.id=p."salonId"
+        WHERE s."ownerId"=${ownerId} AND o.status IN ('CONFIRMED','PAID','DELIVERED')
+        GROUP BY p."salonId"`;
+        const orderValues = new Map(orders.map((row) => [row.salonId, row.total]));
+        const values = new Map(bookings.map((row) => [row.salonId, row._sum.priceSnapshot]));
+        const units = new Map(inventory.map((row) => [row.salonId, row._sum.stock]));
+        return branches.map((branch) => ({
+          ...branch,
+          orderValue: orderValues.get(branch.id) ?? 0,
+          completedValue: values.get(branch.id) ?? 0,
+          stock: units.get(branch.id) ?? 0,
+        }));
+      },
+      { isolationLevel: 'RepeatableRead' },
+    );
+  }
+
+  async getMySalons(ownerId: string, page = 1, limit = 10, branchId?: string) {
+    const where = { ownerId, id: branchId };
     const take = Math.min(Math.max(limit, 1), 50);
     const skip = (Math.max(page, 1) - 1) * take;
     const todayIst = getTodayIstDateString();
 
     const [salons, total] = await this.prisma.$transaction([
       this.prisma.salon.findMany({
-        where: { ownerId },
+        where,
         include: {
           workingHours: true,
           holidays: { where: { date: { gte: todayIst } }, orderBy: { date: 'asc' } },
           _count: { select: { workers: true, services: true, bookings: true, reviews: true } },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take,
       }),
-      this.prisma.salon.count({ where: { ownerId } }),
+      this.prisma.salon.count({ where }),
     ]);
 
     const enriched = salons.map((salon) => {
@@ -450,10 +474,7 @@ export class SalonsService {
     };
   }
 
-  async getSalonById(
-    salonId: string,
-    requester?: { id: string; role: UserRole },
-  ) {
+  async getSalonById(salonId: string, requester?: { id: string; role: UserRole }) {
     const todayIst = getTodayIstDateString();
 
     const salon = await this.prisma.salon.findUnique({
@@ -539,9 +560,7 @@ export class SalonsService {
       !isAdmin &&
       !isAssignedWorker
     ) {
-      throw new ForbiddenException(
-        'This salon is not yet verified for public access',
-      );
+      throw new ForbiddenException('This salon is not yet verified for public access');
     }
 
     const openState = this.availabilityService.computeSalonOpenState(salon);
@@ -586,8 +605,7 @@ export class SalonsService {
       throw new ForbiddenException('You can only update salons that you own');
     }
 
-    const shouldResetToPending =
-      existing.verificationStatus === VerificationStatus.REJECTED;
+    const shouldResetToPending = existing.verificationStatus === VerificationStatus.REJECTED;
 
     const updated = await this.prisma.$transaction(async (tx) => {
       if (input.workingHours && input.workingHours.length > 0) {
@@ -631,9 +649,7 @@ export class SalonsService {
             ? { genderFocus: input.genderFocus as PrismaGenderFocus }
             : {}),
           ...(input.logo !== undefined ? { logo: input.logo || null } : {}),
-          ...(input.coverImage !== undefined
-            ? { coverImage: input.coverImage || null }
-            : {}),
+          ...(input.coverImage !== undefined ? { coverImage: input.coverImage || null } : {}),
           ...(input.gallery !== undefined ? { gallery: input.gallery } : {}),
           ...(input.address !== undefined ? { address: input.address } : {}),
           ...(input.city !== undefined ? { city: input.city } : {}),
@@ -648,9 +664,7 @@ export class SalonsService {
           ...(input.slotIntervalMinutes !== undefined
             ? { slotIntervalMinutes: input.slotIntervalMinutes }
             : {}),
-          ...(input.bufferMinutes !== undefined
-            ? { bufferMinutes: input.bufferMinutes }
-            : {}),
+          ...(input.bufferMinutes !== undefined ? { bufferMinutes: input.bufferMinutes } : {}),
           ...(input.cancellationWindowMinutes !== undefined
             ? { cancellationWindowMinutes: input.cancellationWindowMinutes }
             : {}),
@@ -674,11 +688,7 @@ export class SalonsService {
     return updated;
   }
 
-  async updateOperationalStatus(
-    salonId: string,
-    ownerId: string,
-    input: UpdateSalonStatusInput,
-  ) {
+  async updateOperationalStatus(salonId: string, ownerId: string, input: UpdateSalonStatusInput) {
     const existing = await this.prisma.salon.findUnique({
       where: { id: salonId },
       select: { id: true, ownerId: true },
@@ -694,9 +704,7 @@ export class SalonsService {
       data: {
         operationalStatus: input.operationalStatus as PrismaSalonOperationalStatus,
         manualClosureReason:
-          input.operationalStatus === 'OPEN'
-            ? null
-            : input.manualClosureReason ?? null,
+          input.operationalStatus === 'OPEN' ? null : (input.manualClosureReason ?? null),
       },
       include: {
         workingHours: true,

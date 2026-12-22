@@ -33,7 +33,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
         error = (resObj.error as string) ?? exception.name;
       }
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
-      if (exception.code === 'P2002') {
+      if(exception.code==='P2034'){
+        status=HttpStatus.CONFLICT;
+        error='Conflict';
+        message='Concurrent change. Refresh and retry.';
+      } else if (exception.code === 'P2002') {
         status = HttpStatus.CONFLICT;
         const target = Array.isArray(exception.meta?.target)
           ? exception.meta.target.join(', ')
@@ -55,7 +59,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
         'Database connection failed. Please ensure PostgreSQL is running and DATABASE_URL is configured.';
       error = 'Database Unavailable';
       this.logger.error(
-        `Prisma initialization error on ${request.method} ${request.url}: ${exception.message}`,
+        `Prisma initialization error on ${request.method} ${request.path}`,
       );
     } else if (exception instanceof Prisma.PrismaClientValidationError) {
       status = HttpStatus.BAD_REQUEST;
@@ -63,12 +67,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
         'Database schema mismatch or invalid query. Please ensure Prisma migrations have been applied.';
       error = 'Database Validation Error';
       this.logger.error(
-        `Prisma validation error on ${request.method} ${request.url}: ${exception.message}`,
+        `Prisma validation error on ${request.method} ${request.path}`,
       );
     } else if (exception instanceof Error) {
       this.logger.error(
-        `Unhandled error on ${request.method} ${request.url}: ${exception.message}`,
-        exception.stack,
+        `Unhandled error on ${request.method} ${request.path}`,
+        exception.name,
       );
     }
 
@@ -78,7 +82,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       message,
       error,
       timestamp: new Date().toISOString(),
-      path: request.url,
+      path: request.path,
     });
   }
 }

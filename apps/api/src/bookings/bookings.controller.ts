@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import { BookingStatus } from '@prisma/client';
 import {
   CancelBookingInput,
@@ -40,6 +41,39 @@ export class BookingsController {
     };
   }
 
+  @Get('changes')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'My pending proposals, rescheduling history and waitlist' })
+  changes(@CurrentUser() user: RequestUser) {
+    return this.bookingsService.alerts(user.id);
+  }
+
+  @Patch('changes/:id')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Confirm or decline a proposed appointment change' })
+  decide(
+    @CurrentUser() user: RequestUser,
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(z.object({ accept: z.boolean() }))) body: { accept: boolean },
+  ) {
+    return this.bookingsService.decide(id, user.id, body.accept);
+  }
+
+  @Post('waitlist')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Subscribe or unsubscribe to a service date' })
+  wait(
+    @CurrentUser() user: RequestUser,
+    @Body(
+      new ZodValidationPipe(
+        z.object({ serviceId: z.string().min(1), day: z.string().date(), active: z.boolean() }),
+      ),
+    )
+    body: { serviceId: string; day: string; active: boolean },
+  ) {
+    return this.bookingsService.wait(user.id, body.serviceId, body.day, body.active);
+  }
+
   @Get('my')
   @Roles(UserRole.CUSTOMER, UserRole.WORKER, UserRole.SALON_OWNER)
   @ApiOperation({ summary: 'List bookings for the authenticated user' })
@@ -65,10 +99,7 @@ export class BookingsController {
   @Get('salon/:salonId/overview')
   @Roles(UserRole.SALON_OWNER, UserRole.WORKER)
   @ApiOperation({ summary: 'Get live database booking counts, daily earnings & 7-day overview' })
-  async getSalonOverview(
-    @Param('salonId') salonId: string,
-    @CurrentUser() user: RequestUser,
-  ) {
+  async getSalonOverview(@Param('salonId') salonId: string, @CurrentUser() user: RequestUser) {
     const data = await this.bookingsService.getSalonBookingOverview(salonId, {
       id: user.id,
       role: user.role,
@@ -105,10 +136,7 @@ export class BookingsController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get booking details (authorized participants only)' })
-  async getBookingById(
-    @Param('id') id: string,
-    @CurrentUser() user: RequestUser,
-  ) {
+  async getBookingById(@Param('id') id: string, @CurrentUser() user: RequestUser) {
     const data = await this.bookingsService.getBookingById(id, {
       id: user.id,
       role: user.role,
@@ -119,10 +147,7 @@ export class BookingsController {
   @Patch(':id/accept')
   @Roles(UserRole.SALON_OWNER, UserRole.WORKER)
   @ApiOperation({ summary: 'Accept a PENDING booking and notify customer via Socket.IO' })
-  async acceptBooking(
-    @Param('id') id: string,
-    @CurrentUser() user: RequestUser,
-  ) {
+  async acceptBooking(@Param('id') id: string, @CurrentUser() user: RequestUser) {
     const data = await this.bookingsService.acceptBooking(id, {
       id: user.id,
       role: user.role,
@@ -164,7 +189,9 @@ export class BookingsController {
 
   @Patch(':id/reschedule')
   @Roles(UserRole.CUSTOMER, UserRole.SALON_OWNER, UserRole.WORKER)
-  @ApiOperation({ summary: 'Reschedule a booking with transactional availability & overlap checks' })
+  @ApiOperation({
+    summary: 'Reschedule a booking with transactional availability & overlap checks',
+  })
   async rescheduleBooking(
     @Param('id') id: string,
     @CurrentUser() user: RequestUser,
@@ -176,16 +203,19 @@ export class BookingsController {
       { id: user.id, role: user.role },
       body,
     );
-    return { message: 'Booking rescheduled successfully', data };
+    return {
+      message:
+        user.role === UserRole.CUSTOMER
+          ? 'Booking rescheduled successfully'
+          : 'Customer confirmation requested',
+      data,
+    };
   }
 
   @Patch(':id/complete')
   @Roles(UserRole.SALON_OWNER, UserRole.WORKER)
   @ApiOperation({ summary: 'Mark an ACCEPTED booking as COMPLETED' })
-  async completeBooking(
-    @Param('id') id: string,
-    @CurrentUser() user: RequestUser,
-  ) {
+  async completeBooking(@Param('id') id: string, @CurrentUser() user: RequestUser) {
     const data = await this.bookingsService.completeBooking(id, {
       id: user.id,
       role: user.role,

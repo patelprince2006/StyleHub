@@ -62,8 +62,7 @@ import {
   WorkerScheduleDto,
 } from '@stylehub/shared';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export class ApiClientError extends Error {
   statusCode: number;
@@ -88,7 +87,7 @@ export function getAccessToken(): string | null {
   return inMemoryAccessToken;
 }
 
-async function attemptRefreshToken(): Promise<string | null> {
+export async function attemptRefreshToken(): Promise<string | null> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
@@ -189,7 +188,344 @@ export interface DiscoverSalonsParams {
   limit?: number;
 }
 
+type Program = {
+  enabled: boolean;
+  spend: number;
+  earn: number;
+  redeem: number;
+  discount: number;
+  firstBonus: number;
+  expiryDays: number;
+  tiers: { name: string; threshold: number }[];
+};
+export type PortfolioPhoto = {
+  id: string;
+  title: string;
+  description: string;
+  photo: string;
+  before: string | null;
+  tags: string[];
+  category: string;
+};
+type Plan = {
+  id: string;
+  name: string;
+  pricePaise: number;
+  credits: number;
+  validityDays: number;
+  discountPercent: number;
+  active: boolean;
+  services: { name: string }[];
+};
 export const apiClient = {
+  promotions: () =>
+    request<
+      Array<{
+        id: string;
+        salonId: string;
+        salon: { name: string };
+        code: string;
+        percent: boolean;
+        value: number;
+        minimum: number;
+        maximum: number;
+        firstOnly: boolean;
+        membersOnly: boolean;
+        services: { name: string }[];
+      }>
+    >('/coupons/discover/current'),
+  business: () =>
+    request<{
+      metrics: Record<string, number>;
+      campaigns: {
+        id: string;
+        code: string;
+        active: boolean;
+        salon: { name: string };
+        _count: { uses: number };
+      }[];
+      activity: { id: string; description: string; createdAt: string }[];
+    }>('/admin/business'),
+  disableCampaign: (id: string) =>
+    request('/admin/campaigns/' + id + '/disable', { method: 'PATCH' }),
+  tickets: (page: number, salonId?: string) =>
+    request<{
+      tickets: {
+        id: string;
+        category: string;
+        status: string;
+        priority: string;
+        escalated: boolean;
+        salon: { name: string };
+        assignee: { name: string } | null;
+        messages: {
+          id: string;
+          body: string;
+          image: string | null;
+          createdAt: string;
+          author: { name: string; role: string };
+        }[];
+      }[];
+      counts: { status: string; _count: { _all: number } }[];
+    }>('/support?page=' + page + (salonId ? '&salonId=' + salonId : '')),
+  sendTicket: (id: string | undefined, body: unknown) =>
+    request('/support' + (id ? '/' + id : ''), { method: 'POST', body: JSON.stringify(body) }),
+  analytics: (id: string, filters: Record<string, string>) =>
+    request<{
+      workers: { id: string; name: string }[];
+      services: { id: string; name: string }[];
+      totals: Record<string, number | null>;
+      periods: number[];
+      charts: Record<string, { name: string; value: number }[]>;
+    }>('/analytics/' + id + '?' + new URLSearchParams(filters)),
+  finance: (id: string, start: string, end: string) =>
+    request<{
+      appointments: number;
+      products: number;
+      discounts: number;
+      captured: number;
+      costs: number;
+      estimated: number;
+      expenses: { id: string; category: string; day: string; note: string; amount: string }[];
+    }>('/finance/' + id + '?start=' + start + '&end=' + end),
+  expense: (id: string, body: unknown) =>
+    request('/finance/' + id, { method: 'POST', body: JSON.stringify(body) }),
+  preferences: (id: string) =>
+    request<{ marketing: boolean; birthday: string | null } | null>('/crm/' + id + '/preferences'),
+  preferencesSave: (id: string, marketing: boolean, birthday: string | null) =>
+    request('/crm/' + id + '/preferences', {
+      method: 'PUT',
+      body: JSON.stringify({ marketing, birthday }),
+    }),
+  engage: (id: string, data: Record<string, unknown>) =>
+    request('/crm/' + id + '/engage', { method: 'POST', body: JSON.stringify(data) }),
+  directory: (id: string, q: string, page: number) =>
+    request<
+      Array<{
+        id: string;
+        name: string;
+        email: string;
+        phone: string;
+        marketing: boolean;
+        birthday: boolean;
+        member: string;
+        value: number;
+        service: string;
+        stylist: string;
+        points: number;
+        last: string;
+        segments: string[];
+        products: { quantity: number; productNameSnapshot: string }[];
+        history: { id: string; status: string; bookingDate: string; serviceNameSnapshot: string }[];
+        reviews: { comment: string; rating: number }[];
+        notifications: { id: string; title: string; message: string; createdAt: string }[];
+      }>
+    >('/crm/' + id + '?q=' + encodeURIComponent(q) + '&page=' + page),
+  gallery: (id: string) =>
+    request<
+      Array<{
+        id: string;
+        specialization: string;
+        experience: number;
+        averageRating: number;
+        user: { name: string };
+        portfolio: PortfolioPhoto[];
+        reviews: { id: string; comment: string; rating: number }[];
+        _count: { bookings: number; savedBy: number };
+      }>
+    >('/portfolios/salon/' + id),
+  publishPhoto: (body: unknown) =>
+    request('/portfolios', { method: 'POST', body: JSON.stringify(body) }),
+  removePhoto: (id: string) => request('/portfolios/' + id, { method: 'DELETE' }),
+  saveStylist: (id: string, save: boolean) =>
+    request('/portfolios/favorite/' + id, { method: 'PUT', body: JSON.stringify({ save }) }),
+  coupons: (id: string) =>
+    request<
+      Array<{
+        id: string;
+        active: boolean;
+        code: string;
+        value: number;
+        percent: boolean;
+        _count: { uses: number };
+        uses: {
+          id: string;
+          discount: string;
+          booking: { bookingCode: string; priceSnapshot: number; status: string };
+        }[];
+      }>
+    >('/coupons/' + id),
+  saveCoupon: (id: string, body: Record<string, unknown>) =>
+    request('/coupons/' + id, { body: JSON.stringify(body), method: 'PUT' }),
+  toggleCoupon: (id: string, active: boolean) =>
+    request('/coupons/' + id, { body: JSON.stringify({ active }), method: 'PATCH' }),
+  applyCoupon: (id: string, code: string) =>
+    request('/coupons/apply/' + id, { body: JSON.stringify({ code }), method: 'POST' }),
+  plans: (id: string) =>
+    request<{
+      enabled: boolean;
+      plans: Plan[];
+      members: {
+        id: string;
+        status: string;
+        customer: { name: string };
+        plan: { name: string; pricePaise: number };
+        startsAt: string;
+        expiresAt: string;
+      }[];
+    }>('/memberships/plans/' + id),
+  createPlan: (id: string, data: Record<string, unknown>) =>
+    request('/memberships/plans/' + id, { method: 'POST', body: JSON.stringify(data) }),
+  togglePlan: (id: string, active: boolean) =>
+    request('/memberships/plans/' + id, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  orderPlan: (id: string) =>
+    request<{ id: string; key: string; amount: number; order_id: string; currency: string }>(
+      '/memberships/order/' + id,
+      { method: 'POST', body: JSON.stringify({ requestId: crypto.randomUUID() }) },
+    ),
+  verifyPlan: (id: string, proof: unknown) =>
+    request<{ verified: boolean }>('/memberships/verify/' + id, {
+      method: 'POST',
+      body: JSON.stringify(proof),
+    }),
+  minePlans: () =>
+    request<
+      {
+        id: string;
+        status: string;
+        remaining: number;
+        startsAt: string | null;
+        expiresAt: string | null;
+        plan: Plan & { salon: { name: string } };
+        bookings: { id: string; serviceNameSnapshot: string; startTimeUtc: string }[];
+      }[]
+    >('/memberships/mine'),
+  usePlan: (id: string, bookingId: string) =>
+    request('/memberships/' + id + '/redeem', {
+      method: 'POST',
+      body: JSON.stringify({ bookingId }),
+    }),
+
+  program: (id: string) => request<Program | null>('/rewards/' + id),
+  configure: (id: string, data: Record<string, unknown>) =>
+    request('/rewards/' + id, { method: 'PUT', body: JSON.stringify(data) }),
+  redeem: (id: string) => request('/rewards/redeem/' + id, { method: 'POST' }),
+  rewards: () =>
+    request<
+      Array<{
+        program: Program & { salonId: string; salon: { name: string } };
+        available: number;
+        earned: number;
+        redeemed: number;
+        expiring: number;
+        tier: string;
+        next?: { name: string; threshold: number };
+        bookings: { id: string; bookingDate: string; serviceNameSnapshot: string }[];
+        history: { id: string; kind: string; points: number; createdAt: string }[];
+      }>
+    >('/rewards/mine'),
+  queue: (id: string) =>
+    request<{
+      canPause: boolean;
+      paused: boolean;
+      open: boolean;
+      services: { id: string; name: string }[];
+      entries: {
+        id: string;
+        token: number;
+        guest?: string;
+        service: string;
+        status: string;
+        position: number | null;
+        wait: number | null;
+        workers: { id: string; name: string }[];
+      }[];
+    }>(`/queue/${id}`),
+  queueAction: (id: string, input: Record<string, unknown>) =>
+    request(`/queue/${id}`, { method: 'POST', body: JSON.stringify(input) }),
+  queueHistory: () =>
+    request<
+      Array<{
+        id: string;
+        token: number;
+        day: string;
+        salonId: string;
+        salon: { name: string };
+        service: { name: string };
+        status: string;
+      }>
+    >('/queue/history'),
+  staffReport: (id: string, month: string) =>
+    request<
+      Array<{
+        id: string;
+        name: string;
+        open: boolean;
+        self: boolean;
+        canReview: boolean;
+        days: number;
+        minutes: number;
+        overtime: number;
+        completed: number;
+        total: number;
+        repeat: number;
+        rating: number;
+        value: number;
+        leaves: WorkerLeaveDto[];
+        shifts: Array<{
+          id: string;
+          day: string;
+          checkIn: string;
+          checkOut: string | null;
+          lateMinutes: number;
+        }>;
+      }>
+    >(`/branches/${id}/staff?month=${encodeURIComponent(month)}`),
+  clock: (id: string, action: 'in' | 'out') =>
+    request(`/branches/${id}/staff/clock/${action}`, { method: 'POST' }),
+  reviewLeave: (id: string, leave: string, decision: 'approve' | 'decline') =>
+    request(`/branches/${id}/staff/leave/${leave}/${decision}`, { method: 'POST' }),
+  operations: (id: string) =>
+    request<{
+      role: string;
+      operationalStatus: string;
+      staff: { id: string; user: { name: string }; permission: { role: string } | null }[];
+      products: {
+        id: string;
+        name: string;
+        stock: number;
+        lowStock: number;
+        volume: string | null;
+        batches: {
+          batch: string;
+          quantity: number;
+          cost: string;
+          expires: string | null;
+          supplier: { name: string };
+        }[];
+      }[];
+      history: {
+        id: string;
+        product: { name: string };
+        delta: number;
+        reason: string;
+        createdAt: string;
+      }[];
+    }>(`/branches/${id}/operations`),
+  toggleBranch: (id: string, open: boolean) =>
+    request(`/branches/${id}/open`, { method: 'PATCH', body: JSON.stringify({ open }) }),
+  assignRole: (id: string, workerId: string, role: string) =>
+    request(`/branches/${id}/role`, { method: 'PATCH', body: JSON.stringify({ workerId, role }) }),
+  movement: (id: string, productId: string, body: unknown) =>
+    request('/branches/' + id + '/inventory/' + productId, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+  adjustStock: (id: string, productId: string, delta: number, reason: string) =>
+    request(`/branches/${id}/stock`, {
+      method: 'POST',
+      body: JSON.stringify({ productId, delta, reason }),
+    }),
   auth: {
     register: (data: PublicRegisterInput) =>
       request<AuthSessionPayload>(
@@ -231,7 +567,8 @@ export const apiClient = {
       if (params.search) qs.set('search', params.search);
       if (params.city) qs.set('city', params.city);
       if (params.category && params.category !== 'ALL') qs.set('category', params.category);
-      if (params.genderFocus && params.genderFocus !== 'ALL') qs.set('genderFocus', params.genderFocus);
+      if (params.genderFocus && params.genderFocus !== 'ALL')
+        qs.set('genderFocus', params.genderFocus);
       if (params.minRating) qs.set('minRating', String(params.minRating));
       if (params.maxPrice) qs.set('maxPrice', String(params.maxPrice));
       if (params.openNow) qs.set('openNow', 'true');
@@ -247,7 +584,9 @@ export const apiClient = {
         ApiResponse<SalonDto[]> & { meta: PaginationMeta }
       >;
     },
-    nearby: (params: { lat?: number; lng?: number; radiusKm?: number; city?: string; limit?: number } = {}) => {
+    nearby: (
+      params: { lat?: number; lng?: number; radiusKm?: number; city?: string; limit?: number } = {},
+    ) => {
       const qs = new URLSearchParams();
       if (params.lat !== undefined) qs.set('lat', String(params.lat));
       if (params.lng !== undefined) qs.set('lng', String(params.lng));
@@ -261,8 +600,21 @@ export const apiClient = {
         method: 'POST',
         body: JSON.stringify(data),
       }),
-    getMySalons: (page = 1, limit = 10) =>
-      request<SalonDto[]>(`/salons/my?page=${page}&limit=${limit}`),
+    branches: () =>
+      request<
+        Array<
+          Pick<SalonDto, 'id' | 'name' | 'city' | 'address' | 'averageRating'> & {
+            _count: { workers: number; bookings: number; services: number };
+            orderValue: number;
+            completedValue: number;
+            stock: number;
+          }
+        >
+      >('/salons/branches'),
+    getMySalons: (page = 1, limit = 10, branchId?: string) =>
+      request<SalonDto[]>(
+        `/salons/my?page=${page}&limit=${limit}${branchId ? '&branchId=' + encodeURIComponent(branchId) : ''}`,
+      ),
     getById: (id: string) => request<SalonDto>(`/salons/${id}`),
     update: (id: string, data: UpdateSalonInput) =>
       request<SalonDto>(`/salons/${id}`, {
@@ -274,8 +626,7 @@ export const apiClient = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
-    getHolidays: (salonId: string) =>
-      request<SalonHolidayDto[]>(`/salons/${salonId}/holidays`),
+    getHolidays: (salonId: string) => request<SalonHolidayDto[]>(`/salons/${salonId}/holidays`),
     upsertHoliday: (salonId: string, data: CreateSalonHolidayInput) =>
       request<SalonHolidayDto>(`/salons/${salonId}/holidays`, {
         method: 'POST',
@@ -289,9 +640,9 @@ export const apiClient = {
 
   services: {
     popular: (limit = 8) =>
-      request<Array<ServiceDto & { salon?: Pick<SalonDto, 'id' | 'name' | 'city' | 'averageRating'> }>>(
-        `/services/popular?limit=${limit}`,
-      ),
+      request<
+        Array<ServiceDto & { salon?: Pick<SalonDto, 'id' | 'name' | 'city' | 'averageRating'> }>
+      >(`/services/popular?limit=${limit}`),
     listBySalon: (salonId: string, includeInactive = false) =>
       request<ServiceDto[]>(
         `/salons/${salonId}/services${includeInactive ? '?includeInactive=true' : ''}`,
@@ -318,8 +669,7 @@ export const apiClient = {
   },
 
   workers: {
-    listBySalon: (salonId: string) =>
-      request<WorkerProfileDto[]>(`/salons/${salonId}/workers`),
+    listBySalon: (salonId: string) => request<WorkerProfileDto[]>(`/salons/${salonId}/workers`),
     create: (data: CreateWorkerInput) =>
       request<WorkerProfileDto>('/workers', {
         method: 'POST',
@@ -370,12 +720,7 @@ export const apiClient = {
   },
 
   availability: {
-    getSlots: (params: {
-      salonId: string;
-      date: string;
-      serviceId: string;
-      workerId?: string;
-    }) => {
+    getSlots: (params: { salonId: string; date: string; serviceId: string; workerId?: string }) => {
       const qs = new URLSearchParams({
         date: params.date,
         serviceId: params.serviceId,
@@ -387,6 +732,29 @@ export const apiClient = {
     },
   },
 
+  changes: () =>
+    request<{
+      proposals: {
+        id: string;
+        previousStart: string;
+        proposedStart: string;
+        status: string;
+        worker: { user: { name: string } };
+        booking: { serviceNameSnapshot: string; salon: { name: string } };
+      }[];
+      waits: {
+        day: string;
+        serviceId: string;
+        service: { name: string; salon: { name: string } };
+      }[];
+    }>('/bookings/changes'),
+  decide: (id: string, accept: boolean) =>
+    request('/bookings/changes/' + id, { method: 'PATCH', body: JSON.stringify({ accept }) }),
+  waitlist: (serviceId: string, day: string, active: boolean) =>
+    request('/bookings/waitlist', {
+      method: 'POST',
+      body: JSON.stringify({ serviceId, day, active }),
+    }),
   bookings: {
     create: (data: CreateBookingInput) =>
       request<BookingDto>('/bookings', {
@@ -414,8 +782,7 @@ export const apiClient = {
     getSalonOverview: (salonId: string) =>
       request<OwnerBookingOverviewDto>(`/bookings/salon/${salonId}/overview`),
     getById: (id: string) => request<BookingDto>(`/bookings/${id}`),
-    accept: (id: string) =>
-      request<BookingDto>(`/bookings/${id}/accept`, { method: 'PATCH' }),
+    accept: (id: string) => request<BookingDto>(`/bookings/${id}/accept`, { method: 'PATCH' }),
     reject: (id: string, data: RejectBookingInput) =>
       request<BookingDto>(`/bookings/${id}/reject`, {
         method: 'PATCH',
@@ -431,8 +798,7 @@ export const apiClient = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
-    complete: (id: string) =>
-      request<BookingDto>(`/bookings/${id}/complete`, { method: 'PATCH' }),
+    complete: (id: string) => request<BookingDto>(`/bookings/${id}/complete`, { method: 'PATCH' }),
   },
 
   reviews: {
@@ -447,8 +813,7 @@ export const apiClient = {
 
   favorites: {
     list: () => request<FavoriteSalonDto[]>('/favorites'),
-    add: (salonId: string) =>
-      request<{ id: string }>(`/favorites/${salonId}`, { method: 'POST' }),
+    add: (salonId: string) => request<{ id: string }>(`/favorites/${salonId}`, { method: 'POST' }),
     remove: (salonId: string) =>
       request<{ removed: boolean }>(`/favorites/${salonId}`, { method: 'DELETE' }),
   },
@@ -465,8 +830,7 @@ export const apiClient = {
         }
       >;
     },
-    unreadCount: () =>
-      request<{ unreadCount: number }>('/notifications/unread-count'),
+    unreadCount: () => request<{ unreadCount: number }>('/notifications/unread-count'),
     markAsRead: (id: string) =>
       request<NotificationDto>(`/notifications/${id}/read`, { method: 'PATCH' }),
     markAllAsRead: () =>
@@ -600,8 +964,7 @@ export const apiClient = {
   },
 
   ai: {
-    getCapabilities: () =>
-      request<AIStudioCapabilitiesDto>('/ai/capabilities', {}, false),
+    getCapabilities: () => request<AIStudioCapabilitiesDto>('/ai/capabilities', {}, false),
     listHairstyles: (params?: {
       search?: string;
       category?: string;
@@ -645,11 +1008,7 @@ export const apiClient = {
       }),
     deleteAnalysis: (id: string) =>
       request<{ deleted: boolean }>(`/ai/face-analysis/${id}`, { method: 'DELETE' }),
-    startTryOn: (params: {
-      file: File;
-      hairstyleId: string;
-      consentGranted: boolean;
-    }) => {
+    startTryOn: (params: { file: File; hairstyleId: string; consentGranted: boolean }) => {
       const formData = new FormData();
       formData.append('image', params.file);
       formData.append('hairstyleId', params.hairstyleId);
@@ -666,11 +1025,7 @@ export const apiClient = {
         recommendations: HairstyleRecommendationItemDto[];
         disclaimer: string;
         providerMode: string;
-      }>(
-        '/ai/recommendations/hairstyles',
-        { method: 'POST', body: JSON.stringify(data) },
-        false,
-      ),
+      }>('/ai/recommendations/hairstyles', { method: 'POST', body: JSON.stringify(data) }, false),
     recommendSalons: (data: RecommendSalonsInput) =>
       request<{
         recommendations: SmartSalonRecommendationDto[];

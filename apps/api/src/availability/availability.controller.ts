@@ -133,7 +133,7 @@ export class AvailabilityController {
       { id: user.id, role: user.role },
       body,
     );
-    return { message: 'Leave scheduled successfully', data };
+    return { message: 'Leave recorded', data };
   }
 
   @ApiBearerAuth('access-token')

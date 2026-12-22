@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { NotificationsController } from './notifications.controller';
 import { NotificationsGateway } from './notifications.gateway';
+import { RemindersService } from './reminders.service';
 import { NotificationsService } from './notifications.service';
 
 @Global()
@@ -16,7 +17,7 @@ import { NotificationsService } from './notifications.service';
     }),
   ],
   controllers: [NotificationsController],
-  providers: [NotificationsGateway, NotificationsService],
+  providers: [NotificationsGateway, NotificationsService, RemindersService],
   exports: [NotificationsGateway, NotificationsService],
 })
 export class NotificationsModule {}

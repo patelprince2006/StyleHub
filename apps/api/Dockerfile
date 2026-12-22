@@ -16,4 +16,4 @@ RUN npm run prisma:generate -w @stylehub/api
 RUN npm run build -w @stylehub/api
 
 EXPOSE 4000
-CMD ["sh", "-c", "npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma && node apps/api/dist/main.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy --schema=apps/api/prisma/schema.prisma && node apps/api/dist/src/main.js"]

@@ -11,7 +11,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { apiClient, setAccessToken } from '@/lib/api-client';
+import { apiClient, attemptRefreshToken, setAccessToken } from '@/lib/api-client';
 import { getDashboardPathForRole } from '@/lib/utils';
 
 interface AuthContextValue {
@@ -33,8 +33,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const restoreSession = useCallback(async () => {
     try {
-      const refreshRes = await apiClient.auth.refresh();
-      setAccessToken(refreshRes.data.accessToken);
+      if(!await attemptRefreshToken())throw new Error('No active session');
       const meRes = await apiClient.auth.me();
       setUser(meRes.data);
     } catch {

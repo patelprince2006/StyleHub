@@ -9,7 +9,7 @@ import { JwtService } from '@nestjs/jwt';
 import { UserRole as PrismaUserRole } from '@prisma/client';
 import { LoginInput, PublicRegisterInput, UserRole } from '@stylehub/shared';
 import * as argon2 from 'argon2';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const USER_SAFE_SELECT = {
@@ -85,6 +85,7 @@ export class AuthService {
       }),
       this.jwtService.signAsync(payload, {
         secret: refreshSecret,
+        jwtid: randomUUID(),
         expiresIn: refreshExpiresSec,
       }),
     ]);
@@ -233,10 +234,11 @@ export class AuthService {
     }
 
     // Rotate refresh token
-    await this.prisma.refreshToken.update({
-      where: { id: storedToken.id },
+    const rotated=await this.prisma.refreshToken.updateMany({
+      where: { id: storedToken.id,revokedAt:null },
       data: { revokedAt: new Date() },
     });
+    if(!rotated.count)throw new UnauthorizedException('Session was already refreshed');
 
     const tokens = await this.issueTokenPair(storedToken.user, meta);
 

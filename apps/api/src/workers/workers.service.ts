@@ -34,9 +34,7 @@ export class WorkersService {
     }
 
     if (salon.ownerId !== ownerId) {
-      throw new ForbiddenException(
-        'You can only add staff members to salons you own',
-      );
+      throw new ForbiddenException('You can only add staff members to salons you own');
     }
 
     const existingUser = await this.prisma.user.findUnique({
@@ -116,10 +114,7 @@ export class WorkersService {
     return worker;
   }
 
-  async listBySalonPublic(
-    salonId: string,
-    requester?: { id: string; role: UserRole },
-  ) {
+  async listBySalonPublic(salonId: string, requester?: { id: string; role: UserRole }) {
     const salon = await this.prisma.salon.findUnique({
       where: { id: salonId },
       select: { id: true, ownerId: true, verificationStatus: true, isActive: true },
@@ -311,10 +306,8 @@ export class WorkersService {
     }
 
     const isOwner =
-      requester.role === UserRole.SALON_OWNER &&
-      worker.salon.ownerId === requester.id;
-    const isSelf =
-      requester.role === UserRole.WORKER && worker.userId === requester.id;
+      requester.role === UserRole.SALON_OWNER && worker.salon.ownerId === requester.id;
+    const isSelf = requester.role === UserRole.WORKER && worker.userId === requester.id;
 
     if (!isOwner && !isSelf) {
       throw new ForbiddenException('You are not authorized to update this worker profile');
@@ -335,9 +328,7 @@ export class WorkersService {
           data: {
             ...(input.name !== undefined ? { name: input.name } : {}),
             ...(input.phone !== undefined ? { phone: input.phone } : {}),
-            ...(isOwner && input.isActive !== undefined
-              ? { isActive: input.isActive }
-              : {}),
+            ...(isOwner && input.isActive !== undefined ? { isActive: input.isActive } : {}),
           },
         });
       }
@@ -345,9 +336,7 @@ export class WorkersService {
       return tx.workerProfile.update({
         where: { id: workerId },
         data: {
-          ...(input.specialization !== undefined
-            ? { specialization: input.specialization }
-            : {}),
+          ...(input.specialization !== undefined ? { specialization: input.specialization } : {}),
           ...(input.experience !== undefined ? { experience: input.experience } : {}),
           ...(input.bio !== undefined ? { bio: input.bio } : {}),
         },
@@ -412,7 +401,14 @@ export class WorkersService {
       where: { id: workerId },
       include: {
         user: {
-          select: { id: true, name: true, email: true, phone: true, profileImage: true, isActive: true },
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            phone: true,
+            profileImage: true,
+            isActive: true,
+          },
         },
         services: { include: { service: true } },
         schedules: true,
@@ -434,7 +430,13 @@ export class WorkersService {
       throw new ForbiddenException('You can only remove staff from your own salon');
     }
 
-    if (worker._count.bookings > 0) {
+    if (
+      worker._count.bookings > 0 ||
+      (await this.prisma.workerPortfolio.count({ where: { workerId } })) ||
+      (await this.prisma.queueEntry.count({ where: { workerId } })) ||
+      (await this.prisma.staffAttendance.count({ where: { workerId } })) ||
+      (await this.prisma.workerLeave.count({ where: { workerId } }))
+    ) {
       await this.prisma.user.update({
         where: { id: worker.userId },
         data: { isActive: false },

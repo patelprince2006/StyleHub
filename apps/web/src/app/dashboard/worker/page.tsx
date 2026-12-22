@@ -33,19 +33,15 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { StaffReport } from '@/components/dashboard/StaffReport';
+import { BranchOperations } from '@/components/dashboard/BranchOperations';
 import { PageTransition } from '@/components/animations/PageTransition';
 import { NotificationsPanel } from '@/components/dashboard/NotificationsPanel';
 import { StatsCard } from '@/components/dashboard/StatsCard';
 import { DashboardShell, SidebarNavItem } from '@/components/layout/dashboard-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { ImageUploadField } from '@/components/ui/image-upload-field';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -53,11 +49,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
 import { apiClient, ApiClientError } from '@/lib/api-client';
-import {
-  formatINR,
-  getBookingStatusBadgeStyle,
-  getVerificationBadgeStyle,
-} from '@/lib/utils';
+import { formatINR, getBookingStatusBadgeStyle, getVerificationBadgeStyle } from '@/lib/utils';
+import { LiveQueue } from '@/components/dashboard/LiveQueue';
+import { Portfolio } from '@/components/dashboard/Portfolio';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -149,8 +143,7 @@ export default function WorkerDashboardPage() {
       await refreshUser();
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError ? err.message : 'Unable to update profile.';
+      const msg = err instanceof ApiClientError ? err.message : 'Unable to update profile.';
       setFeedback({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Update Failed', message: msg });
     },
@@ -165,8 +158,7 @@ export default function WorkerDashboardPage() {
       await refreshUser();
     },
     onError: (err) => {
-      const msg =
-        err instanceof ApiClientError ? err.message : 'Unable to update photo.';
+      const msg = err instanceof ApiClientError ? err.message : 'Unable to update photo.';
       setFeedback({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Upload Failed', message: msg });
     },
@@ -250,8 +242,8 @@ export default function WorkerDashboardPage() {
       setLeaveReason('');
       toast({
         variant: 'success',
-        title: 'Leave Added',
-        message: 'Time off recorded; slots during leave are hidden.',
+        title: 'Leave requested',
+        message: 'Your dates will be blocked once approved.',
       });
       await queryClient.invalidateQueries({ queryKey: ['worker-my-salon'] });
     },
@@ -285,7 +277,9 @@ export default function WorkerDashboardPage() {
       icon: <CalendarDays className="h-4 w-4" />,
       badge: pendingCount || undefined,
     },
+    { id: 'queue', label: 'Live queue', icon: <Clock className="h-4 w-4" /> },
     { id: 'schedule', label: 'Schedule & Leave', icon: <Clock className="h-4 w-4" /> },
+    { id: 'portfolio', label: 'Portfolio', icon: <UserIcon className="h-4 w-4" /> },
     { id: 'profile', label: 'Stylist Profile', icon: <UserIcon className="h-4 w-4" /> },
     { id: 'salon', label: 'Assigned Salon', icon: <Building2 className="h-4 w-4" /> },
     {
@@ -387,11 +381,7 @@ export default function WorkerDashboardPage() {
                         <CardTitle className="text-2xl">{salon.name}</CardTitle>
                         <CardDescription>{salon.category}</CardDescription>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setActiveTab('salon')}
-                      >
+                      <Button variant="outline" size="sm" onClick={() => setActiveTab('salon')}>
                         View Full Salon Hours
                       </Button>
                     </div>
@@ -438,9 +428,7 @@ export default function WorkerDashboardPage() {
                       >
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-ink">
-                              {booking.service?.name}
-                            </span>
+                            <span className="font-semibold text-ink">{booking.service?.name}</span>
                             <Badge className={getBookingStatusBadgeStyle(booking.status)}>
                               {booking.status}
                             </Badge>
@@ -450,7 +438,8 @@ export default function WorkerDashboardPage() {
                             {booking.customer?.phone || booking.customer?.email}
                           </p>
                           <p className="text-xs text-ink-muted">
-                            {booking.bookingDate} · {booking.startTimeLocal} – {booking.endTimeLocal} IST ·{' '}
+                            {booking.bookingDate} · {booking.startTimeLocal} –{' '}
+                            {booking.endTimeLocal} IST ·{' '}
                             <span className="font-semibold text-accent-ink">
                               {formatINR(booking.priceSnapshot)}
                             </span>
@@ -529,6 +518,8 @@ export default function WorkerDashboardPage() {
             </Card>
           )}
 
+          {activeTab === 'queue' && salon && <LiveQueue id={salon.id} />}
+          {activeTab === 'schedule' && salon && <StaffReport id={salon.id} />}
           {activeTab === 'schedule' && worker && (
             <div className="space-y-6">
               <Card>
@@ -623,9 +614,9 @@ export default function WorkerDashboardPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Mark Leave / Time Off</CardTitle>
+                  <CardTitle>Request time off</CardTitle>
                   <CardDescription>
-                    Block specific dates so customers cannot book you during leave.
+                    Your branch reviews requests before dates are blocked.
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -649,7 +640,7 @@ export default function WorkerDashboardPage() {
                       disabled={!leaveStart || addLeaveMutation.isPending}
                       onClick={() => addLeaveMutation.mutate()}
                     >
-                      Mark Leave
+                      Request leave
                     </Button>
                   </div>
                   {worker.leaves && worker.leaves.length > 0 && (
@@ -661,17 +652,17 @@ export default function WorkerDashboardPage() {
                         >
                           <div>
                             <span className="font-medium text-ink">
-                              {lv.startDate} &rarr; {lv.endDate}
+                              {lv.status} | {lv.startDate} &rarr; {lv.endDate}
                             </span>
                             {lv.reason && (
-                              <span className="ml-2 text-xs text-ink-muted">
-                                ({lv.reason})
-                              </span>
+                              <span className="ml-2 text-xs text-ink-muted">({lv.reason})</span>
                             )}
                           </div>
                           <Button
                             size="sm"
                             variant="outline"
+                            disabled={lv.status !== 'PENDING'}
+                            aria-label="Withdraw pending request"
                             onClick={() => deleteLeaveMutation.mutate(lv.id)}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -687,6 +678,9 @@ export default function WorkerDashboardPage() {
 
           {activeTab === 'notifications' && <NotificationsPanel />}
 
+          {activeTab === 'portfolio' && worker && salon && (
+            <Portfolio id={salon.id} worker={worker.id} />
+          )}
           {activeTab === 'profile' && (
             <Card>
               <CardHeader>
@@ -752,6 +746,7 @@ export default function WorkerDashboardPage() {
             </Card>
           )}
 
+          {activeTab === 'salon' && salon && <BranchOperations id={salon.id} />}
           {activeTab === 'salon' && salon && (
             <Card>
               <CardHeader>
@@ -770,17 +765,13 @@ export default function WorkerDashboardPage() {
               <CardContent className="space-y-6 text-sm">
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="rounded-2xl border border-line bg-elevated p-4">
-                    <p className="text-xs uppercase tracking-wider text-ink-muted">
-                      Address
-                    </p>
+                    <p className="text-xs uppercase tracking-wider text-ink-muted">Address</p>
                     <p className="mt-1 font-medium text-ink">
                       {salon.address}, {salon.city}, {salon.state} {salon.postalCode}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-line bg-elevated p-4">
-                    <p className="text-xs uppercase tracking-wider text-ink-muted">
-                      Salon Contact
-                    </p>
+                    <p className="text-xs uppercase tracking-wider text-ink-muted">Salon Contact</p>
                     <p className="mt-1 font-medium text-ink">
                       {salon.email} · {salon.phone}
                     </p>
@@ -826,13 +817,9 @@ export default function WorkerDashboardPage() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
-                {feedback && (
-                  <FeedbackBanner type={feedback.type} message={feedback.message} />
-                )}
+                {feedback && <FeedbackBanner type={feedback.type} message={feedback.message} />}
                 <form
-                  onSubmit={avatarForm.handleSubmit((v) =>
-                    updateAvatarMutation.mutate(v),
-                  )}
+                  onSubmit={avatarForm.handleSubmit((v) => updateAvatarMutation.mutate(v))}
                   className="space-y-4"
                 >
                   <ImageUploadField
@@ -846,11 +833,10 @@ export default function WorkerDashboardPage() {
                   </Button>
                 </form>
                 <div className="rounded-2xl border border-line bg-elevated p-4 text-sm">
-                  <p className="font-medium text-ink">
-                    Worker Email: {user?.email}
-                  </p>
+                  <p className="font-medium text-ink">Worker Email: {user?.email}</p>
                   <p className="mt-1 text-xs text-ink-muted">
-                    Your account was provisioned by {salon?.name}. Contact your salon owner to modify salon assignments.
+                    Your account was provisioned by {salon?.name}. Contact your salon owner to
+                    modify salon assignments.
                   </p>
                 </div>
               </CardContent>

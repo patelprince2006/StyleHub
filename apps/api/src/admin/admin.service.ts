@@ -1,19 +1,66 @@
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
-import {
-  Prisma,
-  UserRole as PrismaUserRole,
-  VerificationStatus,
-} from '@prisma/client';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { Prisma, UserRole as PrismaUserRole, VerificationStatus } from '@prisma/client';
 import { USER_SAFE_SELECT } from '../auth/auth.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async business() {
+    const now = new Date();
+    const [active, appointments, orders, memberships, flagged, tickets, campaigns, activity] =
+      await this.prisma.$transaction([
+        this.prisma.salon.count({ where: { verificationStatus: 'APPROVED', isActive: true } }),
+        this.prisma.booking.count(),
+        this.prisma.productOrder.count(),
+        this.prisma.customerMembership.count({
+          where: { status: 'ACTIVE', startsAt: { lte: now }, expiresAt: { gt: now } },
+        }),
+        this.prisma.customerMembership.count({ where: { status: 'SUSPENDED' } }),
+        this.prisma.supportTicket.count({ where: { status: { notIn: ['CLOSED', 'RESOLVED'] } } }),
+        this.prisma.coupon.findMany({
+          take: 100,
+          orderBy: { updatedAt: 'desc' },
+          select: {
+            id: true,
+            code: true,
+            active: true,
+            salon: { select: { name: true } },
+            _count: { select: { uses: true } },
+          },
+        }),
+        this.prisma.adminActivity.findMany({
+          take: 30,
+          orderBy: { createdAt: 'desc' },
+          select: { id: true, description: true, createdAt: true },
+        }),
+      ]);
+    return {
+      metrics: {
+        'Active locations': active,
+        Appointments: appointments,
+        'Product orders': orders,
+        'Active memberships': memberships,
+        'Suspended terms': flagged,
+        'Unresolved tickets': tickets,
+      },
+      campaigns,
+      activity,
+    };
+  }
+  async disableCampaign(id: string, adminId: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const c = await tx.coupon.update({ where: { id, active: true }, data: { active: false } });
+      return tx.adminActivity.create({
+        data: {
+          action: 'CAMPAIGN_DISABLED',
+          adminId,
+          description: 'Disabled ' + c.code + ' at location ' + c.salonId,
+        },
+      });
+    });
+  }
 
   async getDashboard() {
     const [

@@ -1,4 +1,5 @@
 'use client';
+import { Support } from '@/components/dashboard/Support';
 
 import {
   DAYS_OF_WEEK_ORDER,
@@ -40,6 +41,11 @@ import {
   formatINR,
   getGoogleMapsDirectionsUrl,
 } from '@/lib/utils';
+import { LiveQueue } from '@/components/dashboard/LiveQueue';
+import { Changes } from '@/components/dashboard/Changes';
+import { Memberships } from '@/components/dashboard/Memberships';
+import { Preferences } from '@/components/dashboard/Directory';
+import { Portfolio } from '@/components/dashboard/Portfolio';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -303,6 +309,11 @@ export default function SalonDetailsPage() {
               </CardContent>
             </Card>
 
+            {user?.role==='CUSTOMER' && <LiveQueue id={salon.id}/>}
+            {user?.role==='CUSTOMER' && services.length>0 && <Changes services={services}/>}
+            {user?.role==='CUSTOMER' && <Memberships id={salon.id}/>}
+            {user?.role==='CUSTOMER'&&<Preferences id={salon.id}/>}
+            {user?.role==='CUSTOMER'&&<Support id={salon.id} create/>}
             {/* Services Menu */}
             <Card>
               <CardHeader>
@@ -381,6 +392,7 @@ export default function SalonDetailsPage() {
               </CardContent>
             </Card>
 
+            <Portfolio id={salon.id}/>
             {/* Available Stylists / Workers */}
             <Card>
               <CardHeader>

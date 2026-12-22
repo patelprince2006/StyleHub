@@ -5,11 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { GenderFocus as PrismaGenderFocus, VerificationStatus } from '@prisma/client';
-import {
-  CreateServiceInput,
-  UpdateServiceInput,
-  UserRole,
-} from '@stylehub/shared';
+import { CreateServiceInput, UpdateServiceInput, UserRole } from '@stylehub/shared';
 import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
@@ -145,11 +141,7 @@ export class ServicesService {
     });
   }
 
-  async updateService(
-    serviceId: string,
-    ownerId: string,
-    input: UpdateServiceInput,
-  ) {
+  async updateService(serviceId: string, ownerId: string, input: UpdateServiceInput) {
     const existing = await this.prisma.service.findUnique({
       where: { id: serviceId },
       include: { salon: { select: { id: true, ownerId: true } } },
@@ -271,7 +263,15 @@ export class ServicesService {
       throw new ForbiddenException('Unauthorized');
     }
 
-    if (service._count.bookings > 0) {
+    if (
+      service._count.bookings > 0 ||
+      (await this.prisma.membershipPlan.count({
+        where: { services: { some: { id: serviceId } } },
+      })) ||
+      (await this.prisma.coupon.count({ where: { services: { some: { id: serviceId } } } })) ||
+      (await this.prisma.appointmentWaitlist.count({ where: { serviceId } })) ||
+      (await this.prisma.queueEntry.count({ where: { serviceId } }))
+    ) {
       await this.prisma.service.update({
         where: { id: serviceId },
         data: { isActive: false },

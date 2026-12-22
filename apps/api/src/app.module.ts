@@ -24,6 +24,16 @@ import { SalonsModule } from './salons/salons.module';
 import { ServicesModule } from './services/services.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { UsersModule } from './users/users.module';
+import { SupportModule } from './support/support.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { FinanceModule } from './finance/finance.module';
+import { CrmModule } from './crm/crm.module';
+import { PortfolioModule } from './portfolios/portfolios.module';
+import { CouponsModule } from './coupons/coupons.module';
+import { MembershipModule } from './memberships/memberships.module';
+import { LoyaltyModule } from './loyalty/loyalty.module';
+import { QueueModule } from './queue/queue.module';
+import { StaffModule } from './staff/staff.module';
 import { WorkersModule } from './workers/workers.module';
 
 @Module({
@@ -47,6 +57,16 @@ import { WorkersModule } from './workers/workers.module';
     UsersModule,
     SalonsModule,
     WorkersModule,
+    SupportModule,
+    AnalyticsModule,
+    FinanceModule,
+    CrmModule,
+    PortfolioModule,
+    CouponsModule,
+    MembershipModule,
+    LoyaltyModule,
+    QueueModule,
+    StaffModule,
     ServicesModule,
     BookingsModule,
     ReviewsModule,

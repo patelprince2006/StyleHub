@@ -124,6 +124,19 @@ model User {
 
   // Relations
   customerProfile  CustomerProfile?
+  queueEntries QueueEntry[]
+  changeRequests AppointmentReschedule[]
+  waitingFor AppointmentWaitlist[]
+  loyalty LoyaltyAccount[]
+  memberships CustomerMembership[]
+  redemptions CouponRedemption[]
+  savedStylists SavedStylist[]
+  preferences NotificationPreference[]
+  supportTickets SupportTicket[] @relation("Opened")
+  assignedTickets SupportTicket[] @relation("Assigned")
+  supportMessages SupportMessage[]
+  queueActions QueueHistory[]
+  stockActions InventoryTransaction[]
   ownedSalons      Salon[]          @relation("SalonOwner")
   workerProfile    WorkerProfile?
   adminActivities  AdminActivity[]  @relation("AdminActor")
@@ -202,6 +215,16 @@ model Salon {
   reviews       Review[]
   favorites         Favorite[]
   notifications     Notification[]
+  loyaltyProgram LoyaltyProgram?
+  plans MembershipPlan[]
+  coupons Coupon[]
+  preferences NotificationPreference[]
+  suppliers Supplier[]
+  expenses Expense[]
+  tickets SupportTicket[]
+  queuePaused Boolean @default(false)
+  queueEntries QueueEntry[]
+  movements InventoryTransaction[]
   products          Product[]
   aiRecommendations AIRecommendation[]
 
@@ -260,6 +283,12 @@ model WorkerProfile {
 
   user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   salon     Salon            @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  queueEntries QueueEntry[]
+  proposedAppointments AppointmentReschedule[]
+  portfolio WorkerPortfolio[]
+  savedBy SavedStylist[]
+  attendance StaffAttendance[]
+  permission StaffPermission?
   schedules WorkerSchedule[]
   leaves    WorkerLeave[]
   services  WorkerService[]
@@ -285,7 +314,30 @@ model WorkerSchedule {
   @@index([workerId])
 }
 
+enum LeaveState {
+  PENDING
+  APPROVED
+  DECLINED
+  WITHDRAWN
+}
+
+model StaffAttendance {
+  id String @id @default(cuid())
+  workerId String
+  worker WorkerProfile @relation(fields:[workerId], references:[id], onDelete:Restrict)
+  day String
+  checkIn DateTime @default(now()) @db.Timestamptz(3)
+  checkOut DateTime? @db.Timestamptz(3)
+  lateMinutes Int @default(0)
+  scheduledEnd DateTime? @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  @@index([workerId,day])
+}
+
 model WorkerLeave {
+  status LeaveState @default(APPROVED)
+  updatedAt DateTime @updatedAt @default(now()) @db.Timestamptz(3)
   id        String   @id @default(cuid())
   workerId  String
   startDate String // YYYY-MM-DD
@@ -313,6 +365,10 @@ model Service {
   updatedAt       DateTime    @updatedAt
 
   salon    Salon           @relation(fields: [salonId], references: [id], onDelete: Cascade)
+  queueEntries QueueEntry[]
+  waitlist AppointmentWaitlist[]
+  plans MembershipPlan[]
+  coupons Coupon[]
   workers  WorkerService[]
   bookings Booking[]
 
@@ -355,6 +411,10 @@ model Booking {
   notes               String?
   rejectionReason     String?
   cancellationReason  String?
+  points LoyaltyTransaction[]
+  redemption CouponRedemption?
+  membershipUsage MembershipUsage?
+  changes AppointmentReschedule[]
   rescheduleCount     Int           @default(0)
   completedAt         DateTime?
   createdAt           DateTime      @default(now())
@@ -396,6 +456,7 @@ model Review {
 }
 
 model Notification {
+  eventKey String? @unique
   id        String           @id @default(cuid())
   userId    String
   type      NotificationType
@@ -605,6 +666,8 @@ model Product {
   price              Float
   volume             String?
   stock              Int      @default(20)
+  lowStock Int @default(5)
+  batches InventoryBatch[]
   image              String
   rating             Float    @default(4.6)
   reviewCount        Int      @default(0)
@@ -615,6 +678,7 @@ model Product {
   updatedAt          DateTime @updatedAt
 
   salon      Salon?             @relation(fields: [salonId], references: [id], onDelete: SetNull)
+  movements InventoryTransaction[]
   cartItems  CartItem[]
   orderItems ProductOrderItem[]
 
@@ -638,6 +702,12 @@ model CartItem {
 }
 
 model ProductOrder {
+  gatewayOrderId String? @unique
+  paymentId String? @unique
+  paidAt DateTime? @db.Timestamptz(3)
+  cancelledAt DateTime? @db.Timestamptz(3)
+  points LoyaltyTransaction[]
+  refunds PaymentRefund[]
   id              String   @id @default(cuid())
   orderCode       String   @unique
   userId          String
@@ -664,4 +734,429 @@ model ProductOrderItem {
   product Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
 
   @@index([orderId])
+}
+
+enum StaffRole {
+  MANAGER
+  RECEPTIONIST
+  STYLIST
+  BARBER
+  INVENTORY_MANAGER
+}
+
+model StaffPermission {
+  workerId String @id
+  worker WorkerProfile @relation(fields:[workerId], references:[id], onDelete:Cascade)
+  role StaffRole
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+enum MovementType {
+ STOCK_IN
+ STOCK_OUT
+ SALE
+ RETURN
+ ADJUSTMENT
+ TRANSFER
+ DAMAGED
+ EXPIRED
+}
+
+model InventoryTransaction {
+ kind MovementType @default(ADJUSTMENT)
+ reference String?
+ @@unique([productId,reference])
+  id String @id @default(cuid())
+  salonId String
+  salon Salon @relation(fields:[salonId], references:[id], onDelete:Restrict)
+  productId String
+  product Product @relation(fields:[productId], references:[id], onDelete:Restrict)
+  actorId String
+  actor User @relation(fields:[actorId], references:[id], onDelete:Restrict)
+  delta Int
+  reason String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  @@index([salonId,createdAt])
+  @@index([productId,createdAt])
+}
+
+enum QueueStatus {
+ WAITING
+ CALLED
+ IN_SERVICE
+ COMPLETED
+ SKIPPED
+ CANCELLED
+ EXPIRED
+}
+
+model QueueEntry {
+ id String @id @default(cuid())
+ token Int @unique @default(autoincrement())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ customerId String?
+ customer User? @relation(fields:[customerId],references:[id],onDelete:Restrict)
+ guest String?
+ workerId String?
+ worker WorkerProfile? @relation(fields:[workerId],references:[id],onDelete:Restrict)
+ serviceId String
+ service Service @relation(fields:[serviceId],references:[id],onDelete:Restrict)
+ duration Int
+ day String
+ status QueueStatus @default(WAITING)
+ startedAt DateTime? @db.Timestamptz(3)
+ endsAt DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ history QueueHistory[]
+ @@index([salonId,day,status])
+ @@index([customerId,createdAt])
+ @@index([workerId,status])
+}
+
+model QueueHistory {
+ id String @id @default(cuid())
+ entryId String
+ entry QueueEntry @relation(fields:[entryId],references:[id],onDelete:Restrict)
+ actorId String
+ actor User @relation(fields:[actorId],references:[id],onDelete:Restrict)
+ status QueueStatus
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([entryId,createdAt])
+}
+
+enum ProposalStatus {
+ PENDING
+ CONFIRMED
+ DECLINED
+ SUPERSEDED
+}
+
+model AppointmentReschedule {
+ id String @id @default(cuid())
+ bookingId String
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ requestedBy String
+ requester User @relation(fields:[requestedBy],references:[id],onDelete:Restrict)
+ workerId String
+ worker WorkerProfile @relation(fields:[workerId],references:[id],onDelete:Restrict)
+ previousStart DateTime @db.Timestamptz(3)
+ proposedStart DateTime @db.Timestamptz(3)
+ revision Int
+ status ProposalStatus @default(PENDING)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([bookingId,status])
+}
+
+model AppointmentWaitlist {
+ id String @id @default(cuid())
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Restrict)
+ serviceId String
+ service Service @relation(fields:[serviceId],references:[id],onDelete:Restrict)
+ day String
+ active Boolean @default(true)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@unique([customerId,serviceId,day])
+ @@index([serviceId,day,active])
+}
+
+model LoyaltyProgram {
+ salonId String @id
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ enabled Boolean @default(true)
+ spend Int
+ earn Int
+ firstBonus Int
+ redeem Int
+ discount Int
+ expiryDays Int
+ accounts LoyaltyAccount[]
+ tiers LoyaltyTier[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model LoyaltyTier {
+ id String @id @default(cuid())
+ salonId String
+ program LoyaltyProgram @relation(fields:[salonId],references:[salonId],onDelete:Restrict)
+ name String
+ threshold Int
+ @@unique([salonId,name])
+}
+
+model LoyaltyAccount {
+ id String @id @default(cuid())
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Restrict)
+ salonId String
+ program LoyaltyProgram @relation(fields:[salonId],references:[salonId],onDelete:Restrict)
+ ledger LoyaltyTransaction[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@unique([customerId,salonId])
+}
+
+enum RewardType {
+ REVERSE
+ EARN
+ REDEEM
+ REFUND
+ EXPIRE
+}
+
+model LoyaltyTransaction {
+ id String @id @default(cuid())
+ accountId String
+ account LoyaltyAccount @relation(fields:[accountId],references:[id],onDelete:Restrict)
+ bookingId String?
+ booking Booking? @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ orderId String?
+ order ProductOrder? @relation(fields:[orderId],references:[id],onDelete:Restrict)
+ membershipId String?
+ membership CustomerMembership? @relation(fields:[membershipId],references:[id],onDelete:Restrict)
+ @@unique([accountId,orderId,kind])
+ @@unique([membershipId,kind])
+ kind RewardType
+ points Int
+ discount Decimal @default(0) @db.Decimal(12,2)
+ expiresAt DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([bookingId,kind])
+ @@index([accountId,createdAt])
+}
+
+model MembershipPlan {
+ id String @id @default(cuid())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ name String
+ pricePaise Int
+ validityDays Int
+ credits Int
+ discountPercent Int
+ active Boolean @default(true)
+ services Service[]
+ members CustomerMembership[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([salonId,active])
+}
+
+enum MembershipStatus {
+ PENDING_PAYMENT
+ ACTIVE
+ EXPIRED
+ CANCELLED
+ SUSPENDED
+}
+
+model CustomerMembership {
+ points LoyaltyTransaction[]
+ refunds PaymentRefund[]
+ id String @id @default(cuid())
+ planId String
+ plan MembershipPlan @relation(fields:[planId],references:[id],onDelete:Restrict)
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Restrict)
+ status MembershipStatus @default(PENDING_PAYMENT)
+ orderId String? @unique
+ paymentId String? @unique
+ requestId String @unique
+ startsAt DateTime? @db.Timestamptz(3)
+ expiresAt DateTime? @db.Timestamptz(3)
+ paidAt DateTime? @db.Timestamptz(3)
+ remaining Int
+ usages MembershipUsage[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([customerId,status])
+ @@index([planId,status])
+}
+
+model MembershipUsage {
+ id String @id @default(cuid())
+ membershipId String
+ membership CustomerMembership @relation(fields:[membershipId],references:[id],onDelete:Restrict)
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ discount Decimal @db.Decimal(12,2)
+ credit Boolean
+ reversedAt DateTime? @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([membershipId])
+}
+
+model Coupon {
+ id String @id @default(cuid())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ code String
+ percent Boolean
+ value Int
+ maximum Int
+ minimum Int
+ start DateTime @db.Timestamptz(3)
+ end DateTime @db.Timestamptz(3)
+ usageLimit Int
+ perCustomer Int
+ firstOnly Boolean
+ membersOnly Boolean
+ active Boolean @default(true)
+ services Service[]
+ uses CouponRedemption[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@unique([salonId,code])
+}
+
+model CouponRedemption {
+ id String @id @default(cuid())
+ couponId String
+ coupon Coupon @relation(fields:[couponId],references:[id],onDelete:Restrict)
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Restrict)
+ bookingId String @unique
+ booking Booking @relation(fields:[bookingId],references:[id],onDelete:Restrict)
+ discount Decimal @db.Decimal(12,2)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([couponId,customerId])
+}
+
+model WorkerPortfolio {
+ id String @id @default(cuid())
+ workerId String
+ worker WorkerProfile @relation(fields:[workerId],references:[id],onDelete:Restrict)
+ title String
+ category String
+ description String
+ tags String[]
+ before String?
+ photo String
+ consentAt DateTime @db.Timestamptz(3)
+ published Boolean @default(true)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([workerId,published,createdAt])
+}
+
+model SavedStylist {
+ workerId String
+ worker WorkerProfile @relation(fields:[workerId],references:[id],onDelete:Cascade)
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@id([customerId,workerId])
+}
+
+model NotificationPreference {
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Cascade)
+ customerId String
+ customer User @relation(fields:[customerId],references:[id],onDelete:Cascade)
+ marketing Boolean @default(false)
+ birthday String?
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@id([customerId,salonId])
+}
+
+model Supplier {
+ id String @id @default(cuid())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ name String
+ batches InventoryBatch[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@unique([salonId,name])
+}
+
+model InventoryBatch {
+ id String @id @default(cuid())
+ productId String
+ product Product @relation(fields:[productId],references:[id],onDelete:Restrict)
+ supplierId String
+ supplier Supplier @relation(fields:[supplierId],references:[id],onDelete:Restrict)
+ batch String
+ expires String?
+ quantity Int
+ cost Decimal @db.Decimal(12,2)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@unique([productId,batch])
+}
+
+model Expense {
+ id String @id @default(cuid())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ category String
+ amount Decimal @db.Decimal(12,2)
+ day String
+ note String
+ requestId String @unique
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([salonId,day])
+}
+
+enum TicketStatus {
+ OPEN
+ IN_PROGRESS
+ WAITING_FOR_CUSTOMER
+ RESOLVED
+ CLOSED
+}
+enum TicketPriority {
+ LOW
+ NORMAL
+ HIGH
+ URGENT
+}
+model SupportTicket {
+ id String @id @default(cuid())
+ salonId String
+ salon Salon @relation(fields:[salonId],references:[id],onDelete:Restrict)
+ customerId String
+ customer User @relation("Opened",fields:[customerId],references:[id],onDelete:Restrict)
+ assigneeId String?
+ assignee User? @relation("Assigned",fields:[assigneeId],references:[id],onDelete:Restrict)
+ category String
+ status TicketStatus @default(OPEN)
+ priority TicketPriority @default(NORMAL)
+ escalated Boolean @default(false)
+ messages SupportMessage[]
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @db.Timestamptz(3)
+ @@index([salonId,updatedAt])
+ @@index([customerId,updatedAt])
+}
+
+model SupportMessage {
+ id String @id @default(cuid())
+ ticketId String
+ ticket SupportTicket @relation(fields:[ticketId],references:[id],onDelete:Restrict)
+ authorId String
+ author User @relation(fields:[authorId],references:[id],onDelete:Restrict)
+ body String
+ image String?
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([ticketId,createdAt])
+}
+
+model PaymentRefund {
+ id String @id
+ orderId String?
+ order ProductOrder? @relation(fields:[orderId],references:[id],onDelete:Restrict)
+ membershipId String?
+ membership CustomerMembership? @relation(fields:[membershipId],references:[id],onDelete:Restrict)
+ amountPaise Int
+ processedAt DateTime @db.Timestamptz(3)
+ createdAt DateTime @default(now()) @db.Timestamptz(3)
+ @@index([orderId,processedAt])
+ @@index([membershipId,processedAt])
 }

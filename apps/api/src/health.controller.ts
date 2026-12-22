@@ -26,7 +26,7 @@ export class HealthController {
 
     return {
       data: {
-        status: 'ok',
+        status: dbStatus==='connected'?'ok':'degraded',
         service: 'stylehub-api',
         database: dbStatus,
         redis: this.redis.isReady() ? 'connected' : 'standby',
