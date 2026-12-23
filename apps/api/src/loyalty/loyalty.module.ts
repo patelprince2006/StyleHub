@@ -40,21 +40,27 @@ const ledger = {
   orderBy: [{ createdAt: 'asc' as const }, { id: 'asc' as const }],
 };
 export function balance(
-  rows: (Pick<LoyaltyTransaction, 'kind' | 'points' | 'createdAt' | 'expiresAt' | 'bookingId'> & Partial<Pick<LoyaltyTransaction,'orderId'|'membershipId'>>)[],
+  rows: (Pick<LoyaltyTransaction, 'kind' | 'points' | 'createdAt' | 'expiresAt' | 'bookingId'> &
+    Partial<Pick<LoyaltyTransaction, 'orderId' | 'membershipId'>>)[],
   now = new Date(),
 ) {
   const credits: { amount: number; expires: number }[] = [];
   let earned = 0,
     redeemed = 0;
   const refunded = new Set(rows.filter((r) => r.kind === 'REFUND').map((r) => r.bookingId));
-  const source = (r: typeof rows[number]) => r.orderId ? 'order/'+r.orderId : r.membershipId ? 'membership/'+r.membershipId : 'booking/'+r.bookingId;
-  const reversed = new Set(rows.filter(r=>r.kind==='REVERSE').map(source));
+  const source = (r: (typeof rows)[number]) =>
+    r.orderId
+      ? 'order/' + r.orderId
+      : r.membershipId
+        ? 'membership/' + r.membershipId
+        : 'booking/' + r.bookingId;
+  const reversed = new Set(rows.filter((r) => r.kind === 'REVERSE').map(source));
   let debt = 0;
   for (const r of rows) {
     if (r.kind === 'EARN') {
-      if(reversed.has(source(r))) continue;
+      if (reversed.has(source(r))) continue;
       earned += r.points;
-      const repayment = Math.min(debt,r.points);
+      const repayment = Math.min(debt, r.points);
       debt -= repayment;
       credits.push({
         amount: r.points - repayment,
@@ -83,14 +89,32 @@ export function balance(
     }
   return { available, earned, redeemed, expiring };
 }
-export async function awardPurchase(tx:Prisma.TransactionClient, customerId:string, salonId:string, paise:number, source: {orderId:string}|{membershipId:string}){
- const program=await tx.loyaltyProgram.findUnique({where:{salonId}});
- if(!program?.enabled) return;
- const points=Math.floor(paise/(100*program.spend))*program.earn;
- if(!points) return;
- const key={customerId,salonId};
- const account=await tx.loyaltyAccount.upsert({where:{customerId_salonId:key},create:key,update:{}});
- await tx.loyaltyTransaction.create({data:{accountId:account.id,...source,kind:'EARN',points,expiresAt:new Date(Date.now()+86400000*program.expiryDays)}});
+export async function awardPurchase(
+  tx: Prisma.TransactionClient,
+  customerId: string,
+  salonId: string,
+  paise: number,
+  source: { orderId: string } | { membershipId: string },
+) {
+  const program = await tx.loyaltyProgram.findUnique({ where: { salonId } });
+  if (!program?.enabled) return;
+  const points = Math.floor(paise / (100 * program.spend)) * program.earn;
+  if (!points) return;
+  const key = { customerId, salonId };
+  const account = await tx.loyaltyAccount.upsert({
+    where: { customerId_salonId: key },
+    create: key,
+    update: {},
+  });
+  await tx.loyaltyTransaction.create({
+    data: {
+      accountId: account.id,
+      ...source,
+      kind: 'EARN',
+      points,
+      expiresAt: new Date(Date.now() + 86400000 * program.expiryDays),
+    },
+  });
 }
 export async function earn(tx: Prisma.TransactionClient, b: Booking) {
   const p = await tx.loyaltyProgram.findUnique({

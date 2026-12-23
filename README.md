@@ -324,12 +324,10 @@ docker compose exec api npx prisma migrate deploy --schema apps/api/prisma/schem
 - **Phase 2 (Implemented):** Nearby salon discovery (List + Map + directions), services & pricing catalog, worker schedules/breaks/leaves, live `Asia/Kolkata` slot availability, transactional booking engine with overlap prevention, live open/closed controls, customer/owner/worker booking management, reviews, favorites, and real-time Socket.IO notifications.
 - **Phase 3 (Implemented):** Python FastAPI AI microservice, Face Shape Analysis & Landmark overlay, Virtual Hairstyle Try-On (async jobs + external API connectors & clear demo fallback), Personalized Hairstyle & Weighted Salon Recommendations, StyleHub AI Assistant & Real Product Marketplace (`CartItem`, `ProductOrder`), Private My AI Styles history, and AI-to-Booking integration.
 
-## Phase 5 progress — owner locations
+## Phase 5 business management
 
-In the owner dashboard, choose a location or select **Register another branch**. Save edits before switching because each location opens a fresh form. Expand **Compare branches** for lifetime appointment counts, completed booking value, staff and service counts, stock units and ratings.
+Open the owner dashboard and choose a location. **Compare branches** shows the current account's branches. **Branch operations** covers staff permissions and stock. **Attendance**, **Live queue**, **Finance** and **Analytics** use the selected location. Save work before switching branches. Analytics also supports all owned locations.
 
-The existing owner account groups Salon records through ownerId. No schema change, migration or new environment variable is needed for this increment. The authenticated owner can call GET /salons/branches for summaries and GET /salons/my?branchId=<id> for a filtered profile. Both use the authenticated owner ID. Completed value sums COMPLETED booking price snapshots. It cannot establish cash received, refunds or product revenue.
+Customers can review proposed changes, rewards, orders and membership credits in their dashboard. The salon page includes queue entry and portfolios. Staff and managers have branch-specific access. The admin dashboard includes campaign controls and support.
 
-The repository includes discovery, schedules, bookings, reviews, carts, orders and notifications. The audit found no verified payment gateway. Before enabling paid memberships, implement payment verification and idempotent settlement. Branch manager permissions and branch sales reporting remain outstanding. The remaining Phase 5 modules are pending.
-
-Verification covered TypeScript, shared tests, 27 API tests including two branch service tests, the web smoke test and production builds. Branch tests inspect query scope using Prisma doubles. Live database migration status and browser workflows remain unverified.
+Read the [implementation and test report](docs/phase-5.md) for migration order, API routes, payment rules, configuration, backup and release steps, and current limitations. Run migrations against a designated development database before starting. The new modules run without Phase 4. Payment activation requires server-side verification. The scheduled reminder scan defaults to off.

@@ -62,6 +62,19 @@ describe('StyleHub API Integration & RBAC Tests', () => {
     await app.close();
   });
 
+  it('serves the public API root and retains the readiness endpoint', async () => {
+    for (const path of ['/api', '/api/']) {
+      const root = await request(app.getHttpServer()).get(path).expect(200);
+      expect(root.body.data).toEqual({
+        service: 'stylehub-api',
+        health: '/api/health',
+        docs: '/api/docs',
+      });
+    }
+    const health = await request(app.getHttpServer()).get('/api/health').expect(200);
+    expect(health.body.data.service).toBe('stylehub-api');
+  });
+
   it('rejects unauthenticated access to protected routes', async () => {
     await request(app.getHttpServer()).get('/api/users/profile').expect(401);
     await request(app.getHttpServer()).get('/api/admin/dashboard').expect(401);
@@ -96,6 +109,8 @@ describe('StyleHub API Integration & RBAC Tests', () => {
       })
       .expect(201);
 
+    expect(custRes.body.data).not.toHaveProperty('refreshToken');
+    expect(custRes.headers['set-cookie'][0]).toMatch(/HttpOnly/i);
     customerToken = custRes.body.data.accessToken;
     expect(custRes.body.data.user.role).toBe('CUSTOMER');
 

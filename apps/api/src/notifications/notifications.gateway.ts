@@ -14,6 +14,7 @@ import { Server, Socket } from 'socket.io';
 import { PrismaService } from '../prisma/prisma.service';
 
 interface SocketUserPayload {
+  exp: number;
   sub: string;
   email: string;
   role: string;
@@ -23,15 +24,11 @@ interface SocketUserPayload {
 @WebSocketGateway({
   namespace: '/notifications',
   cors: {
-    origin: (process.env.CORS_ORIGIN || 'http://localhost:3000')
-      .split(',')
-      .map((o) => o.trim()),
+    origin: (process.env.CORS_ORIGIN || 'http://localhost:3000').split(',').map((o) => o.trim()),
     credentials: true,
   },
 })
-export class NotificationsGateway
-  implements OnGatewayConnection, OnGatewayDisconnect
-{
+export class NotificationsGateway implements OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -59,8 +56,26 @@ export class NotificationsGateway
         secret,
       });
 
-      const account=await this.prisma.user.findUnique({where:{id:payload.sub},select:{isActive:true,role:true}});
-      if(!account?.isActive||account.role!==payload.role){client.disconnect(true);return}
+      const account = await this.prisma.user.findUnique({
+        where: { id: payload.sub },
+        select: { isActive: true, role: true },
+      });
+      if (!account?.isActive || account.role !== payload.role) {
+        client.disconnect(true);
+        return;
+      }
+      const remaining = payload.exp * 1000 - Date.now();
+      if (!client.connected || !Number.isFinite(remaining) || remaining <= 0) {
+        client.disconnect(true);
+        return;
+      }
+      client.data.expiration = setTimeout(
+        () => {
+          client.emit('session:expired');
+          client.disconnect(true);
+        },
+        Math.min(remaining, 2147483647),
+      );
       client.data.user = payload;
       await client.join(`user:${payload.sub}`);
 
@@ -88,6 +103,7 @@ export class NotificationsGateway
   }
 
   handleDisconnect(client: Socket) {
+    clearTimeout(client.data?.expiration);
     if (client.data?.user?.sub) {
       this.logger.debug(`Socket disconnected for user ${client.data.user.sub}`);
     }

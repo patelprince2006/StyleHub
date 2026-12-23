@@ -5,6 +5,42 @@ import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+function worksheet(rows: (string | number)[][]) {
+  const cells = rows
+    .map(
+      (row) =>
+        '<Row>' +
+        row
+          .map(
+            (cell) =>
+              '<Cell><Data ss:Type="' +
+              (typeof cell === 'number' ? 'Number' : 'String') +
+              '">' +
+              String(cell)
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;') +
+              '</Data></Cell>',
+          )
+          .join('') +
+        '</Row>',
+    )
+    .join('');
+  const ns = 'urn:schemas-microsoft-com:office:spreadsheet';
+  const xml =
+    '<?xml version="1.0" encoding="UTF-8"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns="' +
+    ns +
+    '" xmlns:ss="' +
+    ns +
+    '"><Worksheet ss:Name="Statement"><Table>' +
+    cells +
+    '</Table></Worksheet></Workbook>';
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([xml], { type: 'application/vnd.ms-excel' }));
+  link.download = 'stylehub-statement.xml';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
 export function Finance({ id, name }: { id: string; name: string }) {
   const today = getTodayIstDateString();
   const [start, from] = useState(today.slice(0, 8) + '01'),
@@ -26,10 +62,16 @@ export function Finance({ id, name }: { id: string; name: string }) {
   const data = q.data;
   const rows = data
     ? Object.entries({
+        'Gross value before discounts': data.gross,
         'Completed services after discounts': data.appointments,
         'Confirmed products': data.products,
         'Service discounts and covered value': data.discounts,
         'Razorpay memberships captured': data.captured,
+        'Of product sales, verified': data.paidProducts,
+        'Refunds processed': data.returned,
+        'Net verified payments': data.netVerified,
+        'Pending product payments (excluded)': data.pending,
+        'Net after discounts and refunds': data.net,
         Expenses: data.costs,
         'Estimated operating result': data.estimated,
       })
@@ -37,9 +79,7 @@ export function Finance({ id, name }: { id: string; name: string }) {
   const csv = [
     'Start,End,Category,INR',
     ...rows.map(([k, v]) => [start, end, k, v].join(',')),
-    ...(data?.expenses.map((e) =>
-      [e.day, e.day, e.category, e.amount].join(','),
-    ) ?? []),
+    ...(data?.expenses.map((e) => [e.day, e.day, e.category, e.amount].join(',')) ?? []),
   ].join('\r\n');
   return (
     <Card>
@@ -48,25 +88,17 @@ export function Finance({ id, name }: { id: string; name: string }) {
         <div className="flex flex-wrap gap-3">
           <label>
             From
-            <Input
-              type="date"
-              value={start}
-              onChange={(e) => from(e.target.value)}
-            />
+            <Input type="date" value={start} onChange={(e) => from(e.target.value)} />
           </label>
           <label>
             Through
-            <Input
-              type="date"
-              value={end}
-              onChange={(e) => to(e.target.value)}
-            />
+            <Input type="date" value={end} onChange={(e) => to(e.target.value)} />
           </label>
         </div>
         <p className="text-sm">
-          Management estimate in INR. Services and products assume collection.
-          Only captured memberships count as verified payments. Suspended terms
-          are excluded. Enter supplier costs here once to include them.
+          Management estimate in INR. Services and offline orders assume collection. Verified
+          payments include captured product and membership payments less refunds. Enter supplier
+          expenses once.
         </p>
         {q.isError ? (
           <p role="alert">{q.error.message}</p>
@@ -78,13 +110,54 @@ export function Finance({ id, name }: { id: string; name: string }) {
               {rows.map(([k, v]) => (
                 <div className="rounded-xl bg-elevated p-4" key={k}>
                   <dt className="text-sm">{k}</dt>
-                  <dd className="text-xl text-champagne">
-                    {v.toLocaleString('en-IN')}
-                  </dd>
+                  <dd className="text-xl text-champagne">{v.toLocaleString('en-IN')}</dd>
                 </div>
               ))}
             </dl>
-            <div className="flex items-center gap-4 print:hidden">
+            {data.monthly.length > 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <caption className="mb-2 text-left">Monthly comparison in INR</caption>
+                  <thead>
+                    <tr>
+                      <th>Month</th>
+                      <th>Net</th>
+                      <th>Expenses</th>
+                      <th>Result</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.monthly.map((r) => (
+                      <tr key={r.month}>
+                        <td>{r.month}</td>
+                        <td>{r.net}</td>
+                        <td>{r.costs}</td>
+                        <td>{r.result}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-4 print:hidden">
+              <Button
+                variant="outline"
+                onClick={() =>
+                  worksheet([
+                    [name, start, end],
+                    ['Metric', 'INR'],
+                    ...rows,
+                    [],
+                    ['Month', 'Net', 'Expenses', 'Result'],
+                    ...data.monthly.map((r) => [r.month, r.net, r.costs, r.result]),
+                    [],
+                    ['Day', 'Expense', 'INR'],
+                    ...data.expenses.map((e) => [e.day, e.category, Number(e.amount)]),
+                  ])
+                }
+              >
+                Excel XML
+              </Button>
               <a
                 className="text-champagne"
                 download={'statement-' + start + '.csv'}
@@ -119,11 +192,7 @@ export function Finance({ id, name }: { id: string; name: string }) {
             );
           }}
         >
-          <select
-            name="category"
-            aria-label="Expense type"
-            className="rounded-xl bg-elevated p-3"
-          >
+          <select name="category" aria-label="Expense type" className="rounded-xl bg-elevated p-3">
             {[
               'Salary',
               'Rent',
@@ -137,13 +206,7 @@ export function Finance({ id, name }: { id: string; name: string }) {
               <option key={c}>{c}</option>
             ))}
           </select>
-          <Input
-            name="day"
-            type="date"
-            defaultValue={today}
-            aria-label="Expense date"
-            required
-          />
+          <Input name="day" type="date" defaultValue={today} aria-label="Expense date" required />
           <Input
             name="amount"
             type="number"
@@ -153,12 +216,7 @@ export function Finance({ id, name }: { id: string; name: string }) {
             placeholder="Amount in INR"
             required
           />
-          <Input
-            name="note"
-            maxLength={160}
-            placeholder="Description"
-            aria-label="Description"
-          />
+          <Input name="note" maxLength={160} placeholder="Description" aria-label="Description" />
           <Button disabled={m.isPending}>Record expense</Button>
           {m.isError ? m.error.message : m.isSuccess ? 'Expense saved' : ''}
         </form>

@@ -23,10 +23,14 @@ it('restores cancelled redemptions without extending expiry', () => {
   expect(balance(rows, new Date(101)).available).toBe(0);
 });
 
-it('reverses only the refunded purchase and offsets points already used',()=>{
- const purchase={...earn,bookingId:null,orderId:'order'};
- const reversal={...purchase,kind:'REVERSE' as const,points:-100};
- const rows=[purchase,used,reversal];
- expect(balance(rows,new Date(80)).available).toBe(0);
- expect(balance([...rows,{...earn,createdAt:new Date(75)}],new Date(80))).toMatchObject({available:70,earned:100,redeemed:30});
+it('reverses only the refunded purchase and offsets points already used', () => {
+  const purchase = { ...earn, bookingId: null, orderId: 'order' };
+  const reversal = { ...purchase, kind: 'REVERSE' as const, points: -100 };
+  const rows = [purchase, used, reversal];
+  expect(balance(rows, new Date(80)).available).toBe(0);
+  expect(balance([...rows, { ...earn, createdAt: new Date(75) }], new Date(80))).toMatchObject({
+    available: 70,
+    earned: 100,
+    redeemed: 30,
+  });
 });

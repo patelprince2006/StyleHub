@@ -268,6 +268,15 @@ describe('StyleHub Phase 2 Discovery, Availability, Bookings & Notifications Tes
       .expect(200);
     expect(acceptRes.body.data.status).toBe(BookingStatus.ACCEPTED);
 
+    await request(app.getHttpServer())
+      .patch(`/api/bookings/${bookingId}/no-show`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(400);
+    await request(app.getHttpServer())
+      .get(`/api/bookings/${bookingId}/alternatives?date=${acceptRes.body.data.bookingDate}`)
+      .set('Authorization', `Bearer ${ownerToken}`)
+      .expect(200);
+
     // Reschedule to 16:00 IST
     const reschedRes = await request(app.getHttpServer())
       .patch(`/api/bookings/${bookingId}/reschedule`)

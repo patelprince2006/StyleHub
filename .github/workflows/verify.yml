@@ -28,3 +28,6 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      - run: node apps/api/test/settlement-postgres.cjs
+        env:
+          STYLEHUB_TEST_DATABASE_URL: postgresql://postgres:ci_local@127.0.0.1:5432/postgres

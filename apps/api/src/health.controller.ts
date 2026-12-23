@@ -5,7 +5,7 @@ import { PrismaService } from './prisma/prisma.service';
 import { RedisService } from './redis/redis.service';
 
 @ApiTags('Health')
-@Controller('health')
+@Controller()
 export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
@@ -14,6 +14,15 @@ export class HealthController {
 
   @Public()
   @Get()
+  @ApiOperation({ summary: 'StyleHub API entry point' })
+  index() {
+    return {
+      data: { service: 'stylehub-api', health: '/api/health', docs: '/api/docs' },
+    };
+  }
+
+  @Public()
+  @Get('health')
   @ApiOperation({ summary: 'API, PostgreSQL, and Redis readiness health check' })
   async check() {
     let dbStatus = 'disconnected';
@@ -26,7 +35,7 @@ export class HealthController {
 
     return {
       data: {
-        status: dbStatus==='connected'?'ok':'degraded',
+        status: dbStatus === 'connected' ? 'ok' : 'degraded',
         service: 'stylehub-api',
         database: dbStatus,
         redis: this.redis.isReady() ? 'connected' : 'standby',

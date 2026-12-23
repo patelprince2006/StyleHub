@@ -56,6 +56,7 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
   const [rejectReason, setRejectReason] = useState('');
   const [reschedTarget, setReschedTarget] = useState<BookingDto | null>(null);
   const [reschedDate, setReschedDate] = useState(() => getTodayIstDateString());
+  const [stylist, setStylist] = useState('');
   const [reschedTime, setReschedTime] = useState('');
 
   const bookingsQuery = useQuery({
@@ -77,16 +78,11 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
       salonId,
       reschedDate,
       reschedTarget?.serviceId,
-      reschedTarget?.workerId,
+      reschedTarget?.id,
     ],
     queryFn: async () =>
       (
-        await apiClient.availability.getSlots({
-          salonId,
-          date: reschedDate,
-          serviceId: reschedTarget!.serviceId,
-          workerId: reschedTarget!.workerId,
-        })
+        await apiClient.bookings.alternatives(reschedTarget!.id, reschedDate)
       ).data,
     enabled: Boolean(reschedTarget && reschedDate),
   });
@@ -152,6 +148,12 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
     },
   });
 
+  const missed = useMutation({
+    mutationFn: apiClient.bookings.noShow,
+    onSuccess: refreshBookings,
+    onError: (err) => toast({ variant:'error',title:'Cannot record a missed appointment',message:err.message }),
+  });
+
   const completeMutation = useMutation({
     mutationFn: (id: string) => apiClient.bookings.complete(id),
     onSuccess: async () => {
@@ -169,6 +171,7 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
       apiClient.bookings.reschedule(reschedTarget!.id, {
         bookingDate: reschedDate,
         startTime: reschedTime,
+        workerId: stylist,
       }),
     onSuccess: async () => {
       setReschedTarget(null);
@@ -212,6 +215,9 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
           <CheckCircle2 className="h-3.5 w-3.5" />
           Complete
         </Button>
+      )}
+      {b.status===BookingStatus.ACCEPTED && Date.parse(b.endTimeUtc)<=Date.now() && (
+        <Button size="sm" variant="outline" disabled={missed.isPending} onClick={()=>{if(window.confirm('Record a missed appointment? Applied benefits will stay used.')) missed.mutate(b.id)}}>No-show</Button>
       )}
       {(b.status === BookingStatus.PENDING || b.status === BookingStatus.ACCEPTED) && (
         <>
@@ -507,7 +513,7 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
                     <button
                       key={s.startTime}
                       type="button"
-                      onClick={() => setReschedTime(s.startTime)}
+                      onClick={() => {setReschedTime(s.startTime); setStylist(s.availableWorkers.find(w=>w.id===reschedTarget?.workerId)?.id ?? s.availableWorkers[0]?.id ?? '');}}
                       className={cn(
                         'rounded-xl border py-2 text-xs font-semibold transition-colors',
                         reschedTime === s.startTime
@@ -521,12 +527,17 @@ export function OwnerAppointmentsPanel({ salonId }: OwnerAppointmentsPanelProps)
                 </div>
               )}
             </div>
+            {reschedTime && <label className="block">Available stylist
+              <select className="ml-2 rounded-xl bg-elevated p-2" value={stylist} onChange={e=>setStylist(e.target.value)}>
+                {reschedAvailQuery.data?.slots.find(s=>s.startTime===reschedTime)?.availableWorkers.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}
+              </select>
+            </label>}
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setReschedTarget(null)}>
                 Close
               </Button>
               <Button
-                disabled={!reschedTime || reschedMutation.isPending}
+                disabled={!reschedTime || !stylist || reschedMutation.isPending}
                 onClick={() => reschedMutation.mutate()}
               >
                 Send proposal

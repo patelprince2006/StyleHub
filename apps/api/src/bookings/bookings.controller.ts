@@ -212,6 +212,20 @@ export class BookingsController {
     };
   }
 
+  @Get(':id/alternatives')
+  @Roles(UserRole.SALON_OWNER,UserRole.WORKER)
+  @ApiOperation({summary:'All qualified workers and times for the original appointment duration'})
+  async alternatives(@Param('id') id:string,@CurrentUser() user:RequestUser,@Query('date',new ZodValidationPipe(z.string().date())) date:string){
+    return {data:await this.bookingsService.alternatives(id,user,date)};
+  }
+
+  @Patch(':id/no-show')
+  @Roles(UserRole.SALON_OWNER,UserRole.WORKER)
+  @ApiOperation({summary:'Report a missed accepted appointment after its scheduled end'})
+  async noShow(@Param('id') id:string,@CurrentUser() user:RequestUser){
+    return {data:await this.bookingsService.noShow(id,user)};
+  }
+
   @Patch(':id/complete')
   @Roles(UserRole.SALON_OWNER, UserRole.WORKER)
   @ApiOperation({ summary: 'Mark an ACCEPTED booking as COMPLETED' })

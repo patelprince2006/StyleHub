@@ -77,7 +77,7 @@ export class AuthController {
     this.setRefreshCookie(res, result.refreshToken);
     return {
       message: 'Account created successfully',
-      data: result,
+      data: { user: result.user, accessToken: result.accessToken },
     };
   }
 
@@ -104,7 +104,7 @@ export class AuthController {
     this.setRefreshCookie(res, result.refreshToken);
     return {
       message: 'Signed in successfully',
-      data: result,
+      data: { user: result.user, accessToken: result.accessToken },
     };
   }
 
@@ -123,7 +123,7 @@ export class AuthController {
     this.setRefreshCookie(res, result.refreshToken);
     return {
       message: 'Session refreshed',
-      data: result,
+      data: { user: result.user, accessToken: result.accessToken },
     };
   }
 

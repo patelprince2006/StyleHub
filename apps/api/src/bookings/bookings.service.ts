@@ -450,7 +450,7 @@ export class BookingsService {
     }
 
     const updated = await this.prisma.booking.update({
-      where: { id: bookingId },
+      where: { id: bookingId, status: BookingStatus.PENDING, updatedAt:booking.updatedAt },
       data: { status: BookingStatus.ACCEPTED },
       include: BOOKING_INCLUDE,
     });
@@ -967,6 +967,25 @@ export class BookingsService {
       });
     await this.alertWaitlist(booking);
     this.notificationsService.emitBookingEventToSalon(updated.salonId, updated);
+    return updated;
+  }
+
+  async alternatives(bookingId:string, requester:{id:string;role:UserRole},date:string) {
+    const b=await this.loadAndAuthorizeManager(bookingId,requester);
+    if(b.status!=='PENDING'&&b.status!=='ACCEPTED') throw new BadRequestException('Appointment closed');
+    return this.availabilityService.getAvailableSlots({salonId:b.salonId,serviceId:b.serviceId,date,excludeBookingId:b.id,durationOverride:b.durationSnapshot});
+  }
+
+  async noShow(bookingId:string,requester:{id:string;role:UserRole}) {
+    const b=await this.loadAndAuthorizeManager(bookingId,requester);
+    if(b.status!=='ACCEPTED'||+b.endTimeUtc>Date.now()) throw new BadRequestException('Only after an accepted appointment ends');
+    const updated=await this.prisma.$transaction(async tx=>{
+      const result=await tx.booking.update({where:{id:b.id,status:'ACCEPTED',updatedAt:b.updatedAt},data:{status:'NO_SHOW'},include:BOOKING_INCLUDE});
+      await tx.appointmentReschedule.updateMany({where:{bookingId,status:'PENDING'},data:{status:'SUPERSEDED'}});
+      return result;
+    });
+    await this.notificationsService.notifyUser({userId:b.customerId,type:NotificationType.SYSTEM,title:'Missed appointment',message:b.salon.name+' marked your '+b.bookingDate+' appointment as missed. Contact support if this is incorrect.',bookingId,salonId:b.salonId,bookingPayload:updated});
+    this.notificationsService.emitBookingEventToSalon(b.salonId,updated);
     return updated;
   }
 

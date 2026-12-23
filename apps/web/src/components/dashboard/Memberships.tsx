@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
 type Checkout = new (options: Record<string, unknown>) => { open: () => void };
-async function purchase(plan: string) {
+async function purchase(plan: string, product = false) {
   const browser = window as Window & { Razorpay?: Checkout };
   if (!browser.Razorpay)
     await new Promise<void>((resolve, reject) => {
@@ -18,7 +18,9 @@ async function purchase(plan: string) {
       document.head.appendChild(script);
     });
   if (!browser.Razorpay) throw new Error('Unable to initialize checkout');
-  const { id, ...order } = (await apiClient.orderPlan(plan)).data;
+  const { id, ...order } = (
+    await (product ? apiClient.productPayment(plan) : apiClient.orderPlan(plan))
+  ).data;
   const Razorpay = browser.Razorpay;
   const proof = await new Promise((resolve, reject) =>
     new Razorpay({
@@ -26,17 +28,16 @@ async function purchase(plan: string) {
       name: 'StyleHub',
       handler: resolve,
       modal: {
-        ondismiss: () =>
-          reject(new Error('Checkout closed. Payment is unconfirmed.')),
+        ondismiss: () => reject(new Error('Checkout closed. Payment is unconfirmed.')),
       },
     }).open(),
   );
-  const result = await apiClient.verifyPlan(id, proof);
-  if (!result.data.verified)
-    throw new Error('Waiting for payment verification');
+  const result = await (product
+    ? apiClient.verifyProduct(id, proof)
+    : apiClient.verifyPlan(id, proof));
+  if (!result.data.verified) throw new Error('Waiting for payment verification');
 }
-const date = (s: string) =>
-  new Date(s).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
+const date = (s: string) => new Date(s).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' });
 export function Memberships({ id }: { id?: string }) {
   const { user } = useAuth();
   const owner = user?.role === 'SALON_OWNER';
@@ -69,8 +70,7 @@ export function Memberships({ id }: { id?: string }) {
   });
   const q = id ? plans : mine;
   if (q.isPending) return <p>Loading memberships...</p>;
-  if (q.isError)
-    return <Button onClick={() => q.refetch()}>Retry memberships</Button>;
+  if (q.isError) return <Button onClick={() => q.refetch()}>Retry memberships</Button>;
   const paid = plans.data?.members ?? [];
   return (
     <Card className="mb-6">
@@ -86,9 +86,7 @@ export function Memberships({ id }: { id?: string }) {
         )}
         {owner && id && (
           <details>
-            <summary className="cursor-pointer text-champagne">
-              Create a plan
-            </summary>
+            <summary className="cursor-pointer text-champagne">Create a plan</summary>
             <form
               className="mt-4 grid gap-4 sm:grid-cols-2"
               onSubmit={(e) => {
@@ -115,13 +113,7 @@ export function Memberships({ id }: { id?: string }) {
               </label>
               <label>
                 Price (INR)
-                <Input
-                  type="number"
-                  name="price"
-                  required
-                  min={1}
-                  step="0.01"
-                />
+                <Input type="number" name="price" required min={1} step="0.01" />
               </label>
               <label>
                 Validity in days
@@ -129,24 +121,11 @@ export function Memberships({ id }: { id?: string }) {
               </label>
               <label>
                 Included visits
-                <Input
-                  name="credits"
-                  type="number"
-                  min={1}
-                  max={500}
-                  required
-                />
+                <Input name="credits" type="number" min={1} max={500} required />
               </label>
               <label>
                 Discount after credits (%)
-                <Input
-                  name="discount"
-                  type="number"
-                  min={0}
-                  max={99}
-                  defaultValue={0}
-                  required
-                />
+                <Input name="discount" type="number" min={0} max={99} defaultValue={0} required />
               </label>
               <fieldset>
                 <legend>Included services</legend>
@@ -155,15 +134,12 @@ export function Memberships({ id }: { id?: string }) {
                   : services.data?.length
                     ? services.data.map((s) => (
                         <label className="block" key={s.id}>
-                          <input type="checkbox" name="services" value={s.id} />{' '}
-                          {s.name}
+                          <input type="checkbox" name="services" value={s.id} /> {s.name}
                         </label>
                       ))
                     : 'Add an active service first.'}
               </fieldset>
-              <Button disabled={m.isPending || !services.data?.length}>
-                Publish plan
-              </Button>
+              <Button disabled={m.isPending || !services.data?.length}>Publish plan</Button>
             </form>
           </details>
         )}
@@ -175,15 +151,13 @@ export function Memberships({ id }: { id?: string }) {
             </h3>
             <p>
               {p.credits} visits over {p.validityDays} days for{' '}
-              {p.services.map((s) => s.name).join(', ')}. Then{' '}
-              {p.discountPercent}% off those services.
+              {p.services.map((s) => s.name).join(', ')}. Then {p.discountPercent}% off those
+              services.
             </p>
             {owner ? (
               <Button
                 disabled={m.isPending}
-                onClick={() =>
-                  m.mutate(() => apiClient.togglePlan(p.id, !p.active))
-                }
+                onClick={() => m.mutate(() => apiClient.togglePlan(p.id, !p.active))}
               >
                 {p.active ? 'Deactivate' : 'Activate'}
               </Button>
@@ -201,18 +175,15 @@ export function Memberships({ id }: { id?: string }) {
           <section>
             <h3>
               Captured memberships | INR{' '}
-              {paid.reduce(
-                (n, p) =>
-                  n + (p.status === 'SUSPENDED' ? 0 : p.plan.pricePaise),
-                0,
-              ) / 100}{' '}
+              {paid.reduce((n, p) => n + (p.status === 'SUSPENDED' ? 0 : p.plan.pricePaise), 0) /
+                100}{' '}
               excluding suspended terms
             </h3>
             {paid.map((p) => (
               <p key={p.id}>
                 {p.customer.name} | {p.plan.name} |{' '}
-                {Date.parse(p.expiresAt) < Date.now() ? 'EXPIRED' : p.status} |{' '}
-                {date(p.startsAt)} to {date(p.expiresAt)}
+                {Date.parse(p.expiresAt) < Date.now() ? 'EXPIRED' : p.status} | {date(p.startsAt)}{' '}
+                to {date(p.expiresAt)}
               </p>
             ))}
           </section>
@@ -225,31 +196,128 @@ export function Memberships({ id }: { id?: string }) {
             </h3>
             {p.startsAt && p.expiresAt && (
               <p>
-                {date(p.startsAt)} to {date(p.expiresAt)} | {p.remaining}{' '}
-                credits left
+                {date(p.startsAt)} to {date(p.expiresAt)} | {p.remaining} credits left
               </p>
             )}
             {p.bookings.map((b) => (
               <Button
                 key={b.id}
-                disabled={
-                  m.isPending || (!p.remaining && !p.plan.discountPercent)
-                }
+                disabled={m.isPending || (!p.remaining && !p.plan.discountPercent)}
                 onClick={() => {
-                  if (
-                    window.confirm(
-                      'Apply this benefit to ' + b.serviceNameSnapshot + '?',
-                    )
-                  )
+                  if (window.confirm('Apply this benefit to ' + b.serviceNameSnapshot + '?'))
                     m.mutate(() => apiClient.usePlan(p.id, b.id));
                 }}
               >
-                {p.remaining ? 'Use credit' : 'Apply discount'} |{' '}
-                {b.serviceNameSnapshot} {date(b.startTimeUtc)}
+                {p.remaining ? 'Use credit' : 'Apply discount'} | {b.serviceNameSnapshot}{' '}
+                {date(b.startTimeUtc)}
               </Button>
             ))}
           </section>
         ))}
+      </CardContent>
+    </Card>
+  );
+}
+
+function printInvoice(section: HTMLElement) {
+  const frame = document.createElement('iframe');
+  frame.title = 'Print product invoice';
+  frame.style.cssText = 'position:fixed;left:-10000px;top:0;width:800px;height:900px';
+  document.body.appendChild(frame);
+  const doc = frame.contentDocument!;
+  doc.title = 'StyleHub order invoice';
+  const header = doc.createElement('h1');
+  header.textContent = 'StyleHub | Product invoice';
+  doc.body.appendChild(header);
+  section.querySelectorAll('h3,p').forEach((el) => doc.body.appendChild(doc.importNode(el, true)));
+  frame.contentWindow!.print();
+  setTimeout(() => frame.remove(), 30000);
+}
+
+export function Orders() {
+  const { user } = useAuth();
+  const cache = useQueryClient();
+  const key = ['orders', user?.id];
+  const q = useQuery({
+    queryKey: key,
+    queryFn: async () => (await apiClient.products.myOrders()).data,
+    staleTime: 0,
+  });
+  const change = useMutation({
+    mutationFn: async ({ id, cancel }: { id: string; cancel?: boolean }) => {
+      if (cancel) await apiClient.cancelProduct(id);
+      else await purchase(id, true);
+    },
+    onSettled: () =>
+      Promise.all(
+        [key, ['rewards'], ['products-marketplace']].map((queryKey) =>
+          cache.invalidateQueries({ queryKey }),
+        ),
+      ),
+  });
+  return (
+    <Card>
+      <CardContent className="space-y-4 pt-6">
+        <CardTitle>My product orders</CardTitle>
+        {q.isPending ? (
+          'Loading orders...'
+        ) : q.isError ? (
+          <Button onClick={() => q.refetch()}>Retry orders</Button>
+        ) : !q.data.length ? (
+          'No product orders yet.'
+        ) : (
+          q.data.map((order) => (
+            <section className="space-y-2 border-t border-line pt-4" key={order.id}>
+              <h3>
+                {order.orderCode} | {date(order.createdAt)}
+              </h3>
+              {order.items.map((i) => (
+                <p key={i.id}>
+                  {i.quantity} x {i.productNameSnapshot} at INR {i.unitPriceSnapshot.toFixed(2)}
+                </p>
+              ))}
+              <p className="text-champagne">
+                INR {order.totalAmount.toFixed(2)} |{' '}
+                {order.status === 'CONFIRMED' && order.paidAt
+                  ? 'Payment verified'
+                  : order.status.replaceAll('_', ' ')}
+              </p>
+              {order.status === 'CONFIRMED' && (
+                <Button
+                  variant="outline"
+                  onClick={(e) => printInvoice(e.currentTarget.closest('section')!)}
+                >
+                  Print invoice
+                </Button>
+              )}
+              {order.status === 'AWAITING_PAYMENT' && (
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    disabled={change.isPending}
+                    onClick={() => change.mutate({ id: order.id })}
+                  >
+                    Pay with Razorpay
+                  </Button>
+                  {!order.gatewayOrderId && (
+                    <Button
+                      variant="outline"
+                      disabled={change.isPending}
+                      onClick={() => change.mutate({ id: order.id, cancel: true })}
+                    >
+                      Cancel order
+                    </Button>
+                  )}
+                  <p className="w-full text-sm">
+                    Once checkout opens, contact support for cancellations.
+                  </p>
+                </div>
+              )}
+              {change.isError && change.variables.id === order.id && (
+                <p role="alert">{change.error.message}</p>
+              )}
+            </section>
+          ))
+        )}
       </CardContent>
     </Card>
   );

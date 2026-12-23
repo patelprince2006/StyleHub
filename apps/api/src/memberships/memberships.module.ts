@@ -103,6 +103,94 @@ export class RazorpayService {
     if (!response.ok) throw new BadGatewayException('Payment provider unavailable');
     return (await response.json()) as Record<string, unknown>;
   }
+  private async settleProducts(gatewayOrderId: string, paymentId: string) {
+    const order = await this.db.productOrder.findUnique({
+      where: { gatewayOrderId },
+      include: { items: { include: { product: { select: { salonId: true } } } } },
+    });
+    if (!order) return { verified: false };
+    if (order.paymentId === paymentId) return { verified: order.status === 'CONFIRMED' };
+    const salonId = order.items[0]?.product.salonId;
+    const amount = Math.round(order.totalAmount * 100);
+    if (
+      !salonId ||
+      order.items.some((i) => i.product.salonId !== salonId) ||
+      !captured(await this.request('payments/' + paymentId), gatewayOrderId, paymentId, amount)
+    )
+      throw new ConflictException('Unverified payment');
+    return this.db.$transaction(async (tx) => {
+      const changed = await tx.productOrder.updateMany({
+        where: { id: order.id, paymentId: null, status: 'AWAITING_PAYMENT' },
+        data: { paymentId, paidAt: new Date(), status: 'CONFIRMED' },
+      });
+      if (changed.count) {
+        await awardPurchase(tx, order.userId, salonId, amount, { orderId: order.id });
+        await tx.notification.create({
+          data: {
+            userId: order.userId,
+            salonId,
+            type: 'SYSTEM',
+            title: 'Order paid',
+            message: order.orderCode + ' payment verified.',
+          },
+        });
+      }
+      return { verified: !!changed.count };
+    });
+  }
+  async refund(entity: unknown) {
+    const refund = z
+      .object({
+        id: z.string().regex(/^rfnd_[A-Za-z0-9]+$/),
+        payment_id: z.string().regex(/^pay_[A-Za-z0-9]+$/),
+        amount: z.number().int().positive(),
+        currency: z.literal('INR'),
+        status: z.literal('processed'),
+      })
+      .safeParse(entity);
+    if (!refund.success) throw new ForbiddenException();
+    const { id, payment_id: paymentId, amount } = refund.data;
+    return this.db.$transaction(
+      async (tx) => {
+        if (await tx.paymentRefund.findUnique({ where: { id } })) return { received: true };
+        const member = await tx.customerMembership.findUnique({
+          where: { paymentId },
+          include: { plan: true },
+        });
+        const order = member ? null : await tx.productOrder.findUnique({ where: { paymentId } });
+        if (!member && !order) return { received: false };
+        const source = member ? { membershipId: member.id } : { orderId: order!.id };
+        const prior = await tx.paymentRefund.aggregate({
+          where: source,
+          _sum: { amountPaise: true },
+        });
+        const total = (prior._sum.amountPaise ?? 0) + amount;
+        const gross = member ? member.plan.pricePaise : Math.round(order!.totalAmount * 100);
+        if (total > gross) throw new ConflictException('Refund exceeds payment');
+        await tx.paymentRefund.create({
+          data: { id, ...source, amountPaise: amount, processedAt: new Date() },
+        });
+        // Any refund suspends benefits until reviewed. Physical returns require a separate stock entry.
+        if (member)
+          await tx.customerMembership.update({
+            where: { id: member.id },
+            data: { status: total === gross ? 'CANCELLED' : 'SUSPENDED' },
+          });
+        if (order && total === gross)
+          await tx.productOrder.update({ where: { id: order.id }, data: { status: 'REFUNDED' } });
+        const grants = await tx.loyaltyTransaction.findMany({ where: { ...source, kind: 'EARN' } });
+        for (const grant of grants)
+          await tx.loyaltyTransaction.createMany({
+            data: [
+              { ...source, accountId: grant.accountId, kind: 'REVERSE', points: -grant.points },
+            ],
+            skipDuplicates: true,
+          });
+        return { received: true };
+      },
+      { isolationLevel: 'Serializable' },
+    );
+  }
   async settle(orderId: string, paymentId: string) {
     if (!/^pay_[a-zA-Z0-9]+$/.test(paymentId) || !/^order_[a-zA-Z0-9]+$/.test(orderId))
       throw new ForbiddenException();
@@ -110,7 +198,7 @@ export class RazorpayService {
       where: { orderId },
       include: { plan: true },
     });
-    if (!member) return this.settleProducts(orderId,paymentId);
+    if (!member) return this.settleProducts(orderId, paymentId);
     if (member.paymentId === paymentId) return { verified: member.status === 'ACTIVE' };
     const payment = await this.request('payments/' + paymentId);
     if (!captured(payment, orderId, paymentId, member.plan.pricePaise))
@@ -140,7 +228,9 @@ export class RazorpayService {
           },
         });
         if (result.count) {
-          await awardPurchase(tx,member.customerId,member.plan.salonId,member.plan.pricePaise,{membershipId:member.id});
+          await awardPurchase(tx, member.customerId, member.plan.salonId, member.plan.pricePaise, {
+            membershipId: member.id,
+          });
           await tx.notification.create({
             data: {
               type: 'SYSTEM',
@@ -378,6 +468,99 @@ export class MembershipController {
       throw new ForbiddenException();
     return this.gateway.settle(m.orderId, input.razorpay_payment_id);
   }
+  @Post('products/:id/order')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Open or resume checkout for an unpaid branch order' })
+  async productOrder(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    if (!this.gateway.enabled)
+      throw new ServiceUnavailableException('Payment configuration required');
+    const purchase = await this.db.productOrder.findFirst({
+      where: { id, userId: user.id, status: 'AWAITING_PAYMENT', paymentId: null },
+    });
+    if (!purchase) throw new ForbiddenException();
+    const amount = Math.round(purchase.totalAmount * 100);
+    let order_id = purchase.gatewayOrderId;
+    if (!order_id) {
+      const order = await this.gateway.request('orders', { amount, currency: 'INR', receipt: id });
+      if (
+        typeof order.id !== 'string' ||
+        !/^order_[A-Za-z0-9]+$/.test(order.id) ||
+        order.amount !== amount ||
+        order.currency !== 'INR'
+      )
+        throw new BadGatewayException();
+      const changed = await this.db.productOrder.updateMany({
+        where: { id, status: 'AWAITING_PAYMENT', gatewayOrderId: null },
+        data: { gatewayOrderId: order.id },
+      });
+      if (!changed.count) throw new ConflictException('Order changed. Refresh orders.');
+      order_id = order.id;
+    }
+    return { id, order_id, key: this.gateway.key, amount, currency: 'INR' };
+  }
+  @Post('products/:id/verify')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Verify product payment against the saved Razorpay order' })
+  async productVerify(
+    @Param('id') id: string,
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodValidationPipe(receipt)) input: z.infer<typeof receipt>,
+  ) {
+    const order = await this.db.productOrder.findFirst({ where: { id, userId: user.id } });
+    const gatewayId = order?.gatewayOrderId;
+    if (
+      !this.gateway.enabled ||
+      !gatewayId ||
+      !validSignature(
+        gatewayId + '|' + input.razorpay_payment_id,
+        this.gateway.secret,
+        input.razorpay_signature,
+      )
+    )
+      throw new ForbiddenException();
+    return this.gateway.settle(gatewayId, input.razorpay_payment_id);
+  }
+  @Post('products/:id/cancel')
+  @Roles(UserRole.CUSTOMER)
+  @ApiOperation({ summary: 'Cancel before opening payment and return reserved stock once' })
+  async cancel(@Param('id') id: string, @CurrentUser() user: RequestUser) {
+    return this.db.$transaction(async (tx) => {
+      const changed = await tx.productOrder.updateMany({
+        where: {
+          id,
+          userId: user.id,
+          status: 'AWAITING_PAYMENT',
+          paymentId: null,
+          gatewayOrderId: null,
+        },
+        data: { status: 'CANCELLED', cancelledAt: new Date() },
+      });
+      if (!changed.count) throw new ConflictException('Cannot cancel after checkout begins');
+      const order = await tx.productOrder.findUniqueOrThrow({
+        where: { id },
+        include: { items: { orderBy: { productId: 'asc' } } },
+      });
+      for (const item of order.items) {
+        const product = await tx.product.update({
+          where: { id: item.productId },
+          data: { stock: { increment: item.quantity } },
+        });
+        if (product.salonId)
+          await tx.inventoryTransaction.create({
+            data: {
+              actorId: user.id,
+              reference: 'cancel-' + order.id,
+              kind: 'RETURN',
+              reason: 'Cancelled before checkout',
+              delta: item.quantity,
+              salonId: product.salonId,
+              productId: product.id,
+            },
+          });
+      }
+      return { cancelled: true };
+    });
+  }
   @Public()
   @Post('webhook')
   @ApiOperation({ summary: 'Signed Razorpay capture and refund events' })
@@ -397,13 +580,7 @@ export class MembershipController {
       return this.gateway.settle(p.order_id, p.id);
     }
     if (event.event === 'refund.processed') {
-      const paymentId = event.payload?.refund?.entity?.payment_id;
-      if (typeof paymentId !== 'string' || !/^pay_[a-zA-Z0-9]+$/.test(paymentId))
-        throw new ForbiddenException();
-      await this.db.customerMembership.updateMany({
-        where: { paymentId, status: 'ACTIVE' },
-        data: { status: 'SUSPENDED' },
-      });
+      return this.gateway.refund(event.payload?.refund?.entity);
     }
     return { received: true };
   }
@@ -469,5 +646,9 @@ export class MembershipController {
     );
   }
 }
-@Module({ controllers: [MembershipController], providers: [RazorpayService], exports:[RazorpayService] })
+@Module({
+  controllers: [MembershipController],
+  providers: [RazorpayService],
+  exports: [RazorpayService],
+})
 export class MembershipModule {}

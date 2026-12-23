@@ -16,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { SHOWCASE_PRODUCTS } from '@/data/showcase-data';
 import { apiClient, ApiClientError } from '@/lib/api-client';
 import { cn, formatINR } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
@@ -71,9 +70,10 @@ export function ProductShowcase() {
     onSuccess: (res) => {
       toast({
         variant: 'success',
-        title: 'Order Confirmed',
+        title: res.data.status==='AWAITING_PAYMENT'?'Open Orders in your dashboard to pay':'Order Confirmed',
         message: `Order ${res.data.orderCode} placed (${formatINR(res.data.totalAmount)}).`,
       });
+      void queryClient.invalidateQueries({ queryKey: ['products-marketplace'] });
       setInspectProduct(null);
     },
     onError: (err) => {
@@ -85,29 +85,7 @@ export function ProductShowcase() {
     },
   });
 
-  const fallbackProducts: ProductDto[] = SHOWCASE_PRODUCTS.filter(
-    (p) => selectedCategory === 'All' || p.category === selectedCategory,
-  ).map((p) => ({
-    id: p.id,
-    salonId: null,
-    name: p.name,
-    brand: 'StyleHub Apothecary',
-    category: p.category,
-    description: p.tagline,
-    price: Number(p.price.replace(/[^\d.]/g, '')) || 850,
-    volume: p.volume,
-    stock: 15,
-    image: p.image,
-    rating: 4.8,
-    reviewCount: 24,
-    suitableHairTypes: ['MEDIUM'],
-    suitableHairstyles: [],
-    isActive: true,
-  }));
-
-  const dbProducts = productsQuery.data ?? [];
-  const visibleProducts = dbProducts.length > 0 ? dbProducts : fallbackProducts;
-  const isLiveDb = dbProducts.length > 0;
+  const visibleProducts = productsQuery.data ?? [];
 
   return (
     <section
@@ -154,6 +132,7 @@ export function ProductShowcase() {
         </Reveal>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {productsQuery.isPending ? <p>Loading products...</p> : productsQuery.isError ? <Button onClick={()=>productsQuery.refetch()}>Retry products</Button> : !visibleProducts.length && <p>No products in this category yet.</p>}
           {visibleProducts.map((product, index) => (
             <Reveal
               key={product.id}
@@ -278,7 +257,7 @@ export function ProductShowcase() {
                   {inspectProduct.description}
                 </p>
 
-                {isLiveDb && user?.role === UserRole.CUSTOMER ? (
+                {user?.role === UserRole.CUSTOMER ? (
                   <div className="grid grid-cols-2 gap-3 pt-2">
                     <Button
                       variant="outline"

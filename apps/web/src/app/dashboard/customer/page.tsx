@@ -66,7 +66,7 @@ import { QueueHistory } from '@/components/dashboard/LiveQueue';
 import { ApplyCoupon } from '@/components/dashboard/Coupons';
 import { Rewards } from '@/components/dashboard/Rewards';
 import { Changes } from '@/components/dashboard/Changes';
-import { Memberships } from '@/components/dashboard/Memberships';
+import { Memberships, Orders } from '@/components/dashboard/Memberships';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
 
@@ -288,6 +288,7 @@ export default function CustomerDashboardPage() {
 
   const navItems: SidebarNavItem[] = [
     { id: 'support', label: 'Support', icon: <CalendarClock className="h-4 w-4" /> },
+    { id: 'orders', label: 'Orders', icon: <CalendarClock className="h-4 w-4" /> },
     { id: 'memberships', label: 'Memberships', icon: <CalendarClock className="h-4 w-4" /> },
     { id: 'rewards', label: 'Rewards', icon: <CalendarClock className="h-4 w-4" /> },
     { id: 'changes', label: 'Booking changes', icon: <CalendarClock className="h-4 w-4" /> },
@@ -583,6 +584,7 @@ export default function CustomerDashboardPage() {
             </div>
           )}
 
+          {activeTab === 'orders' && <Orders />}
           {activeTab === 'memberships' && <Memberships />}
           {activeTab === 'rewards' && <Rewards />}
           {activeTab === 'changes' && <Changes />}

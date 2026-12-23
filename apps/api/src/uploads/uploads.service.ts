@@ -25,10 +25,10 @@ export class UploadsService {
 
     this.isConfigured = Boolean(
       cloudName &&
-        apiKey &&
-        apiSecret &&
-        cloudName !== 'your_cloud_name' &&
-        apiKey !== 'your_api_key',
+      apiKey &&
+      apiSecret &&
+      cloudName !== 'your_cloud_name' &&
+      apiKey !== 'your_api_key',
     );
 
     if (this.isConfigured) {
@@ -50,6 +50,18 @@ export class UploadsService {
     if (!allowedMimeTypes.includes(file.mimetype)) {
       throw new BadRequestException('Only JPEG, PNG, and WebP images are supported');
     }
+
+    const data = file.buffer;
+    const valid =
+      data?.length >= 12 &&
+      ((file.mimetype === 'image/jpeg' &&
+        data.subarray(0, 3).equals(Buffer.from([255, 216, 255]))) ||
+        (file.mimetype === 'image/png' &&
+          data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
+        (file.mimetype === 'image/webp' &&
+          data.toString('ascii', 0, 4) === 'RIFF' &&
+          data.toString('ascii', 8, 12) === 'WEBP'));
+    if (!valid) throw new BadRequestException('Image content does not match its type');
 
     if (file.size > 5 * 1024 * 1024) {
       throw new BadRequestException('Image size must not exceed 5MB');

@@ -167,7 +167,6 @@ async function request<T>(
 export interface AuthSessionPayload {
   user: AuthUser;
   accessToken: string;
-  refreshToken: string;
 }
 
 export interface DiscoverSalonsParams {
@@ -284,6 +283,13 @@ export const apiClient = {
       products: number;
       discounts: number;
       captured: number;
+      paidProducts: number;
+      returned: number;
+      netVerified: number;
+      gross: number;
+      net: number;
+      pending: number;
+      monthly: { month: string; net: number; costs: number; result: number }[];
       costs: number;
       estimated: number;
       expenses: { id: string; category: string; day: string; note: string; amount: string }[];
@@ -378,6 +384,9 @@ export const apiClient = {
     request('/memberships/plans/' + id, { method: 'POST', body: JSON.stringify(data) }),
   togglePlan: (id: string, active: boolean) =>
     request('/memberships/plans/' + id, { method: 'PATCH', body: JSON.stringify({ active }) }),
+  productPayment: (id:string) => request<{ id: string; key: string; amount: number; order_id: string; currency: string }>('/memberships/products/'+id+'/order',{method:'POST'}),
+  verifyProduct: (id:string,proof:unknown)=>request<{verified:boolean}>('/memberships/products/'+id+'/verify',{method:'POST',body:JSON.stringify(proof)}),
+  cancelProduct: (id:string)=>request('/memberships/products/'+id+'/cancel',{method:'POST'}),
   orderPlan: (id: string) =>
     request<{ id: string; key: string; amount: number; order_id: string; currency: string }>(
       '/memberships/order/' + id,
@@ -798,6 +807,8 @@ export const apiClient = {
         method: 'PATCH',
         body: JSON.stringify(data),
       }),
+    alternatives: (id: string, date: string) => request<SalonAvailabilityResponseDto>('/bookings/'+id+'/alternatives?date='+encodeURIComponent(date)),
+    noShow: (id: string) => request<BookingDto>('/bookings/'+id+'/no-show',{method:'PATCH'}),
     complete: (id: string) => request<BookingDto>(`/bookings/${id}/complete`, { method: 'PATCH' }),
   },
 

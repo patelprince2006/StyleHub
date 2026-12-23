@@ -44,21 +44,21 @@ export class NotificationsService {
     this.gateway.emitToUser(params.userId, 'notification:new', notification);
 
     if (params.bookingPayload) {
-      this.gateway.emitToUser(params.userId, 'booking:updated', params.bookingPayload);
+      this.gateway.emitToUser(params.userId, 'booking:updated', { salonId: params.salonId });
     }
 
     if (this.fcmConfigured) {
-      await this.dispatchFcmStub(params.userId, params.title, params.message);
+      await this.dispatchFcmStub(params.userId);
     }
 
     return notification;
   }
 
-  emitBookingEventToSalon(salonId: string, bookingPayload: unknown) {
-    this.gateway.emitToSalon(salonId, 'booking:updated', bookingPayload);
+  emitBookingEventToSalon(salonId: string, _bookingPayload: unknown) {
+    this.gateway.emitToSalon(salonId, 'booking:updated', { salonId });
   }
 
-  private async dispatchFcmStub(userId: string, title: string, message: string) {
+  private async dispatchFcmStub(userId: string) {
     try {
       const tokens = await this.prisma.fcmDeviceToken.findMany({
         where: { userId },
@@ -66,11 +66,11 @@ export class NotificationsService {
       });
       if (tokens.length > 0) {
         this.logger.debug(
-          `FCM push queued for ${tokens.length} device(s) of user ${userId}: "${title}" - ${message}`,
+          `Push delivery disabled for ${tokens.length} registered device(s)`,
         );
       }
-    } catch (err) {
-      this.logger.warn(`FCM dispatch skipped: ${(err as Error).message}`);
+    } catch {
+      this.logger.warn('Device lookup failed');
     }
   }
 
