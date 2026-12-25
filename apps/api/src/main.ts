@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
+import type { Express } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
@@ -36,6 +37,15 @@ async function bootstrap() {
   );
   app.use(helmet());
   app.use(cookieParser());
+
+  const server: Express = app.getHttpAdapter().getInstance();
+  server.get('/', (req, res, next) => {
+    if (req.hostname === 'stylehub-9cun.onrender.com') {
+      res.redirect(302, 'https://stylehub-web-jy1o.onrender.com/');
+      return;
+    }
+    next();
+  });
 
   const corsOrigin = configService.get<string>('CORS_ORIGIN') || 'http://localhost:3000';
   app.enableCors({
