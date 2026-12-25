@@ -42,6 +42,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         callback({ token: handshakeToken });
       },
       transports: ['websocket', 'polling'],
+      addTrailingSlash: SOCKET_BASE_URL !== '',
       withCredentials: true,
     });
 
