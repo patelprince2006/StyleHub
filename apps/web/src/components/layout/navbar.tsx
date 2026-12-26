@@ -46,14 +46,14 @@ export function Navbar() {
       >
         <div
           className={cn(
-            'mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-200 sm:px-5',
+            'nav-panel mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-200 sm:px-5',
             scrolled
               ? 'border border-line bg-surface/95 shadow-md backdrop-blur-md'
               : 'border border-line/60 bg-surface/85 backdrop-blur-sm',
           )}
         >
           {/* Logo */}
-          <Link href="/" className="group flex items-center gap-2.5">
+          <Link href="/" className="nav-brand group flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-champagne/40 bg-elevated text-champagne transition-transform duration-200 group-hover:scale-105">
               <Scissors className="h-4 w-4" />
             </div>
@@ -89,7 +89,7 @@ export function Navbar() {
                     <motion.span
                       layoutId="navbar-active-pill"
                       transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                      className="absolute inset-0 -z-10 rounded-xl border border-champagne/30 bg-champagne/10"
+                      className="nav-active absolute inset-0 -z-10 rounded-xl border border-champagne/30 bg-champagne/10"
                     />
                   )}
                   {link.label}
@@ -99,7 +99,7 @@ export function Navbar() {
           </nav>
 
           {/* Right Auth / Theme / Notifications / Dashboard Actions */}
-          <div className="hidden items-center gap-2 lg:flex">
+          <div className="nav-actions hidden items-center gap-2 lg:flex">
             <ThemeToggle />
             {!isLoading && user && <NotificationBell />}
             {!isLoading && user ? (
@@ -128,7 +128,7 @@ export function Navbar() {
                     Login
                   </Button>
                 </Link>
-                <Link href="/register">
+                <Link href="/register" className="nav-register">
                   <Button size="sm" className="rounded-xl px-4">
                     Get Started
                   </Button>

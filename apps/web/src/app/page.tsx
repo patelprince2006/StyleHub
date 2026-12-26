@@ -1,5 +1,7 @@
 'use client';
 
+import { Unbounded } from 'next/font/google';
+import './home.css';
 import { useRouter } from 'next/navigation';
 import { FeaturedStylists } from '@/components/home/FeaturedStylists';
 import { FinalCTA } from '@/components/home/FinalCTA';
@@ -17,6 +19,8 @@ import { Footer } from '@/components/layout/footer';
 import { Navbar } from '@/components/layout/navbar';
 import { HAIRSTYLES, HairstyleItem } from '@/data/showcase-data';
 
+const display = Unbounded({ subsets: ['latin'], variable: '--font-display' });
+
 export default function HomePage() {
   const router = useRouter();
 
@@ -25,7 +29,7 @@ export default function HomePage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas text-ink">
+    <div className={`${display.variable} home flex min-h-screen flex-col bg-canvas text-ink`}>
       <Navbar />
 
       <main className="flex-1">
@@ -64,7 +68,7 @@ export default function HomePage() {
       </main>
 
       {/* 9. Footer */}
-      <Footer />
+      <Footer showWordmark />
     </div>
   );
 }

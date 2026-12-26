@@ -2,18 +2,20 @@
 
 import {
   ArrowRight,
-  CalendarCheck,
+  ArrowUpRight,
+  Brush,
+  Droplets,
+  Flower2,
+  Palette,
   Clock,
   LocateFixed,
   Scissors,
   Sparkles,
-  Tag,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SalonCard } from '@/components/salons/SalonCard';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ListLoadError } from '@/components/ui/list-load-error';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -150,6 +152,15 @@ export function PopularNearbySalonsSection() {
   );
 }
 
+function serviceIcon(category: string) {
+  if (/color|colour|dye/i.test(category)) return Palette;
+  if (/spa|massage/i.test(category)) return Flower2;
+  if (/facial|skin|wash/i.test(category)) return Droplets;
+  if (/beard|shav/i.test(category)) return Brush;
+  if (/cut|hair/i.test(category)) return Scissors;
+  return Sparkles;
+}
+
 export function PopularServicesSection() {
   const servicesQuery = useQuery({
     queryKey: ['popular-services'],
@@ -159,7 +170,7 @@ export function PopularServicesSection() {
   const services = servicesQuery.data ?? [];
 
   return (
-    <section id="popular-services" className="border-t border-line bg-surface py-16 sm:py-24">
+    <section id="popular-services" className="border-t border-line bg-canvas py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
@@ -197,49 +208,35 @@ export function PopularServicesSection() {
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <div
-                key={service.id}
-                className="flex flex-col justify-between rounded-2xl border border-line bg-canvas p-5 shadow-sm transition-colors hover:border-champagne/60"
-              >
-                <div className="space-y-3">
+            {services.map((service, index) => {
+              const Icon = serviceIcon(service.category);
+              return (
+                <Link
+                  key={service.id}
+                  href={`/book?salonId=${service.salonId}&serviceId=${service.id}`}
+                  className={`flex min-h-72 flex-col justify-between gap-5 p-6 transition-colors hover:bg-black hover:text-white focus-visible:ring-2 focus-visible:ring-champagne ${index === 1 ? 'bg-black text-white' : 'bg-surface text-ink'}`}
+                >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <Badge variant="bronze" className="mb-2 text-[10px]">
-                        {service.category}
-                      </Badge>
-                      <h3 className="font-heading text-lg font-semibold text-ink">
-                        {service.name}
-                      </h3>
-                      {service.salon && (
-                        <p className="text-xs text-ink-muted">
-                          {service.salon.name} · {service.salon.city}
-                        </p>
-                      )}
+                      <h3 className="home-subtitle">{service.name}</h3>
+                      <p className="mt-1 text-xs opacity-80">{service.category}</p>
                     </div>
-                    <span className="font-heading text-lg font-semibold text-accent-ink">
-                      {formatINR(service.price)}
-                    </span>
+                    <ArrowUpRight className="shrink-0 text-[#bd9656]" />
                   </div>
-                  <p className="line-clamp-2 text-xs leading-relaxed text-ink-muted">
-                    {service.description}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-line pt-4">
-                  <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
-                    <Clock className="h-3.5 w-3.5 text-champagne" />
-                    {service.durationMinutes} min
-                  </span>
-                  <Link href={`/book?salonId=${service.salonId}&serviceId=${service.id}`}>
-                    <Button size="sm">
-                      <CalendarCheck className="h-3.5 w-3.5" />
-                      Book Now
-                    </Button>
-                  </Link>
-                </div>
-              </div>
-            ))}
+                  <Icon className="mx-auto text-[#bd9656]" strokeWidth={1.2} size={60} />
+                  <div className="space-y-2 text-sm">
+                    {service.salon && <p>{service.salon.name} · {service.salon.city}</p>}
+                    <p className="line-clamp-2 text-xs opacity-80">{service.description}</p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-champagne/40 pt-3">
+                      <span className="inline-flex items-center gap-1 text-xs">
+                        <Clock size={14} /> {service.durationMinutes} min
+                      </span>
+                      <strong>Book now · {formatINR(service.price)}</strong>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>

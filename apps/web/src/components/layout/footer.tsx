@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 
-export function Footer() {
+export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
   return (
     <footer className="border-t border-line bg-canvas text-ink-muted">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
@@ -149,6 +149,9 @@ export function Footer() {
           </div>
         </div>
 
+        {showWordmark && (
+          <div aria-hidden="true" className="home-wordmark">StyleHub</div>
+        )}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line pt-8 text-xs text-ink-muted sm:flex-row">
           <p>&copy; {new Date().getFullYear()} StyleHub Platform. All rights reserved.</p>
           <p>Precision Grooming Architecture · Next.js, NestJS &amp; Prisma</p>

@@ -1,8 +1,7 @@
 'use client';
 
 import {
-  CalendarCheck,
-  Compass,
+  ArrowDownRight,
   LocateFixed,
   MapPin,
   Search,
@@ -10,7 +9,6 @@ import {
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { useToast } from '@/providers/toast-provider';
 
 export function HeroSection() {
@@ -60,110 +58,104 @@ export function HeroSection() {
   };
 
   return (
-    <section
-      id="hero"
-      className="relative flex w-full items-center overflow-hidden bg-canvas pb-8 pt-24 sm:min-h-[84vh] sm:pb-16"
-    >
-      {/* High-quality salon architectural background */}
-      <div className="absolute inset-0 z-0">
-        <img
-          src="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1800&q=80"
-          srcSet="https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=640&q=75 640w, https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=960&q=75 960w, https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1800&q=80 1800w"
-          sizes="100vw"
-          alt="Luxury StyleHub salon studio"
-          className="h-full w-full object-cover opacity-20 dark:opacity-25"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-canvas/90 via-canvas/85 to-canvas" />
-      </div>
+    <>
+      <section id="hero" className="bg-black text-white">
+        <div className="home-wrap home-hero">
+          <img
+            src="/home/portrait.webp"
+            width="1254"
+            height="1254"
+            fetchPriority="high"
+            alt="A sculpted beard and swept-back cut beside a wooden shaving brush"
+            className="hero-portrait"
+          />
+          <div className="relative">
+            <h1 className="hero-title">
+              Style
+              <span className="flex items-center gap-[0.24em]">
+                <img src="/home/trim.webp" alt="" className="h-[0.8em] w-[1.85em] object-cover object-[center_55%]" />
+                Meets
+              </span>
+              Precision
+            </h1>
+            <p className="mt-5 max-w-[27rem] text-sm leading-relaxed text-stone-300 lg:text-base">
+              From a fresh fade to a full restyle, find a salon near you and book a time that works.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 lg:mt-10 lg:gap-x-8">
+              <Link className="home-action" href="/book">
+                Book <span className="hidden sm:inline">appointment</span><span className="sm:hidden">now</span>
+              </Link>
+              <a href="#salon-search" className="home-shortcut">
+                Find a salon <ArrowDownRight size={16} className="text-[#ceaa69]" />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl space-y-4 text-left sm:space-y-5">
-          <p className="section-label">Verified salons · Instant scheduling</p>
-
-          <h1 className="max-w-[14em] text-[clamp(2.125rem,5vw,3.375rem)] font-bold leading-[1.08] tracking-[-0.03em] text-ink">
-            Find your perfect salon.{' '}
-            <span className="sm:block">
-              Book your <span className="text-accent-ink">perfect style.</span>
-            </span>
-          </h1>
-
-          <p className="max-w-2xl text-[clamp(1rem,1.2vw,1.125rem)] leading-[1.65] text-ink-muted">
-            Find verified salons near you, compare available times and book your stylist.
-          </p>
-
-          {/* Commercial Marketplace Search Bar */}
-          <form
-            onSubmit={handleSearch}
-            className="mx-auto mt-6 grid max-w-4xl gap-2.5 rounded-2xl border border-line bg-surface p-2.5 shadow-lg sm:grid-cols-12"
-          >
-            <div className="relative flex items-center sm:col-span-5">
+      <section className="home-wrap home-about" aria-labelledby="about-heading">
+        <div className="flex flex-col items-start">
+          <span className="section-label">About StyleHub</span>
+          <h2 id="about-heading" className="section-title mt-3">
+            Your neighborhood salons &amp; barber shops
+          </h2>
+          <img
+            src="/home/trim.webp"
+            alt="A barber trimming a client's beard"
+            className="mt-10 hidden min-h-0 w-full flex-1 object-cover md:block"
+            width="1122"
+            height="1402"
+            loading="lazy"
+          />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <img
+            src="/home/cut.webp"
+            alt="A stylist finishing a short fade in a sunlit barbershop"
+            width="1536"
+            height="1024"
+            className="w-full"
+            loading="lazy"
+          />
+          <form id="salon-search" role="search" aria-label="Find a salon" onSubmit={handleSearch}
+            className="flex flex-1 scroll-mt-24 flex-col justify-center gap-4 bg-surface p-5 lg:p-10">
+            <h3 className="home-subtitle">Find a salon</h3>
+            <p className="text-sm leading-relaxed text-ink-muted">
+              Compare services, prices and open appointments at verified local salons.
+            </p>
+            <div className="relative flex items-center">
               <Search className="absolute left-3.5 h-4 w-4 text-ink-muted" />
               <input
-                type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 aria-label="Salon name or service"
                 placeholder="Salon name or service"
-                className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-base text-ink placeholder:text-ink-muted/70 focus:border-champagne focus:outline-none sm:text-sm"
+                className="h-12 w-full border border-line-strong bg-canvas pl-10 pr-3 text-ink focus:border-champagne sm:text-sm"
               />
             </div>
-
-            <div className="relative flex items-center sm:col-span-4">
+            <div className="relative flex items-center">
               <MapPin className="absolute left-3.5 h-4 w-4 text-ink-muted" />
               <input
-                type="text"
                 value={locationTerm}
                 onChange={(e) => setLocationTerm(e.target.value)}
                 placeholder="City or area"
                 aria-label="City or area"
-                className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-12 text-base text-ink placeholder:text-ink-muted/70 focus:border-champagne focus:outline-none sm:text-sm"
+                className="h-12 w-full border border-line-strong bg-canvas pl-10 pr-12 text-ink focus:border-champagne sm:text-sm"
               />
-              <button
-                type="button"
-                onClick={handleDetectLocation}
-                disabled={locating}
-                title="Detect my current location"
-                aria-label="Detect current location"
-                className="absolute right-0 grid h-11 w-11 place-items-center rounded-lg text-champagne transition-colors hover:bg-elevated"
-              >
+              <button type="button" onClick={handleDetectLocation} disabled={locating}
+                title="Detect my current location" aria-label="Detect current location"
+                className="absolute right-0 grid h-11 w-11 place-items-center text-accent-ink hover:bg-elevated">
                 <LocateFixed className="h-4 w-4" />
               </button>
             </div>
-
-            <Button type="submit" size="lg" className="h-11 px-3 sm:col-span-3">
-              Search Salons
-            </Button>
+            <button type="submit" className="home-action">Search salons</button>
+            <button type="button" className="home-shortcut self-center text-accent-ink"
+              onClick={handleDetectLocation} disabled={locating}>
+              <LocateFixed size={16} /> {locating ? 'Locating...' : 'Salons near me'}
+            </button>
           </form>
-
-          {/* Primary CTAs */}
-          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:pt-2">
-            <Link href="/book">
-              <Button size="lg" className="w-full rounded-full px-2 text-sm sm:px-7 sm:text-base">
-                <CalendarCheck className="h-4 w-4" />
-                <span className="sm:hidden">Book Now</span>
-                <span className="hidden sm:inline">Book Appointment</span>
-              </Button>
-            </Link>
-            <Link href="/salons">
-              <Button size="lg" variant="outline" className="w-full gap-1 rounded-full px-2 text-sm sm:gap-2 sm:px-7 sm:text-base">
-                <Compass className="hidden h-4 w-4 text-champagne min-[350px]:block" />
-                Explore Salons
-              </Button>
-            </Link>
-            <Button
-              type="button"
-              size="lg"
-              variant="ghost"
-              onClick={handleDetectLocation}
-              disabled={locating}
-              className="col-span-2 rounded-full"
-            >
-              <LocateFixed className="h-4 w-4 text-champagne" />
-              {locating ? 'Locating...' : 'Salons Near Me'}
-            </Button>
-          </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
