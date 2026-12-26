@@ -72,7 +72,7 @@ export function PopularNearbySalonsSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+            <div className="inline-flex items-center gap-2 section-label">
               <LocateFixed className="h-3.5 w-3.5" />
               <span>
                 {coords
@@ -82,10 +82,10 @@ export function PopularNearbySalonsSection() {
                   : 'Best Rated Studios'}
               </span>
             </div>
-            <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+            <h2 className="section-title">
               {coords ? 'Nearby & Best Salons' : 'Popular Salons Near You'}
             </h2>
-            <p className="max-w-xl text-sm text-ink-muted">
+            <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
               {radiusFallback
                 ? 'No salons pinned within 50 km yet — showing the closest and highest-rated studios available.'
                 : 'Live salons with real-time opening status, starting prices, GPS distances, and instant slot booking.'}
@@ -163,14 +163,14 @@ export function PopularServicesSection() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+            <div className="inline-flex items-center gap-2 section-label">
               <Scissors className="h-3.5 w-3.5" />
               <span>Bookable Treatments</span>
             </div>
-            <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+            <h2 className="section-title">
               Popular Salon Services
             </h2>
-            <p className="max-w-xl text-sm text-ink-muted">
+            <p className="max-w-xl text-sm leading-relaxed text-ink-muted">
               Transparent pricing and exact duration from verified salons across Haircuts, Beard
               Care, Colouring, and Spa rituals.
             </p>
@@ -255,8 +255,8 @@ export function SpecialOffersSection() {
   return (
     <section id="special-offers" className="border-t border-line bg-surface py-16">
       <div className="mx-auto max-w-7xl space-y-6 px-5">
-        <p className="text-xs uppercase tracking-widest text-champagne">Member benefits</p>
-        <h2 className="font-heading text-4xl text-ink">Plan your next visit</h2>
+        <p className="section-label">Member benefits</p>
+        <h2 className="section-title">Plan your next visit</h2>
         <p className="text-ink-muted">
           Browse stylist portfolios, check the live queue and compare memberships. Participating
           salons offer points on completed appointments.

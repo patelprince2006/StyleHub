@@ -107,7 +107,7 @@ export default function MyAiStylesPage() {
             <BookmarkCheck className="h-3.5 w-3.5" />
             Private Style Lookbook &amp; History
           </Badge>
-          <h1 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold text-ink sm:text-4xl">
             My AI Styles
           </h1>
           <p className="mt-1 text-sm text-ink-muted">

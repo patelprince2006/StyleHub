@@ -57,12 +57,12 @@ export function HowItWorks() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <Reveal>
           <div className="mx-auto mb-14 max-w-2xl text-center">
-            <span className="text-xs font-semibold uppercase tracking-[0.24em] text-champagne">
+            <span className="section-label">
               The StyleHub Ritual
             </span>
-            <h2 className="mt-3 font-heading text-3xl font-semibold text-ink sm:text-5xl">
+            <h2 className="mt-3 section-title">
               Four Effortless Steps to{' '}
-              <span className="font-serif italic font-medium text-accent-ink">
+              <span className="text-accent-ink">
                 Refined Craft
               </span>
             </h2>
@@ -89,7 +89,7 @@ export function HowItWorks() {
                       <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-champagne/35 bg-surface shadow-[0_4px_16px_rgba(201,164,106,0.12)] transition-transform group-hover:scale-105">
                         {step.icon}
                       </div>
-                      <span className="font-serif text-4xl font-semibold italic text-ink/15 transition-colors group-hover:text-champagne/45">
+                      <span className="font-mono text-4xl font-semibold text-ink/15 transition-colors group-hover:text-champagne/45">
                         {step.number}
                       </span>
                     </div>

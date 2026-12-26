@@ -455,7 +455,7 @@ export default function CustomerDashboardPage() {
                   <Badge variant="bronze">Member Concierge</Badge>
                   <h2 className="font-heading text-2xl font-semibold text-ink sm:text-3xl">
                     Welcome back,{' '}
-                    <span className="font-serif italic font-medium text-accent-ink">
+                    <span className="text-accent-ink">
                       {profile?.name}
                     </span>
                   </h2>

@@ -51,13 +51,13 @@ export function StyleExplorer({
         <Reveal>
           <div className="mb-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
+              <div className="inline-flex items-center gap-2 section-label">
                 <Scissors className="h-3.5 w-3.5" />
                 <span>Curated Lookbook · 01</span>
               </div>
-              <h2 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+              <h2 className="section-title">
                 Trending{' '}
-                <span className="font-serif italic font-medium text-accent-ink">
+                <span className="text-accent-ink">
                   Hairstyles
                 </span>
               </h2>

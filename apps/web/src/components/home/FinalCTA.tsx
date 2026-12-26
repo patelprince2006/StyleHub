@@ -25,16 +25,13 @@ export function FinalCTA() {
           />
 
           <div className="relative z-10 mx-auto max-w-3xl space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-champagne/35 bg-surface/85 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.2em] text-accent-ink">
+            <div className="section-label inline-flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-champagne" />
               StyleHub Network
             </div>
 
-            <h2 className="font-heading text-[clamp(1.25rem,6.6vw,2rem)] font-semibold uppercase leading-tight tracking-tight text-ink sm:text-5xl lg:text-6xl">
-              READY FOR YOUR NEXT{' '}
-              <span className="font-serif italic font-medium normal-case gold-gradient-text">
-                TRANSFORMATION?
-              </span>
+            <h2 className="section-title">
+              Ready for your next <span className="text-accent-ink">transformation?</span>
             </h2>
 
             <p className="mx-auto max-w-xl text-sm leading-relaxed text-ink-muted sm:text-base">

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <Badge variant="bronze" className="mb-4">
           Legal &amp; Governance
         </Badge>
-        <h1 className="font-heading text-4xl font-semibold text-ink">
+        <h1 className="font-heading text-4xl font-bold text-ink">
           Privacy Policy
         </h1>
         <p className="mt-2 text-sm text-ink-muted">

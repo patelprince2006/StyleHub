@@ -11,7 +11,7 @@ export default function NotFound() {
       <p className="text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
         404 · Page Not Found
       </p>
-      <h1 className="mt-3 font-heading text-4xl font-semibold sm:text-5xl">
+      <h1 className="mt-3 font-heading text-4xl font-bold sm:text-5xl">
         This Suite Does Not Exist
       </h1>
       <p className="mt-3 max-w-md text-sm text-ink-muted">

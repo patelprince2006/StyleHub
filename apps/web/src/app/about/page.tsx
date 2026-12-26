@@ -28,9 +28,9 @@ export default function AboutPage() {
             <Badge variant="bronze" className="mb-4">
               About StyleHub
             </Badge>
-            <h1 className="font-heading text-4xl font-semibold text-ink sm:text-5xl lg:text-6xl">
+            <h1 className="font-heading text-4xl font-bold text-ink sm:text-5xl lg:text-6xl">
               Redefining Digital Hospitality for the{' '}
-              <span className="font-serif italic font-medium text-accent-ink">
+              <span className="text-accent-ink">
                 Modern Grooming World
               </span>
             </h1>

@@ -6,7 +6,6 @@ import {
   LocateFixed,
   MapPin,
   Search,
-  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -78,20 +77,17 @@ export function HeroSection() {
       </div>
 
       <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-4xl space-y-4 text-center sm:space-y-7">
-          <div className="hidden items-center gap-2 rounded-full border border-champagne/35 bg-surface px-4 py-1.5 text-xs font-medium uppercase tracking-[0.18em] text-accent-ink shadow-sm sm:inline-flex">
-            <Sparkles className="h-3.5 w-3.5 text-champagne" />
-            Verified Salons · Instant Scheduling · Real-Time Updates
-          </div>
+        <div className="max-w-4xl space-y-4 text-left sm:space-y-5">
+          <p className="section-label">Verified salons · Instant scheduling</p>
 
-          <h1 className="text-balance font-heading text-[clamp(1.65rem,8vw,2.5rem)] font-semibold leading-tight tracking-tight text-ink sm:text-5xl lg:text-6xl">
-            Find Your Perfect Salon.{' '}
-            <span className="block font-serif italic font-medium text-accent-ink sm:inline">
-              Book Your Perfect Style.
+          <h1 className="max-w-[14em] text-[clamp(2.125rem,5vw,3.375rem)] font-bold leading-[1.08] tracking-[-0.03em] text-ink">
+            Find your perfect salon.{' '}
+            <span className="sm:block">
+              Book your <span className="text-accent-ink">perfect style.</span>
             </span>
           </h1>
 
-          <p className="mx-auto max-w-2xl text-sm leading-relaxed text-ink-muted sm:text-lg">
+          <p className="max-w-2xl text-[clamp(1rem,1.2vw,1.125rem)] leading-[1.65] text-ink-muted">
             Find verified salons near you, compare available times and book your stylist.
           </p>
 
@@ -140,7 +136,7 @@ export function HeroSection() {
           </form>
 
           {/* Primary CTAs */}
-          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-3 sm:pt-2">
+          <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap sm:gap-3 sm:pt-2">
             <Link href="/book">
               <Button size="lg" className="w-full rounded-full px-2 text-sm sm:px-7 sm:text-base">
                 <CalendarCheck className="h-4 w-4" />

@@ -226,10 +226,10 @@ function BookingWorkflowContent() {
   return (
     <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-20 pt-24 sm:px-6 lg:px-8">
       <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+        <p className="section-label">
           Appointment Scheduling · Asia/Kolkata (IST)
         </p>
-        <h1 className="mt-1 font-heading text-3xl font-semibold text-ink sm:text-4xl">
+        <h1 className="mt-1 font-heading text-3xl font-bold text-ink sm:text-4xl">
           Book Your Appointment
         </h1>
       </div>

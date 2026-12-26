@@ -26,10 +26,10 @@ export function Testimonials() {
     >
       <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 text-center">
-          <span className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+          <span className="section-label">
             Client Stories
           </span>
-          <h2 className="mt-2 font-heading text-3xl font-semibold text-ink sm:text-4xl">
+          <h2 className="mt-2 section-title">
             Trusted by Guests &amp; Studio Owners
           </h2>
         </div>
@@ -72,7 +72,7 @@ export function Testimonials() {
               transition={{ duration: 0.2 }}
               className="space-y-6"
             >
-              <blockquote className="font-serif text-xl italic leading-relaxed text-ink sm:text-2xl lg:text-3xl">
+              <blockquote className="text-xl font-medium leading-relaxed text-ink sm:text-2xl lg:text-3xl">
                 &ldquo;{current.quote}&rdquo;
               </blockquote>
 

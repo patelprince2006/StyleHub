@@ -202,7 +202,7 @@ function HairstyleTryOnContent() {
           <Wand2 className="h-3.5 w-3.5" />
           Virtual Hairstyle Try-On Studio
         </Badge>
-        <h1 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+        <h1 className="font-heading text-3xl font-bold text-ink sm:text-4xl">
           Preview Hairstyles on Your Portrait
         </h1>
         <p className="mt-1 text-sm text-ink-muted">

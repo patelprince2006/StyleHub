@@ -108,7 +108,7 @@ export default function AiStudioHubPage() {
                 <Sparkles className="h-3.5 w-3.5" />
                 StyleHub AI Style Studio
               </Badge>
-              <h1 className="font-heading text-3xl font-semibold tracking-tight text-ink sm:text-5xl">
+              <h1 className="font-heading text-3xl font-bold tracking-tight text-ink sm:text-5xl">
                 Visualize Your Cut. Match Real Salons.
               </h1>
               <p className="text-sm leading-relaxed text-ink-muted sm:text-base">

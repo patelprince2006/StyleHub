@@ -24,17 +24,17 @@ export function FeaturedStylists() {
         <Reveal>
           <div className="mb-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-[0.22em] text-champagne">
+              <span className="section-label">
                 Master Craftspeople
               </span>
-              <h2 className="mt-2 font-heading text-3xl font-semibold text-ink sm:text-5xl">
+              <h2 className="mt-2 section-title">
                 Featured{' '}
-                <span className="font-serif italic font-medium text-accent-ink">
+                <span className="text-accent-ink">
                   Artisan Stylists
                 </span>
               </h2>
             </div>
-            <p className="max-w-md text-sm text-ink-muted">
+            <p className="max-w-md text-sm leading-relaxed text-ink-muted">
               Select a stylist to inspect their specialization, years of craft, and signature lookbook portfolio.
             </p>
           </div>

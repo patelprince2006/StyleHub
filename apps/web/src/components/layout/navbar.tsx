@@ -58,7 +58,7 @@ export function Navbar() {
               <Scissors className="h-4 w-4" />
             </div>
             <div className="flex flex-col leading-none">
-              <span className="font-heading text-lg font-semibold tracking-tight text-ink">
+              <span className="font-heading text-lg font-bold tracking-tight text-ink">
                 StyleHub
               </span>
               <span className="hidden text-[9px] uppercase tracking-[0.22em] text-champagne min-[400px]:inline">
@@ -79,7 +79,7 @@ export function Navbar() {
                   key={link.href}
                   href={link.href}
                   className={cn(
-                    'relative rounded-xl px-3.5 py-2 text-xs font-medium transition-colors',
+                    'relative whitespace-nowrap rounded-xl px-2 py-2 text-[13px] font-medium transition-colors xl:px-3.5',
                     isActive
                       ? 'text-accent-ink'
                       : 'text-ink-muted hover:text-ink',

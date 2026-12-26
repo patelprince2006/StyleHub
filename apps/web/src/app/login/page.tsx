@@ -95,7 +95,7 @@ export default function LoginPage() {
                 </Badge>
                 <h2 className="font-heading text-3xl font-semibold leading-tight text-[#F8F7F4]">
                   Enter Your{' '}
-                  <span className="font-serif italic font-medium text-[#E8D4B0]">
+                  <span className="text-[#E8D4B0]">
                     Private Atelier
                   </span>
                 </h2>
@@ -118,10 +118,10 @@ export default function LoginPage() {
             {/* Right Login Form */}
             <div className="min-w-0 bg-surface p-5 sm:p-11 lg:col-span-7">
               <div className="mb-8">
-                <span className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+                <span className="section-label">
                   Member Access
                 </span>
-                <h1 className="mt-2 font-heading text-3xl font-semibold text-ink">
+                <h1 className="mt-2 font-heading text-3xl font-bold text-ink">
                   Sign In to StyleHub
                 </h1>
                 <p className="mt-1.5 text-sm text-ink-muted">

@@ -95,9 +95,20 @@
     color: var(--text-primary);
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: var(--font-heading), system-ui, sans-serif;
+  h1, h2, .font-display {
+    font-weight: 700;
     letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+}
+
+@layer components {
+  .section-label {
+    @apply font-mono text-xs font-semibold uppercase tracking-wider text-accent-ink;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl;
   }
 }
 

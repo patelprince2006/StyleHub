@@ -146,9 +146,9 @@ function RegisterFormContent() {
           <Badge variant="bronze" className="mb-3">
             Guided Onboarding
           </Badge>
-          <h1 className="font-heading text-3xl font-semibold text-ink sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold text-ink sm:text-4xl">
             Create Your{' '}
-            <span className="font-serif italic font-medium text-accent-ink">
+            <span className="text-accent-ink">
               StyleHub
             </span>{' '}
             Account

@@ -168,10 +168,10 @@ function SalonDiscoveryContent() {
       <div className="mb-8 space-y-5">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
+            <p className="section-label">
               Salon Marketplace
             </p>
-            <h1 className="mt-1 font-heading text-3xl font-semibold text-ink sm:text-4xl">
+            <h1 className="mt-1 font-heading text-3xl font-bold text-ink sm:text-4xl">
               Discover Verified Salons
             </h1>
             {salonsQuery.data && (

@@ -154,7 +154,7 @@ export default function SalonDetailsPage() {
       <div className="flex min-h-screen flex-col bg-canvas text-ink">
         <Navbar />
         <main className="mx-auto flex max-w-xl flex-1 flex-col items-center justify-center px-4 pt-28 text-center">
-          <h1 className="font-heading text-2xl font-semibold">Salon Unavailable</h1>
+          <h1 className="font-heading text-2xl font-bold">Salon Unavailable</h1>
           <p className="mt-2 text-sm text-ink-muted">
             This studio could not be found or is awaiting verification.
           </p>
@@ -240,7 +240,7 @@ export default function SalonDetailsPage() {
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8D4B0]">
                   {salon.category}
                 </p>
-                <h1 className="mt-1 font-heading text-3xl font-semibold text-[#F8F7F4] sm:text-4xl">
+                <h1 className="mt-1 font-heading text-3xl font-bold text-[#F8F7F4] sm:text-4xl">
                   {salon.name}
                 </h1>
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-[#D4D4D8]">

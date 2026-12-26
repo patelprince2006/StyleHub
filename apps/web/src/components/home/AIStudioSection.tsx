@@ -89,7 +89,7 @@ export function AIStudioSection({
               </Badge>
               <h2 className="font-heading text-3xl font-semibold uppercase tracking-tight text-ink sm:text-5xl">
                 YOUR NEXT LOOK{' '}
-                <span className="font-serif italic font-medium normal-case text-accent-ink">
+                <span className="normal-case text-accent-ink">
                   STARTS HERE.
                 </span>
               </h2>

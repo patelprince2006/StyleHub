@@ -63,9 +63,9 @@ export default function ContactPage() {
             <Badge variant="bronze" className="mb-3">
               Concierge Support
             </Badge>
-            <h1 className="font-heading text-4xl font-semibold text-ink sm:text-5xl">
+            <h1 className="font-heading text-4xl font-bold text-ink sm:text-5xl">
               Get in Touch with{' '}
-              <span className="font-serif italic font-medium text-accent-ink">
+              <span className="text-accent-ink">
                 StyleHub
               </span>
             </h1>
