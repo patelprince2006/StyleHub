@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
+const DEV_AI_KEY = 'stylehub-ai-internal-dev-key';
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  WEB_APP_URL: z.preprocess(
+    (value) => value === '' ? undefined : value,
+    z.string().url().refine((value) => /^https?:\/\//i.test(value), 'Expected an HTTP(S) URL').optional(),
+  ),
+  SWAGGER_ENABLED: z.string().optional().transform((value) => value === 'true'),
   PORT: z.coerce.number().default(4000),
   APP_TIMEZONE: z.string().default('Asia/Kolkata'),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
@@ -24,7 +31,7 @@ const envSchema = z.object({
   FIREBASE_CLIENT_EMAIL: z.string().optional(),
   FIREBASE_PRIVATE_KEY: z.string().optional(),
   AI_SERVICE_URL: z.string().default('http://localhost:8000'),
-  AI_SERVICE_API_KEY: z.string().default('stylehub-ai-internal-dev-key'),
+  AI_SERVICE_API_KEY: z.string().trim().optional(),
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().default(45000),
 });
 
@@ -38,5 +45,25 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
       .join('; ');
     throw new Error(`Environment configuration error: ${errors}`);
   }
-  return parsed.data;
+  const env = parsed.data;
+  if (env.NODE_ENV === 'production') {
+    const errors: string[] = [];
+    for (const key of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET'] as const) {
+      if (env[key].trim().length < 32 || env[key].startsWith('replace_with_strong_random_')) {
+        errors.push(`${key} must be a non-placeholder secret of at least 32 characters`);
+      }
+    }
+    if (env.JWT_ACCESS_SECRET.trim() === env.JWT_REFRESH_SECRET.trim()) {
+      errors.push('JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must be distinct');
+    }
+    if (!env.AI_SERVICE_API_KEY || env.AI_SERVICE_API_KEY === DEV_AI_KEY) {
+      errors.push('AI_SERVICE_API_KEY must be explicitly configured in production');
+    }
+    if (errors.length) throw new Error(`Environment configuration error: ${errors.join('; ')}`);
+  }
+  return {
+    ...env,
+    AI_SERVICE_API_KEY: env.AI_SERVICE_API_KEY ?? DEV_AI_KEY,
+    SWAGGER_ENABLED: env.NODE_ENV !== 'production' || env.SWAGGER_ENABLED,
+  };
 }

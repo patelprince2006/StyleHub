@@ -1,3 +1,4 @@
+import { Throttle } from '@nestjs/throttler';
 import { Body, Controller, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ContactFormInput, contactFormSchema } from '@stylehub/shared';
@@ -12,6 +13,7 @@ export class ContactController {
 
   @Public()
   @Post()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Submit a public support or partnership inquiry' })
   async submitContact(
     @Body(new ZodValidationPipe(contactFormSchema)) body: ContactFormInput,

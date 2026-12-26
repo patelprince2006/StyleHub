@@ -3,6 +3,7 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Header,
   Module,
   Param,
   Post,
@@ -19,15 +20,18 @@ import {
 } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
+import { UploadsModule } from '../uploads/uploads.module';
+import { ownsImage, UploadsService } from '../uploads/uploads.service';
+
+function checkEvidence(ref: string | undefined, authorId: string) {
+  if (ref !== undefined && !ownsImage(ref, 'support-evidence', authorId)) {
+    throw new ForbiddenException('Invalid support attachment');
+  }
+}
+
 const message = z.object({
   body: z.string().trim().min(2).max(3000),
-  image: z
-    .string()
-    .max(1024)
-    .regex(
-      /^https:[/][/]res[.]cloudinary[.]com[/][a-zA-Z0-9_-]+[/]image[/]upload[/][a-zA-Z0-9_./%-]+[.](?:jpe?g|webp|png)$/i,
-    )
-    .optional(),
+  image: z.string().min(1).max(256).optional(),
 });
 const create = message
   .extend({
@@ -69,7 +73,19 @@ export function scope(
 @Controller('support')
 @Roles(UserRole.CUSTOMER, UserRole.ADMIN, UserRole.SALON_OWNER)
 export class SupportController {
-  constructor(private db: PrismaService) {}
+  constructor(private db: PrismaService, private uploads: UploadsService) {}
+
+  @Get('messages/:messageId/attachment')
+  @Header('Cache-Control', 'private, no-store')
+  async attachment(@Param('messageId') id: string, @CurrentUser() user: RequestUser) {
+    const record = await this.db.supportMessage.findFirst({
+      where: { id, ticket: scope(user) },
+      select: { image: true, authorId: true },
+    });
+    if (!record?.image) throw new ForbiddenException();
+    return { url: this.uploads.privateDownload(record.image, 'support-evidence', record.authorId) };
+  }
+
   @Post()
   @Roles(UserRole.CUSTOMER)
   @ApiOperation({ summary: 'Open a branch support conversation' })
@@ -78,6 +94,7 @@ export class SupportController {
     @Body(new ZodValidationPipe(create)) input: z.infer<typeof create>,
   ) {
     const { salonId, category, ...content } = input;
+    checkEvidence(content.image, user.id);
     const branch = await this.db.salon.findFirst({
       where: { id: salonId, verificationStatus: 'APPROVED' },
     });
@@ -131,6 +148,7 @@ export class SupportController {
               id: true,
               body: true,
               image: true,
+              authorId: true,
               createdAt: true,
               author: { select: { name: true, role: true } },
             },
@@ -143,7 +161,16 @@ export class SupportController {
         _count: { _all: true },
       }),
     ]);
-    return { tickets, counts };
+    return {
+      counts,
+      tickets: tickets.map((ticket) => ({
+        ...ticket,
+        messages: ticket.messages.map(({ image, authorId, ...item }) => ({
+          ...item,
+          hasAttachment: Boolean(image && ownsImage(image, 'support-evidence', authorId)),
+        })),
+      })),
+    };
   }
   @Post(':id')
   @ApiOperation({ summary: 'Reply, escalate or triage an authorized ticket' })
@@ -152,6 +179,7 @@ export class SupportController {
     @CurrentUser() user: RequestUser,
     @Body(new ZodValidationPipe(reply)) input: z.infer<typeof reply>,
   ) {
+    checkEvidence(input.image, user.id);
     const customer = user.role === UserRole.CUSTOMER;
     if (
       customer &&
@@ -222,5 +250,5 @@ export class SupportController {
     });
   }
 }
-@Module({ controllers: [SupportController] })
+@Module({ imports: [UploadsModule], controllers: [SupportController] })
 export class SupportModule {}

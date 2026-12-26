@@ -260,13 +260,15 @@ export const apiClient = {
         messages: {
           id: string;
           body: string;
-          image: string | null;
+          hasAttachment: boolean;
           createdAt: string;
           author: { name: string; role: string };
         }[];
       }[];
       counts: { status: string; _count: { _all: number } }[];
     }>('/support?page=' + page + (salonId ? '&salonId=' + salonId : '')),
+  ticketAttachment: (messageId: string) =>
+    request<{ url: string }>(`/support/messages/${encodeURIComponent(messageId)}/attachment`),
   sendTicket: (id: string | undefined, body: unknown) =>
     request('/support' + (id ? '/' + id : ''), { method: 'POST', body: JSON.stringify(body) }),
   analytics: (id: string, filters: Record<string, string>) =>
@@ -913,12 +915,15 @@ export const apiClient = {
         | 'salons/covers'
         | 'salons/gallery'
         | 'services'
+        | 'support-evidence'
         | 'ai-styles' = 'avatars',
     ) => {
       const formData = new FormData();
       formData.append('file', file);
       return request<{ url: string; publicId: string }>(
-        `/uploads/image?folder=${encodeURIComponent(folder)}`,
+        folder === 'support-evidence' || folder === 'ai-styles'
+          ? `/uploads/private/${folder}`
+          : `/uploads/image?folder=${encodeURIComponent(folder)}`,
         {
           method: 'POST',
           body: formData,

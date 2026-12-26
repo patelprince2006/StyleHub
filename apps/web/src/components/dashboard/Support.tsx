@@ -5,7 +5,6 @@ import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardTitle } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
-import { ImageUploadField } from '@/components/ui/image-upload-field';
 import { useAuth } from '@/providers/auth-provider';
 
 function Compose({
@@ -17,9 +16,21 @@ function Compose({
 }) {
   const cache = useQueryClient();
   const { user } = useAuth();
-  const [image, set] = useState('');
   const m = useMutation({
-    mutationFn: (body: unknown) => apiClient.sendTicket(ticket?.id, body),
+    mutationFn: async ({
+      body,
+      file,
+    }: {
+      body: Record<string, unknown>;
+      file: FormDataEntryValue | null;
+    }) => {
+      const image =
+        file instanceof File && file.size
+          ? (await apiClient.uploads.uploadImage(file, 'support-evidence')).data
+              .publicId
+          : undefined;
+      return apiClient.sendTicket(ticket?.id, { ...body, image });
+    },
     onSuccess: () => cache.invalidateQueries({ queryKey: ['support'] }),
   });
   const manage =
@@ -35,22 +46,24 @@ function Compose({
           d = new FormData(f);
         m.mutate(
           {
-            body: d.get('body'),
-            image: image || undefined,
-            ...(!ticket
-              ? { salonId, category: d.get('category') }
-              : manage
-                ? {
-                    status: d.get('status'),
-                    priority: d.get('priority'),
-                    assign: d.has('assign'),
-                    escalate: d.has('escalate'),
-                  }
-                : {}),
+            file: d.get('evidence'),
+            body: {
+              body: d.get('body'),
+              ...(!ticket
+                ? { salonId, category: d.get('category') }
+                : manage
+                  ? {
+                      status: d.get('status'),
+                      priority: d.get('priority'),
+                      assign: d.has('assign'),
+                      escalate: d.has('escalate'),
+                    }
+                  : {}),
+            },
           },
           {
             onSuccess: () => {
-              set('');
+              (f.elements.namedItem('evidence') as HTMLInputElement).value = '';
               if (!ticket) f.reset();
               else
                 (f.elements.namedItem('body') as HTMLTextAreaElement).value =
@@ -84,14 +97,16 @@ function Compose({
       <details>
         <summary>Attach a photo</summary>
         <p>
-          Only share non-sensitive evidence. Uploaded images use public
-          Cloudinary URLs.
+          Ticket participants and administrators can view this photo. JPEG, PNG
+          or WebP up to 5 MB.
         </p>
-        <ImageUploadField
-          label="Evidence"
-          folder="salons/gallery"
-          value={image}
-          onChange={set}
+        <input
+          type="file"
+          name="evidence"
+          aria-label="Evidence"
+          className="max-w-full"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={m.isPending}
         />
       </details>
       {manage && (
@@ -141,6 +156,34 @@ function Compose({
     </form>
   );
 }
+function Attachment({ id }: { id: string }) {
+  const download = useMutation({
+    mutationFn: () => apiClient.ticketAttachment(id),
+  });
+  return (
+    <div>
+      <Button
+        type="button"
+        disabled={download.isPending}
+        onClick={() => download.mutate()}
+      >
+        {download.data ? 'Renew link' : 'View attachment'}
+      </Button>
+      {download.isError && <p role="alert">Unable to open attachment.</p>}
+      {download.data && (
+        <a
+          className="ml-2 underline"
+          target="_blank"
+          rel="noreferrer"
+          href={download.data.data.url}
+        >
+          Open photo (valid for 2 minutes)
+        </a>
+      )}
+    </div>
+  );
+}
+
 export function Support({
   id,
   create = false,
@@ -192,11 +235,7 @@ export function Support({
                   {new Date(m.createdAt).toLocaleString()}
                 </small>
                 <p className="break-words">{m.body}</p>
-                {m.image && (
-                  <a target="_blank" rel="noreferrer" href={m.image}>
-                    View attachment
-                  </a>
-                )}
+                {m.hasAttachment && <Attachment id={m.id} />}
               </section>
             ))}
             {t.status !== 'CLOSED' && <Compose ticket={t} />}

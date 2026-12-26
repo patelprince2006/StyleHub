@@ -1,3 +1,4 @@
+import { ConfigService } from '@nestjs/config';
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Public } from './common/decorators/public.decorator';
@@ -10,6 +11,7 @@ export class HealthController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly redis: RedisService,
+    private readonly config: ConfigService,
   ) {}
 
   @Public()
@@ -17,7 +19,11 @@ export class HealthController {
   @ApiOperation({ summary: 'StyleHub API entry point' })
   index() {
     return {
-      data: { service: 'stylehub-api', health: '/api/health', docs: '/api/docs' },
+      data: {
+        service: 'stylehub-api',
+        health: '/api/health',
+        ...(this.config.get('SWAGGER_ENABLED') === true && { docs: '/api/docs' }),
+      },
     };
   }
 

@@ -65,9 +65,7 @@ export class AiService {
     this.aiBaseUrl = (
       this.configService.get<string>('AI_SERVICE_URL') || 'http://localhost:8000'
     ).replace(/\/$/, '');
-    this.aiApiKey =
-      this.configService.get<string>('AI_SERVICE_API_KEY') ||
-      'stylehub-ai-internal-dev-key';
+    this.aiApiKey = this.configService.getOrThrow<string>('AI_SERVICE_API_KEY');
     this.aiTimeoutMs = Number(
       this.configService.get<number>('AI_SERVICE_TIMEOUT_MS') || 45000,
     );

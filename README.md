@@ -164,7 +164,22 @@ npm run build:shared
 
 ## API Documentation
 
-All REST endpoints are prefixed with `/api` and documented interactively in Swagger at `/api/docs`.
+REST endpoints use the `/api` prefix. Swagger is available locally at `/api/docs`.
+
+### Production security and rollout
+
+- Set `NODE_ENV=production` on Nest. Use distinct, independently generated `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET` values of at least 32 characters each. The development placeholders are rejected. Rotating these values invalidates existing sessions.
+- Set the same explicit `AI_SERVICE_API_KEY` on Nest and FastAPI. The documented local key is rejected in production. Set `ENV=production` or `NODE_ENV=production` on FastAPI. Protected routes reject unconfigured credentials and the service omits OpenAPI, Swagger UI and ReDoc. Nest docs require an explicit `SWAGGER_ENABLED=true` in production.
+- Set `WEB_APP_URL` to the deployed web frontend to redirect `GET /` from the API. Leave it unset to omit this redirect. Keep it separate from the API origin. Nest trusts one proxy hop in production. Restrict direct access to the origin and verify that the proxy controls the rightmost forwarded address. Verify the client IP on the web rewrite path as well as direct API traffic to avoid shared IP limits.
+- With `REDIS_ENABLED=true`, set `REDIS_URL` to the shared Redis instance. Throttled requests return 503 when storage is unavailable. With Redis disabled, Nest keeps counters per process. Each client IP gets 10 login, 5 registration, 30 refresh, 5 contact and 15 image upload requests per route per minute. Exceeding a limit returns 429.
+
+#### Private media
+
+Deploy the web and API changes together. Update cached clients before accepting evidence. Public avatars and gallery images must never be used for sensitive content. New clients use `POST /api/uploads/private/ai-styles` or `POST /api/uploads/private/support-evidence` so an older API cannot store the file in a public folder. The authenticated `POST /api/uploads/image` also accepts those private folder names. Unknown folders are rejected. Configure Cloudinary credentials and keep `CLOUDINARY_FOLDER` stable.
+
+Store the returned private `publicId` reference, never the temporary URL. For AI styles only the uploader can renew access with `GET /api/uploads/ai-style?ref=...`. For support, send the reference as `image` when creating a ticket or replying. Only the uploader can attach it. The ticket customer, relevant salon owner and administrators can request a new link at `GET /api/support/messages/:messageId/attachment`. Signed links are bearer credentials valid for two minutes. Do not log or persist them.
+
+Previously public Cloudinary objects remain public until migrated. Before rollout, inventory legacy support message URLs and AI images, re-upload them as authenticated assets under the original author, update stored references, verify access and retire the old public copies including cached delivery URLs. The API hides legacy support links and rejects new public URL attachments. This release does not remove existing files.
 
 ### Authentication & Users
 - `POST /auth/register` — Register Customer or Salon Owner

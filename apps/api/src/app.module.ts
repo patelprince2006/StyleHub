@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
@@ -18,6 +18,7 @@ import { HealthController } from './health.controller';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
+import { RedisService } from './redis/redis.service';
 import { RedisModule } from './redis/redis.module';
 import { ReviewsModule } from './reviews/reviews.module';
 import { SalonsModule } from './salons/salons.module';
@@ -43,12 +44,17 @@ import { WorkersModule } from './workers/workers.module';
       envFilePath: ['.env', '../../.env'],
       validate: validateEnv,
     }),
-    ThrottlerModule.forRoot([
-      {
-        ttl: 60_000,
-        limit: process.env.NODE_ENV === 'test' ? 1000 : 120,
-      },
-    ]),
+    ThrottlerModule.forRootAsync({
+      imports: [RedisModule],
+      inject: [ConfigService, RedisService],
+      useFactory: (config: ConfigService, redis: RedisService) => ({
+        throttlers: [{ ttl: 60_000, limit: config.get('NODE_ENV') === 'test' ? 1000 : 120 }],
+        // Let RedisModule alone own connection startup and shutdown.
+        storage: config.get('REDIS_ENABLED') === true
+          ? { increment: redis.increment.bind(redis) }
+          : undefined,
+      }),
+    }),
     PrismaModule,
     RedisModule,
     NotificationsModule,

@@ -3,7 +3,7 @@ import time
 from collections import defaultdict, deque
 from typing import Deque, Dict
 from fastapi import Depends, Header, HTTPException, Request, status
-from app.config import Settings, get_settings
+from app.config import DEV_AI_KEY, Settings, get_settings
 
 
 class SlidingWindowRateLimiter:
@@ -36,10 +36,15 @@ async def verify_internal_service_key(
     rate_limiter.check(f"ai:{client_host}", limit=settings.RATE_LIMIT_PER_MINUTE)
 
     expected = settings.AI_SERVICE_API_KEY.strip()
+    if settings.production and (not expected or expected == DEV_AI_KEY):
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="AI service authentication is not configured.",
+        )
     if not expected:
         return "unauthenticated-dev"
 
-    if not x_ai_service_key or not secrets.compare_digest(x_ai_service_key, expected):
+    if not x_ai_service_key or not secrets.compare_digest(x_ai_service_key.encode(), expected.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized AI service request: missing or invalid X-AI-Service-Key.",

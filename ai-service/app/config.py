@@ -3,6 +3,9 @@ from typing import List
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+DEV_AI_KEY = "stylehub-ai-internal-dev-key"
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
@@ -11,9 +14,10 @@ class Settings(BaseSettings):
     )
 
     APP_NAME: str = "StyleHub AI Service"
+    ENV: str = ""
     NODE_ENV: str = "development"
     AI_SERVICE_PORT: int = 8000
-    AI_SERVICE_API_KEY: str = "stylehub-ai-internal-dev-key"
+    AI_SERVICE_API_KEY: str = DEV_AI_KEY
     AI_CORS_ORIGINS: str = "http://localhost:4000,http://localhost:3000"
 
     MAX_IMAGE_SIZE_MB: int = 8
@@ -29,6 +33,10 @@ class Settings(BaseSettings):
     HF_TRYON_MODEL: str = "stabilityai/stable-diffusion-xl-base-1.0"
     OPENAI_API_KEY: str = ""
     OPENAI_MODEL: str = "gpt-4o-mini"
+
+    @property
+    def production(self) -> bool:
+        return any(value.strip().lower() == "production" for value in (self.ENV, self.NODE_ENV))
 
     @property
     def cors_origins_list(self) -> List[str]:

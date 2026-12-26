@@ -50,6 +50,10 @@ services:
       REDIS_ENABLED: "true"
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:?Set an explicit AI service secret}
+      AI_SERVICE_URL: ${AI_SERVICE_URL:-http://localhost:8000}
+      WEB_APP_URL: ${WEB_APP_URL:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
