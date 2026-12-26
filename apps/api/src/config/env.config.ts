@@ -26,6 +26,8 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),
   CLOUDINARY_FOLDER: z.string().default('stylehub'),
+  PRIVATE_UPLOAD_STORAGE: z.enum(['cloudinary', 'database']).default('cloudinary'),
+  PRIVATE_UPLOAD_BUDGET_MB: z.coerce.number().int().positive().default(100),
   GOOGLE_MAPS_API_KEY: z.string().optional(),
   FIREBASE_PROJECT_ID: z.string().optional(),
   FIREBASE_CLIENT_EMAIL: z.string().optional(),

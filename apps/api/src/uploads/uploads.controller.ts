@@ -24,8 +24,8 @@ export class UploadsController {
 
   @Get('ai-style')
   @Header('Cache-Control', 'private, no-store')
-  aiStyle(@CurrentUser('id') userId: string, @Query('ref') ref: string) {
-    return { url: this.uploadsService.privateDownload(ref, 'ai-styles', userId) };
+  async aiStyle(@CurrentUser('id') userId: string, @Query('ref') ref: string) {
+    return { url: await this.uploadsService.privateDownload(ref, 'ai-styles', userId) };
   }
 
   // Older API versions silently stored unknown folders as public avatars.

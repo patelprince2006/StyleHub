@@ -21,7 +21,7 @@ const config = new ConfigService({
   CLOUDINARY_API_SECRET: 'test-secret',
   CLOUDINARY_FOLDER: 'test',
 });
-const uploads = new UploadsService(config);
+const uploads = new UploadsService(config, {} as never);
 // Select the options + callback overload rather than the callback-only overload.
 const uploader: {
   upload_stream: (options: UploadApiOptions, done: UploadResponseCallback) => unknown;
@@ -29,6 +29,52 @@ const uploader: {
 const ref = 'support-evidence/user1/11111111-1111-4111-8111-111111111111.jpg';
 
 afterEach(() => jest.restoreAllMocks());
+
+function databaseUploads(usedBytes = 0n) {
+  const privateImage = { create: jest.fn(), findFirst: jest.fn() };
+  const tx = { privateImage, $queryRaw: jest.fn().mockResolvedValue([{ bytes: usedBytes }]) };
+  const db = { privateImage, $transaction: jest.fn((fn) => fn(tx)) };
+  const service = new UploadsService(
+    new ConfigService({ PRIVATE_UPLOAD_STORAGE: 'database', PRIVATE_UPLOAD_BUDGET_MB: 1 }),
+    db as never,
+  );
+  return { service, privateImage, db };
+}
+
+it.each(['support-evidence', 'ai-styles'] as const)(
+  'stores and reads %s bytes only under the authenticated owner in database mode',
+  async (folder) => {
+    const { service, privateImage, db } = databaseUploads();
+    const cloud = jest.spyOn(uploader, 'upload_stream');
+    const stored = await service.uploadImage(file, folder, customer.id);
+    expect(stored.publicId.startsWith(folder + '/user1/db-')).toBe(true);
+    expect(db.$transaction).toHaveBeenCalledWith(expect.any(Function), { isolationLevel: 'Serializable' });
+    expect(privateImage.create).toHaveBeenCalledWith({
+      data: { ref: stored.publicId, ownerId: customer.id, content: new Uint8Array(file.buffer) },
+      select: { ref: true },
+    });
+    expect(cloud).not.toHaveBeenCalled();
+    await expect(service.privateDownload(stored.publicId, folder, 'other')).rejects.toThrow(ForbiddenException);
+    expect(privateImage.findFirst).not.toHaveBeenCalled();
+    privateImage.findFirst.mockResolvedValueOnce({ content: file.buffer });
+    await expect(service.privateDownload(stored.publicId, folder, customer.id)).resolves.toEqual(
+      'data:image/jpeg;base64,' + file.buffer.toString('base64'),
+    );
+    expect(privateImage.findFirst).toHaveBeenCalledWith({
+      where: { ref: stored.publicId, ownerId: customer.id },
+      select: { content: true },
+    });
+  },
+);
+
+it('rejects fabricated evidence, missing rows and a full database without fallback', async () => {
+  const { service, privateImage } = databaseUploads(1048576n);
+  const missing = ref.replace('/1111', '/db-1111');
+  await expect(service.checkEvidence(missing, customer.id)).rejects.toThrow(ForbiddenException);
+  await expect(service.privateDownload(missing, 'support-evidence', customer.id)).rejects.toThrow(ForbiddenException);
+  await expect(service.uploadImage(file, 'ai-styles', customer.id)).rejects.toThrow(ServiceUnavailableException);
+  expect(privateImage.create).not.toHaveBeenCalled();
+});
 
 it('never falls back to public avatars for a typo or accepts unauthenticated private uploads', async () => {
   await expect(uploads.uploadImage(file, 'support/evidence', 'user1')).rejects.toThrow(
@@ -94,8 +140,8 @@ it('rejects public links, wrong owners and cross-folder substitutions on create 
       ForbiddenException,
     );
   }
-  expect(() => uploads.privateDownload(ref, 'ai-styles', 'user1')).toThrow(ForbiddenException);
-  expect(() => uploads.privateDownload(ref, 'support-evidence', 'user2')).toThrow(
+  await expect(uploads.privateDownload(ref, 'ai-styles', 'user1')).rejects.toThrow(ForbiddenException);
+  await expect(uploads.privateDownload(ref, 'support-evidence', 'user2')).rejects.toThrow(
     ForbiddenException,
   );
 });

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
@@ -157,25 +157,51 @@ function Compose({
   );
 }
 function Attachment({ id }: { id: string }) {
-  const download = useMutation({
-    mutationFn: () => apiClient.ticketAttachment(id),
-  });
+  const [url, setUrl] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!url) return;
+    const timeout = window.setTimeout(() => setUrl(''), 120_000);
+    return () => window.clearTimeout(timeout);
+  }, [url]);
+
+  async function toggle() {
+    if (url) return setUrl('');
+    setLoading(true);
+    setFailed(false);
+    try {
+      const response = await apiClient.ticketAttachment(id);
+      setUrl(response.data.url);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <div>
       <Button
         type="button"
-        disabled={download.isPending}
-        onClick={() => download.mutate()}
+        disabled={loading}
+        onClick={toggle}
       >
-        {download.data ? 'Renew link' : 'View attachment'}
+        {url ? 'Hide attachment' : loading ? 'Loading…' : 'View attachment'}
       </Button>
-      {download.isError && <p role="alert">Unable to open attachment.</p>}
-      {download.data && (
+      {failed && <p role="alert">Unable to open attachment.</p>}
+      {url.startsWith('data:image/') ? (
+        <img
+          className="mt-2 max-h-96 max-w-full rounded-lg object-contain"
+          src={url}
+          alt="Private support attachment"
+          onError={() => { setUrl(''); setFailed(true); }}
+        />
+      ) : url.startsWith('https://') && (
         <a
           className="ml-2 underline"
           target="_blank"
           rel="noreferrer"
-          href={download.data.data.url}
+          href={url}
         >
           Open photo (valid for 2 minutes)
         </a>
@@ -235,7 +261,7 @@ export function Support({
                   {new Date(m.createdAt).toLocaleString()}
                 </small>
                 <p className="break-words">{m.body}</p>
-                {m.hasAttachment && <Attachment id={m.id} />}
+                {m.hasAttachment && <Attachment key={user?.id} id={m.id} />}
               </section>
             ))}
             {t.status !== 'CLOSED' && <Compose ticket={t} />}

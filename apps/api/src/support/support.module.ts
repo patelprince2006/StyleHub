@@ -23,12 +23,6 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { UploadsModule } from '../uploads/uploads.module';
 import { ownsImage, UploadsService } from '../uploads/uploads.service';
 
-function checkEvidence(ref: string | undefined, authorId: string) {
-  if (ref !== undefined && !ownsImage(ref, 'support-evidence', authorId)) {
-    throw new ForbiddenException('Invalid support attachment');
-  }
-}
-
 const message = z.object({
   body: z.string().trim().min(2).max(3000),
   image: z.string().min(1).max(256).optional(),
@@ -83,7 +77,7 @@ export class SupportController {
       select: { image: true, authorId: true },
     });
     if (!record?.image) throw new ForbiddenException();
-    return { url: this.uploads.privateDownload(record.image, 'support-evidence', record.authorId) };
+    return { url: await this.uploads.privateDownload(record.image, 'support-evidence', record.authorId) };
   }
 
   @Post()
@@ -94,7 +88,7 @@ export class SupportController {
     @Body(new ZodValidationPipe(create)) input: z.infer<typeof create>,
   ) {
     const { salonId, category, ...content } = input;
-    checkEvidence(content.image, user.id);
+    await this.uploads.checkEvidence(content.image, user.id);
     const branch = await this.db.salon.findFirst({
       where: { id: salonId, verificationStatus: 'APPROVED' },
     });
@@ -179,7 +173,7 @@ export class SupportController {
     @CurrentUser() user: RequestUser,
     @Body(new ZodValidationPipe(reply)) input: z.infer<typeof reply>,
   ) {
-    checkEvidence(input.image, user.id);
+    await this.uploads.checkEvidence(input.image, user.id);
     const customer = user.role === UserRole.CUSTOMER;
     if (
       customer &&

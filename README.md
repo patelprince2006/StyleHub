@@ -96,6 +96,8 @@ cp .env.example .env
 | `CLOUDINARY_API_KEY` | Optional | `your_api_key` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Optional | `your_api_secret` | Cloudinary API secret |
 | `CLOUDINARY_FOLDER` | No | `stylehub` | Root Cloudinary asset folder |
+| `PRIVATE_UPLOAD_STORAGE` | No | `cloudinary` | Use `database` for private AI and support uploads in PostgreSQL |
+| `PRIVATE_UPLOAD_BUDGET_MB` | No | `100` | Total budget in MiB for private image bytes in PostgreSQL |
 | `SEED_ADMIN_EMAIL` | Dev Seed | `admin@stylehub.dev` | Seeded administrator email |
 | `SEED_ADMIN_PASSWORD` | Dev Seed | `ChangeMeAdmin123!` | Seeded administrator password |
 | `SEED_ADMIN_NAME` | Dev Seed | `StyleHub Administrator` | Seeded administrator name |
@@ -179,7 +181,11 @@ Deploy the web and API changes together. Update cached clients before accepting 
 
 Store the returned private `publicId` reference, never the temporary URL. For AI styles only the uploader can renew access with `GET /api/uploads/ai-style?ref=...`. For support, send the reference as `image` when creating a ticket or replying. Only the uploader can attach it. The ticket customer, relevant salon owner and administrators can request a new link at `GET /api/support/messages/:messageId/attachment`. Signed links are bearer credentials valid for two minutes. Do not log or persist them.
 
-Previously public Cloudinary objects remain public until migrated. Before rollout, inventory legacy support message URLs and AI images, re-upload them as authenticated assets under the original author, update stored references, verify access and retire the old public copies including cached delivery URLs. The API hides legacy support links and rejects new public URL attachments. This release does not remove existing files.
+For PostgreSQL storage, run `npm run prisma:migrate:deploy -w @stylehub/api` before enabling `PRIVATE_UPLOAD_STORAGE=database` on the API. Cloudinary credentials are only needed for public uploads and existing Cloudinary references in this mode. New private uploads have a `db-` filename prefix. The same authorized endpoints return a data URL inside a private, non-cacheable response. Treat it as the full photo. The web client hides the preview after two minutes. There is no public download route. Existing Cloudinary references continue to use signed links.
+
+The database budget covers the raw contents of the `PrivateImage` table. Allow additional space for indexes, other data and backups. Uploads over budget fail with 503. Rows are removed when the uploader is deleted. Monitor storage, including unattached uploads. AI history saved directly as inline images remains in the existing user-scoped history tables.
+
+Previously public Cloudinary objects remain public until migrated. Inventory legacy support message URLs and AI images, re-upload them as authenticated assets under the original author, update stored references, verify access and retire the old public copies including cached delivery URLs. The API hides legacy support links and rejects new public URL attachments. This release does not remove existing files.
 
 ### Authentication & Users
 - `POST /auth/register` — Register Customer or Salon Owner

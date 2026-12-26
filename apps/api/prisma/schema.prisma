@@ -151,6 +151,7 @@ model User {
   fcmTokens         FcmDeviceToken[]
   aiAnalyses        AIAnalysis[]
   aiStyleResults    AIStyleResult[]
+  privateImages     PrivateImage[]
   aiRecommendations AIRecommendation[]
   aiChats           AIChat[]
   cartItems         CartItem[]
@@ -159,6 +160,16 @@ model User {
   @@index([role])
   @@index([isActive])
   @@index([createdAt])
+}
+
+model PrivateImage {
+  ref       String   @id
+  ownerId   String
+  content   Bytes
+  createdAt DateTime @default(now())
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId])
 }
 
 model CustomerProfile {

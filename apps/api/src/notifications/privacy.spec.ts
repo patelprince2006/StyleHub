@@ -16,7 +16,7 @@ it('keeps appointment and customer details out of branch rooms', () => {
   expect(emitToSalon).toHaveBeenCalledWith('east', 'booking:updated', { salonId: 'east' });
 });
 it('rejects mismatched image content before uploading', async () => {
-  const service = new UploadsService(new ConfigService());
+  const service = new UploadsService(new ConfigService(), {} as never);
   await expect(
     service.uploadImage({
       mimetype: 'image/png',
