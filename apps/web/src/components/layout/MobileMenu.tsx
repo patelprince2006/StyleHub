@@ -51,7 +51,8 @@ export function MobileMenu({
             exit={{ x: '100%' }}
             transition={{ type: 'spring', stiffness: 340, damping: 34 }}
             aria-label="Mobile Navigation"
-            className="fixed inset-y-0 right-0 z-10 flex w-[82vw] max-w-sm flex-col justify-between border-l border-line bg-canvas p-6 shadow-2xl"
+            id="mobile-navigation"
+            className="fixed inset-y-0 right-0 z-10 flex w-[min(22rem,92vw)] flex-col justify-between gap-5 overflow-y-auto overscroll-contain border-l border-line bg-canvas p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl"
           >
             <div>
               <div className="mb-8 flex items-center justify-between">
@@ -73,7 +74,7 @@ export function MobileMenu({
                     type="button"
                     onClick={onClose}
                     aria-label="Close mobile menu"
-                    className="rounded-xl p-2 text-ink-muted hover:bg-elevated hover:text-ink"
+                    className="grid h-11 w-11 place-items-center rounded-xl text-ink-muted hover:bg-elevated hover:text-ink"
                   >
                     <X className="h-5 w-5" />
                   </button>

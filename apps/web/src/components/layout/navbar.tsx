@@ -61,7 +61,7 @@ export function Navbar() {
               <span className="font-heading text-lg font-semibold tracking-tight text-ink">
                 StyleHub
               </span>
-              <span className="text-[9px] uppercase tracking-[0.22em] text-champagne">
+              <span className="hidden text-[9px] uppercase tracking-[0.22em] text-champagne min-[400px]:inline">
                 Salon Marketplace
               </span>
             </div>
@@ -138,14 +138,16 @@ export function Navbar() {
           </div>
 
           {/* Mobile Actions */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <ThemeToggle />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2 lg:hidden">
+            <ThemeToggle className="h-11 w-11" />
             {!isLoading && user && <NotificationBell />}
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="rounded-xl border border-line bg-surface/90 p-2 text-ink hover:border-champagne/50"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-line bg-surface/90 text-ink hover:border-champagne/50"
             >
               <Menu className="h-5 w-5" />
             </button>

@@ -18,6 +18,7 @@ import { Navbar } from '@/components/layout/navbar';
 import { SalonMap } from '@/components/maps/SalonMap';
 import { SalonCard } from '@/components/salons/SalonCard';
 import { Button } from '@/components/ui/button';
+import { ListLoadError } from '@/components/ui/list-load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
@@ -42,6 +43,7 @@ function SalonDiscoveryContent() {
       'rating',
   );
   const [page, setPage] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedMapSalonId, setSelectedMapSalonId] = useState<string | null>(null);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(() => {
@@ -158,6 +160,7 @@ function SalonDiscoveryContent() {
 
   const salons = salonsQuery.data?.data ?? [];
   const meta = salonsQuery.data?.meta;
+  const total = meta?.total ?? salons.length;
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-24 sm:px-6 lg:px-8">
@@ -171,12 +174,14 @@ function SalonDiscoveryContent() {
             <h1 className="mt-1 font-heading text-3xl font-semibold text-ink sm:text-4xl">
               Discover Verified Salons
             </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              {meta?.total ?? salons.length} verified studio{(meta?.total ?? salons.length) === 1 ? '' : 's'} with live availability in Asia/Kolkata
-            </p>
+            {salonsQuery.data && (
+              <p className="mt-1 text-sm text-ink-muted">
+                {total} verified studio{total === 1 ? '' : 's'} with live availability in Asia/Kolkata
+              </p>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-surface p-1">
+          <div className="grid shrink-0 grid-cols-2 items-center gap-2 rounded-xl border border-line bg-surface p-1 [&>button]:min-h-11 [&>button]:justify-center">
             <button
               type="button"
               onClick={() => setViewMode('list')}
@@ -217,7 +222,8 @@ function SalonDiscoveryContent() {
                 setSearch(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search salon name, haircut, facial, spa..."
+              aria-label="Search salons or services"
+              placeholder="Salon or service"
               className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-champagne focus:outline-none"
             />
           </div>
@@ -231,7 +237,8 @@ function SalonDiscoveryContent() {
                 setCity(e.target.value);
                 setPage(1);
               }}
-              placeholder="Filter by city (Mumbai, Bengaluru...)"
+              aria-label="Filter by city"
+              placeholder="City or area"
               className="h-11 w-full rounded-xl border border-line bg-canvas pl-10 pr-3 text-sm text-ink placeholder:text-ink-muted/70 focus:border-champagne focus:outline-none"
             />
           </div>
@@ -263,8 +270,26 @@ function SalonDiscoveryContent() {
         </div>
 
         {/* Filters & Sorting Strip */}
-        <div className="flex flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-3.5 text-xs">
-          <span className="inline-flex items-center gap-1.5 px-1 font-semibold uppercase tracking-wider text-ink-muted">
+        <Button
+          type="button"
+          variant="outline"
+          className="w-full sm:hidden"
+          aria-expanded={filtersOpen}
+          aria-controls="salon-filters"
+          onClick={() => setFiltersOpen((open) => !open)}
+        >
+          <SlidersHorizontal className="h-4 w-4" />
+          {filtersOpen ? 'Hide filters and sorting' : 'Filters and sorting'}
+        </Button>
+        <div
+          id="salon-filters"
+          className={cn(
+            'flex-wrap items-center gap-2.5 rounded-2xl border border-line bg-surface p-3.5 text-xs sm:flex',
+            'max-sm:[&>select]:w-full max-sm:[&_select]:min-h-11 max-sm:[&_button]:min-h-11',
+            filtersOpen ? 'flex' : 'hidden',
+          )}
+        >
+          <span className="hidden items-center gap-1.5 px-1 font-semibold uppercase tracking-wider text-ink-muted sm:inline-flex">
             <SlidersHorizontal className="h-3.5 w-3.5 text-champagne" />
             Filters
           </span>
@@ -396,7 +421,7 @@ function SalonDiscoveryContent() {
             Haircut Specialists
           </button>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex max-w-full items-center gap-2">
             <span className="text-ink-muted">Sort:</span>
             <select
               value={sort}
@@ -405,7 +430,7 @@ function SalonDiscoveryContent() {
                 setPage(1);
               }}
               aria-label="Sort salons"
-              className="h-9 rounded-xl border border-line bg-canvas px-3 text-xs font-medium text-ink focus:border-champagne focus:outline-none"
+              className="h-9 min-w-0 rounded-xl border border-line bg-canvas px-3 text-xs font-medium text-ink focus:border-champagne focus:outline-none"
             >
               {userLocation && <option value="nearest">Nearest First</option>}
               <option value="rating">Best / Highest Rated</option>
@@ -431,6 +456,8 @@ function SalonDiscoveryContent() {
           <Skeleton className="h-96 rounded-2xl" />
           <Skeleton className="h-96 rounded-2xl" />
         </div>
+      ) : !salonsQuery.data && (salonsQuery.isError || salonsQuery.isPaused) ? (
+        <ListLoadError label="salons" onRetry={() => void salonsQuery.refetch()} />
       ) : salons.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-line-strong bg-surface p-14 text-center">
           <h2 className="font-heading text-xl font-semibold text-ink">

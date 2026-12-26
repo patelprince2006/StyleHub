@@ -67,7 +67,8 @@ export function NotificationBell() {
         <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-50 w-80 sm:w-96 rounded-2xl border border-line-strong bg-surface p-2 text-ink shadow-2xl"
+          collisionPadding={12}
+          className="z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] w-80 max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain rounded-2xl border border-line-strong bg-surface p-2 text-ink shadow-2xl sm:w-96"
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
             <div>

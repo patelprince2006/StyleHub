@@ -119,7 +119,7 @@ export function DashboardShell({
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative z-10 h-full w-72 border-r border-line bg-surface shadow-2xl">
+          <aside className="relative z-10 h-full w-72 max-w-[92vw] overflow-y-auto overscroll-contain border-r border-line bg-surface shadow-2xl">
             <Sidebar
               role={user.role}
               navItems={navItems}

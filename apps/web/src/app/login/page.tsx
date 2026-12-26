@@ -116,7 +116,7 @@ export default function LoginPage() {
             </div>
 
             {/* Right Login Form */}
-            <div className="bg-surface p-7 sm:p-11 lg:col-span-7">
+            <div className="min-w-0 bg-surface p-5 sm:p-11 lg:col-span-7">
               <div className="mb-8">
                 <span className="text-xs font-semibold uppercase tracking-[0.2em] text-champagne">
                   Member Access
@@ -228,7 +228,7 @@ export default function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      className="absolute right-3 top-3 text-ink-muted transition-colors hover:text-ink"
+                      className="absolute right-0 top-0 grid h-11 w-11 place-items-center text-ink-muted transition-colors hover:text-ink"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? (

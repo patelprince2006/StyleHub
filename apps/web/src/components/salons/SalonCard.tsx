@@ -169,12 +169,12 @@ export function SalonCard({ salon, isSelected, onMouseEnter }: SalonCardProps) {
 
         <div className="flex items-center gap-2.5 border-t border-line pt-4">
           <Link href={`/salons/${salon.id}`} className="flex-1">
-            <Button variant="outline" size="sm" className="w-full">
+            <Button variant="outline" size="sm" className="w-full max-sm:h-11 max-sm:px-2">
               View Details
             </Button>
           </Link>
           <Link href={`/book?salonId=${salon.id}`} className="flex-1">
-            <Button size="sm" className="w-full">
+            <Button size="sm" className="w-full max-sm:h-11 max-sm:px-2">
               <CalendarCheck className="h-3.5 w-3.5" />
               Book Now
             </Button>

@@ -7,11 +7,6 @@ import { Reveal } from '@/components/animations/Reveal';
 import { Button } from '@/components/ui/button';
 
 export function FinalCTA() {
-  const scrollToSalons = () => {
-    const el = document.getElementById('discover-salons');
-    if (el) el.scrollIntoView({ behavior: 'smooth' });
-  };
-
   return (
     <section className="relative border-t border-line bg-canvas px-4 py-20 sm:px-6 lg:px-8">
       <Reveal>
@@ -35,7 +30,7 @@ export function FinalCTA() {
               StyleHub Network
             </div>
 
-            <h2 className="font-heading text-3xl font-semibold uppercase tracking-tight text-ink sm:text-5xl lg:text-6xl">
+            <h2 className="font-heading text-[clamp(1.25rem,6.6vw,2rem)] font-semibold uppercase leading-tight tracking-tight text-ink sm:text-5xl lg:text-6xl">
               READY FOR YOUR NEXT{' '}
               <span className="font-serif italic font-medium normal-case gold-gradient-text">
                 TRANSFORMATION?
@@ -48,14 +43,12 @@ export function FinalCTA() {
 
             <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
               <MagneticButton>
-                <Button
-                  size="lg"
-                  onClick={scrollToSalons}
-                  className="rounded-full px-8"
-                >
-                  Find Your Perfect Salon
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
+                <Link href="/salons">
+                  <Button size="lg" className="rounded-full px-4 text-sm sm:px-8 sm:text-base">
+                    Find Your Perfect Salon
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
               </MagneticButton>
 
               <MagneticButton>
@@ -63,7 +56,7 @@ export function FinalCTA() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="rounded-full px-8"
+                    className="rounded-full px-4 text-sm sm:px-8 sm:text-base"
                   >
                     <Building2 className="h-4 w-4 text-champagne" />
                     Register Your Salon

@@ -10,21 +10,33 @@ import {
   Tag,
 } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { SalonCard } from '@/components/salons/SalonCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ListLoadError } from '@/components/ui/list-load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiClient } from '@/lib/api-client';
 import { formatINR } from '@/lib/utils';
+import { useToast } from '@/providers/toast-provider';
 
 export function PopularNearbySalonsSection() {
+  const { toast } = useToast();
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [locating, setLocating] = useState(false);
 
+  const locationUnavailable = () => {
+    setLocating(false);
+    toast({
+      variant: 'info',
+      title: 'Location unavailable',
+      message: 'Search by city or browse the salon list.',
+    });
+  };
+
   const requestGpsLocation = () => {
-    if (typeof window === 'undefined' || !navigator.geolocation) return;
+    if (!navigator.geolocation) return locationUnavailable();
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -34,17 +46,10 @@ export function PopularNearbySalonsSection() {
           lng: Number(pos.coords.longitude.toFixed(6)),
         });
       },
-      () => {
-        setLocating(false);
-        // Gracefully show best/top-rated salons if location permission is not granted
-      },
+      locationUnavailable,
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
     );
   };
-
-  useEffect(() => {
-    requestGpsLocation();
-  }, []);
 
   const salonsQuery = useQuery({
     queryKey: ['salons-nearby', 'home', coords?.lat, coords?.lng],
@@ -114,13 +119,15 @@ export function PopularNearbySalonsSection() {
             <Skeleton className="h-96 rounded-2xl" />
             <Skeleton className="h-96 rounded-2xl" />
           </div>
+        ) : !salonsQuery.data && (salonsQuery.isError || salonsQuery.isPaused) ? (
+          <ListLoadError label="salons" onRetry={() => void salonsQuery.refetch()} />
         ) : salons.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface p-10 text-center">
             <p className="text-sm text-ink-muted">
               No verified salons matched nearby yet. Explore the full salon directory or register
               your salon today.
             </p>
-            <div className="mt-4 flex justify-center gap-3">
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
               <Link href="/salons">
                 <Button variant="outline" size="sm">
                   Browse All Salons
@@ -182,6 +189,8 @@ export function PopularServicesSection() {
             <Skeleton className="h-48 rounded-2xl" />
             <Skeleton className="h-48 rounded-2xl" />
           </div>
+        ) : !servicesQuery.data && (servicesQuery.isError || servicesQuery.isPaused) ? (
+          <ListLoadError label="services" onRetry={() => void servicesQuery.refetch()} />
         ) : services.length === 0 ? (
           <div className="rounded-2xl border border-line bg-elevated p-8 text-center text-sm text-ink-muted">
             Services will appear here as verified salons publish their menus.

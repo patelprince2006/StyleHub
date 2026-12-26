@@ -30,24 +30,24 @@ export function DashboardHeader({
 }: DashboardHeaderProps) {
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-line bg-canvas/90 px-4 backdrop-blur-md sm:px-8">
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onOpenSidebar}
-          className="rounded-xl border border-line bg-surface p-2 text-ink hover:border-champagne/45 lg:hidden"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-ink hover:border-champagne/45 lg:hidden"
           aria-label="Open sidebar"
         >
           <Menu className="h-5 w-5" />
         </button>
-        <div>
-          <h1 className="font-heading text-xl font-semibold text-ink sm:text-2xl">
+        <div className="min-w-0">
+          <h1 className="line-clamp-2 font-heading text-base font-semibold text-ink sm:text-2xl">
             {title}
           </h1>
           <p className="hidden text-xs text-ink-muted sm:block">{subtitle}</p>
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1 sm:gap-3">
         <ThemeToggle />
         <NotificationBell />
 
@@ -69,8 +69,8 @@ export function DashboardHeader({
                 )}
               </div>
               <div className="hidden text-left sm:block">
-                <p className="text-xs font-semibold text-ink">{user.name}</p>
-                <p className="text-[11px] text-ink-muted">{user.email}</p>
+                <p className="max-w-40 truncate text-xs font-semibold text-ink">{user.name}</p>
+                <p className="max-w-40 truncate text-[11px] text-ink-muted">{user.email}</p>
               </div>
               <ChevronDown className="h-4 w-4 text-ink-muted" />
             </button>

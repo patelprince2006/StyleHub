@@ -101,7 +101,7 @@ export default function AiStudioHubPage() {
 
       <main className="mx-auto w-full max-w-7xl flex-1 space-y-10 px-4 pb-20 pt-28 sm:px-6 lg:px-8">
         {/* Hero */}
-        <section className="rounded-3xl border border-line bg-surface p-7 shadow-[var(--card-shadow)] sm:p-10">
+        <section className="rounded-3xl border border-line bg-surface p-5 shadow-[var(--card-shadow)] sm:p-10">
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-3">
               <Badge variant="bronze" className="px-3.5 py-1">
@@ -117,13 +117,13 @@ export default function AiStudioHubPage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/ai-studio/hairstyle-try-on">
-                <Button size="lg">
+                <Button size="lg" className="px-4 sm:px-7">
                   <Wand2 className="h-4 w-4" />
                   Launch Virtual Try-On
                 </Button>
               </Link>
               <Link href="/ai-studio/face-analysis">
-                <Button size="lg" variant="outline">
+                <Button size="lg" variant="outline" className="px-4 sm:px-7">
                   <ScanFace className="h-4 w-4" />
                   Analyze Face Shape
                 </Button>

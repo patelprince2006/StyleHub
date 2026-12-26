@@ -40,7 +40,7 @@ export function FeaturedStylists() {
           </div>
         </Reveal>
 
-        <div className="grid gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Active Stylist Editorial Spotlight */}
           <div className="lg:col-span-7">
             <AnimatePresence mode="wait">
@@ -52,11 +52,12 @@ export function FeaturedStylists() {
                 transition={{ duration: 0.2 }}
                 className="overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--card-shadow)]"
               >
-                <div className="grid sm:grid-cols-12">
+                <div className="grid grid-cols-1 sm:grid-cols-12">
                   {/* Portrait */}
                   <div className="relative h-80 sm:col-span-5 sm:h-auto">
                     <img
                       src={activeStylist.avatar}
+                      loading="lazy"
                       alt={activeStylist.name}
                       className="h-full w-full object-cover"
                     />
@@ -70,7 +71,7 @@ export function FeaturedStylists() {
                   </div>
 
                   {/* Bio & Portfolio Preview */}
-                  <div className="flex flex-col justify-between gap-6 p-6 sm:col-span-7 sm:p-8">
+                  <div className="flex min-w-0 flex-col justify-between gap-6 p-4 sm:col-span-7 sm:p-8">
                     <div className="space-y-4">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="bronze">{activeStylist.role}</Badge>
@@ -104,7 +105,7 @@ export function FeaturedStylists() {
 
                     {/* Portfolio Preview Strip */}
                     <div className="space-y-2.5 border-t border-line pt-4">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
                         <span className="font-semibold uppercase tracking-[0.16em] text-champagne">
                           Portfolio Preview
                         </span>
@@ -127,6 +128,7 @@ export function FeaturedStylists() {
                           >
                             <img
                               src={work.image}
+                              loading="lazy"
                               alt={work.title}
                               className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                             />
@@ -161,12 +163,13 @@ export function FeaturedStylists() {
                   >
                     <img
                       src={stylist.avatar}
+                      loading="lazy"
                       alt={stylist.name}
-                      className="h-16 w-16 shrink-0 rounded-2xl object-cover"
+                      className="h-12 w-12 shrink-0 rounded-2xl object-cover sm:h-16 sm:w-16"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="truncate font-heading text-lg font-semibold text-ink">
+                      <div className="flex flex-wrap items-center justify-between gap-x-2">
+                        <h4 className="font-heading text-lg font-semibold text-ink">
                           {stylist.name}
                         </h4>
                         <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-accent-ink">

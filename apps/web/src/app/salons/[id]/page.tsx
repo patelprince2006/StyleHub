@@ -188,18 +188,18 @@ export default function SalonDetailsPage() {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 pt-24 sm:px-6 lg:px-8">
         {/* Hero Cover & Gallery */}
         <div className="mb-8 overflow-hidden rounded-3xl border border-line bg-surface shadow-[var(--card-shadow)]">
-          <div className="relative h-64 sm:h-80 lg:h-96 bg-elevated">
+          <div className="relative flex min-h-80 flex-col justify-between gap-16 bg-elevated p-4 sm:p-5 lg:min-h-96">
             <img
               src={
                 galleryImages[0] ||
                 'https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&w=1400&q=80'
               }
               alt={salon.name}
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/85 via-[#08090D]/25 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/95 via-[#08090D]/70 to-[#08090D]/20" />
 
-            <div className="absolute inset-x-5 top-5 flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className="border-[#C9A46A]/50 bg-[#08090D]/85 text-[#E8D4B0]">
                   <ShieldCheck className="h-3.5 w-3.5 text-[#C9A46A]" />
@@ -235,8 +235,8 @@ export default function SalonDetailsPage() {
               )}
             </div>
 
-            <div className="absolute bottom-5 left-5 right-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-              <div>
+            <div className="relative flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#E8D4B0]">
                   {salon.category}
                 </p>
@@ -249,7 +249,7 @@ export default function SalonDetailsPage() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex shrink-0 flex-wrap items-center gap-3">
                 <div className="flex items-center gap-1.5 rounded-xl border border-white/15 bg-[#08090D]/85 px-3.5 py-2 text-sm font-semibold text-[#F8F7F4]">
                   <Star className="h-4 w-4 fill-[#C9A46A] text-[#C9A46A]" />
                   <span>{salon.averageRating > 0 ? salon.averageRating.toFixed(1) : 'New'}</span>
@@ -258,7 +258,7 @@ export default function SalonDetailsPage() {
                   </span>
                 </div>
                 <Link href={bookUrl()}>
-                  <Button size="lg">
+                  <Button size="lg" className="px-4 sm:px-7">
                     <CalendarCheck className="h-4 w-4" />
                     Book Appointment
                   </Button>
@@ -282,7 +282,7 @@ export default function SalonDetailsPage() {
           )}
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-8 [overflow-wrap:anywhere] lg:grid-cols-12">
           {/* Left Main Content: About, Services, Stylists, Reviews */}
           <div className="space-y-8 lg:col-span-8">
             <Card>
