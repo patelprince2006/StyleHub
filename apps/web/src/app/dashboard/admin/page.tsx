@@ -403,8 +403,8 @@ export default function AdminDashboardPage() {
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-subtle">
                               <div
-                                className={`h-full rounded-full ${item.color} transition-all duration-300`}
-                                style={{ width: `${pct}%` }}
+                                className={`h-full w-full origin-left transform-gpu rounded-full ${item.color} transition-transform duration-300`}
+                                style={{ transform: `scaleX(${pct / 100})` }}
                               />
                             </div>
                           </div>
@@ -434,8 +434,8 @@ export default function AdminDashboardPage() {
                             </div>
                             <div className="h-2 overflow-hidden rounded-full bg-subtle">
                               <div
-                                className={`h-full rounded-full ${item.color} transition-all duration-300`}
-                                style={{ width: `${pct}%` }}
+                                className={`h-full w-full origin-left transform-gpu rounded-full ${item.color} transition-transform duration-300`}
+                                style={{ transform: `scaleX(${pct / 100})` }}
                               />
                             </div>
                           </div>

@@ -25,6 +25,7 @@ import {
   CreateWorkerLeaveInput,
   FaceAnalysisDto,
   FavoriteSalonDto,
+  ForgotPasswordInput,
   HairstyleDto,
   HairstyleRecommendationItemDto,
   LoginInput,
@@ -39,6 +40,8 @@ import {
   RegisterDeviceTokenInput,
   RejectBookingInput,
   RescheduleBookingInput,
+  ResendVerificationInput,
+  ResetPasswordInput,
   ReviewDto,
   SalonAvailabilityResponseDto,
   SalonDto,
@@ -57,6 +60,7 @@ import {
   UpdateWorkerScheduleInput,
   UserRole,
   VerificationStatus,
+  VerifyEmailInput,
   WorkerLeaveDto,
   WorkerProfileDto,
   WorkerScheduleDto,
@@ -73,6 +77,26 @@ export class ApiClientError extends Error {
     this.name = 'ApiClientError';
     this.statusCode = statusCode;
     this.details = details;
+  }
+}
+
+const SESSION_HINT_COOKIE = 'stylehub_session_hint';
+const SESSION_HINT_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+
+export function hasSessionHint(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.cookie
+    .split(';')
+    .some((part) => part.trim() === `${SESSION_HINT_COOKIE}=1`);
+}
+
+export function setSessionHint(active: boolean) {
+  if (typeof document === 'undefined') return;
+  const secure = typeof window !== 'undefined' && window.location.protocol === 'https:' ? '; Secure' : '';
+  if (active) {
+    document.cookie = `${SESSION_HINT_COOKIE}=1; Path=/; Max-Age=${SESSION_HINT_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
+  } else {
+    document.cookie = `${SESSION_HINT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax${secure}`;
   }
 }
 
@@ -99,6 +123,7 @@ export async function attemptRefreshToken(): Promise<string | null> {
         });
         if (!response.ok) {
           inMemoryAccessToken = null;
+          setSessionHint(false);
           return null;
         }
         const json = (await response.json()) as ApiResponse<{
@@ -106,6 +131,7 @@ export async function attemptRefreshToken(): Promise<string | null> {
           user: AuthUser;
         }>;
         inMemoryAccessToken = json.data.accessToken;
+        setSessionHint(true);
         return inMemoryAccessToken;
       } catch {
         inMemoryAccessToken = null;
@@ -550,10 +576,36 @@ export const apiClient = {
         { method: 'POST', body: JSON.stringify(data) },
         false,
       ),
+    session: () =>
+      request<{ hasSession: boolean }>('/auth/session', { method: 'GET' }, false),
     refresh: () =>
       request<AuthSessionPayload>('/auth/refresh', { method: 'POST', body: '{}' }, false),
     logout: () =>
       request<{ loggedOut: boolean }>('/auth/logout', { method: 'POST', body: '{}' }, false),
+    forgotPassword: (data: ForgotPasswordInput) =>
+      request<{ requested: boolean }>(
+        '/auth/forgot-password',
+        { method: 'POST', body: JSON.stringify(data) },
+        false,
+      ),
+    resetPassword: (data: ResetPasswordInput) =>
+      request<{ reset: boolean }>(
+        '/auth/reset-password',
+        { method: 'POST', body: JSON.stringify(data) },
+        false,
+      ),
+    verifyEmail: (data: VerifyEmailInput) =>
+      request<{ verified: boolean }>(
+        '/auth/verify-email',
+        { method: 'POST', body: JSON.stringify(data) },
+        false,
+      ),
+    resendVerification: (data: ResendVerificationInput = {}) =>
+      request<{ requested: boolean }>(
+        '/auth/resend-verification',
+        { method: 'POST', body: JSON.stringify(data) },
+        false,
+      ),
     me: () =>
       request<
         AuthUser & {

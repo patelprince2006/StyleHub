@@ -43,7 +43,7 @@ export function Reveal({
         delay: Math.min(delay, 0.15),
         ease: [0.22, 1, 0.36, 1],
       }}
-      className={cn(className)}
+      className={cn('transform-gpu', className)}
     >
       {children}
     </motion.div>

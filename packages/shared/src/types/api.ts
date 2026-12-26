@@ -40,6 +40,7 @@ export interface AuthUser {
   role: UserRole;
   profileImage: string | null;
   isActive: boolean;
+  emailVerifiedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   customerProfile?: CustomerProfileDto | null;

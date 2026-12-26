@@ -73,11 +73,11 @@ export function AiStudioSubnav() {
               variant={cap.aiServiceReachable ? 'bronze' : 'outline'}
               className="px-3 py-1 text-[11px]"
             >
-              {cap.aiServiceReachable ? 'FastAPI AI Connected' : 'Fallback Mode (AI Service Offline)'}
+              {cap.aiServiceReachable ? 'AI Engine Active' : 'Smart Fallback Active'}
             </Badge>
             <Badge variant="outline" className="px-3 py-1 text-[11px]">
               {cap.isDemoTryOn
-                ? 'Try-On: Local CV Demo Preview'
+                ? 'Try-On: Standard Compositing'
                 : `Try-On: ${cap.activeTryOnProvider}`}
             </Badge>
           </div>
@@ -90,8 +90,8 @@ export function AiStudioSubnav() {
           <p>
             <span className="font-semibold text-ink">AI Transparency Notice:</span>{' '}
             {cap.aiServiceReachable
-              ? 'Virtual Try-On is currently running in Local CV Preview Mode (identity-protected crown/hair composite). Connect REPLICATE_API_TOKEN or HUGGINGFACE_API_TOKEN in the Python AI service to enable external neural image generation. '
-              : 'Python FastAPI service is not reachable right now; database recommendation & grounded fallback modes remain active. '}
+              ? 'Virtual Try-On is currently running in standard on-server compositing mode to protect facial identity. When optional third-party neural providers are enabled, photorealistic rendering is used instead. '
+              : 'Live AI rendering is temporarily unavailable; verified salon recommendations and styling guidance remain active. '}
             {cap.disclaimer}
           </p>
         </div>

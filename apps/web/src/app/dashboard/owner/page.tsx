@@ -539,7 +539,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                     </div>
                     <h2 className="font-heading text-2xl font-semibold text-ink">
                       {primarySalon.verificationStatus === VerificationStatus.APPROVED
-                        ? 'Your Salon Is Verified & Ready for Phase 2'
+                        ? 'Your Salon Is Verified & Live for Bookings'
                         : primarySalon.verificationStatus === VerificationStatus.PENDING
                           ? 'Verification Review In Progress'
                           : primarySalon.verificationStatus === VerificationStatus.REJECTED
@@ -800,7 +800,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                       <Label htmlFor="s-name">Salon Name *</Label>
                       <Input
                         id="s-name"
-                        placeholder="Atelier Lumière SoHo"
+                        placeholder="Aura Hair & Grooming Studio"
                         {...salonForm.register('name')}
                       />
                       {salonForm.formState.errors.name && (
@@ -830,7 +830,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                       <Input
                         id="s-email"
                         type="email"
-                        placeholder="concierge@atelier.com"
+                        placeholder="hello@aurastudio.in"
                         {...salonForm.register('email')}
                       />
                       {salonForm.formState.errors.email && (
@@ -844,7 +844,8 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                       <Label htmlFor="s-phone">Salon Phone Number *</Label>
                       <Input
                         id="s-phone"
-                        placeholder="+1 555 390 1100"
+                        type="tel"
+                        placeholder="+91 98200 12345"
                         {...salonForm.register('phone')}
                       />
                       {salonForm.formState.errors.phone && (
@@ -898,7 +899,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                         <Label htmlFor="s-addr">Full Street Address *</Label>
                         <Input
                           id="s-addr"
-                          placeholder="128 Mercer Street, Suite 2F"
+                          placeholder="14 Linking Road, Bandra West"
                           {...salonForm.register('address')}
                         />
                         {salonForm.formState.errors.address && (
@@ -909,7 +910,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="s-city">City *</Label>
-                        <Input id="s-city" placeholder="New York" {...salonForm.register('city')} />
+                        <Input id="s-city" placeholder="Mumbai" {...salonForm.register('city')} />
                         {salonForm.formState.errors.city && (
                           <p className="text-xs text-rose-400">
                             {salonForm.formState.errors.city.message}
@@ -917,8 +918,8 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                         )}
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="s-state">State / Province *</Label>
-                        <Input id="s-state" placeholder="NY" {...salonForm.register('state')} />
+                        <Label htmlFor="s-state">State *</Label>
+                        <Input id="s-state" placeholder="Maharashtra" {...salonForm.register('state')} />
                         {salonForm.formState.errors.state && (
                           <p className="text-xs text-rose-400">
                             {salonForm.formState.errors.state.message}
@@ -926,10 +927,10 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                         )}
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="s-postal">Postal Code *</Label>
+                        <Label htmlFor="s-postal">PIN Code *</Label>
                         <Input
                           id="s-postal"
-                          placeholder="10012"
+                          placeholder="400050"
                           {...salonForm.register('postalCode')}
                         />
                         {salonForm.formState.errors.postalCode && (
@@ -1149,7 +1150,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label>Full Name</Label>
-                    <Input placeholder="Julian Moreau" {...workerForm.register('name')} />
+                    <Input placeholder="Aarav Mehta" {...workerForm.register('name')} />
                     {workerForm.formState.errors.name && (
                       <p className="text-xs text-rose-400">
                         {workerForm.formState.errors.name.message}
@@ -1172,7 +1173,7 @@ function BranchStudio({ selection, select }: { selection: string; select: (id: s
                     <Label>Work Email</Label>
                     <Input
                       type="email"
-                      placeholder="julian@atelier.com"
+                      placeholder="aarav@aurastudio.in"
                       {...workerForm.register('email')}
                     />
                     {workerForm.formState.errors.email && (

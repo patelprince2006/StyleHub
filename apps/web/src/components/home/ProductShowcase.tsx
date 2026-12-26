@@ -169,7 +169,7 @@ export function ProductShowcase() {
                       src={product.image}
                       alt={product.name}
                       loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="h-full w-full transform-gpu object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/70 via-transparent to-transparent" />
                     <span className="absolute left-4 top-4 rounded-full border border-white/15 bg-[#08090D]/80 px-3 py-1 text-[11px] font-medium text-[#E8D4B0]">

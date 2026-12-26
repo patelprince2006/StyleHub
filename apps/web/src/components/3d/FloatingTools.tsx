@@ -84,36 +84,37 @@ export function FloatingTools({ reducedMotion, pointer }: FloatingToolsProps) {
   }, []);
 
   useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 1 / 30);
     const t = clock.getElapsedTime();
     if (scissorsRef.current) {
       const spinSpeed = hoveredTool === 'scissors' ? 1.4 : 0.35;
-      scissorsRef.current.rotation.y += delta * spinSpeed;
+      scissorsRef.current.rotation.y += dt * spinSpeed;
       scissorsRef.current.position.x = THREE.MathUtils.lerp(
         scissorsRef.current.position.x,
         -1.55 + pointer.x * 0.14,
-        delta * 3,
+        dt * 3,
       );
       scissorsRef.current.position.y = THREE.MathUtils.lerp(
         scissorsRef.current.position.y,
         1.78 + pointer.y * 0.1,
-        delta * 3,
+        dt * 3,
       );
     }
 
     if (razorRef.current) {
       razorRef.current.rotation.z = 0.4 + Math.sin(t * 0.8) * 0.12;
       razorRef.current.rotation.y +=
-        delta * (hoveredTool === 'razor' ? 1.2 : 0.25);
+        dt * (hoveredTool === 'razor' ? 1.2 : 0.25);
       razorRef.current.position.x = THREE.MathUtils.lerp(
         razorRef.current.position.x,
         1.52 + pointer.x * 0.12,
-        delta * 3,
+        dt * 3,
       );
     }
 
     if (combRef.current) {
       combRef.current.rotation.y +=
-        delta * (hoveredTool === 'comb' ? 1.2 : 0.22);
+        dt * (hoveredTool === 'comb' ? 1.2 : 0.22);
     }
   });
 

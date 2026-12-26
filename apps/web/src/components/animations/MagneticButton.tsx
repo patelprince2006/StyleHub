@@ -13,7 +13,7 @@ export function MagneticButton({ children, className }: MagneticButtonProps) {
   return (
     <div
       className={cn(
-        'inline-block transition-transform duration-150 ease-out hover:-translate-y-0.5',
+        'inline-block transform-gpu transition-transform duration-150 ease-out will-change-transform hover:-translate-y-0.5',
         className,
       )}
     >

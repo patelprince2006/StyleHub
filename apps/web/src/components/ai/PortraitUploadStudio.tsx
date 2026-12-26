@@ -323,7 +323,11 @@ export function PortraitUploadStudio({
             <ShieldCheck className="h-3.5 w-3.5 text-champagne" />
             Privacy &amp; AI Processing Consent:
           </span>{' '}
-          I consent to StyleHub analyzing my portrait to estimate cosmetic face proportions and generate hairstyle previews. My image is never used for model training and is not permanently stored unless I explicitly click Save.
+          I consent to StyleHub uploading my portrait to its AI processing service (and, where enabled, optional third-party AI providers) to estimate cosmetic face proportions and generate hairstyle previews. My image is never used to train our models, is not permanently saved unless I click Save, and can be deleted anytime from My AI Styles. See our{' '}
+          <a href="/privacy#ai-photos" className="font-medium text-accent-ink underline">
+            Privacy Policy
+          </a>
+          .
         </span>
       </label>
     </div>

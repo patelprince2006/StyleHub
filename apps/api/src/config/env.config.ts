@@ -33,6 +33,20 @@ const envSchema = z.object({
   AI_SERVICE_URL: z.string().default('http://localhost:8000'),
   AI_SERVICE_API_KEY: z.string().trim().optional(),
   AI_SERVICE_TIMEOUT_MS: z.coerce.number().default(45000),
+  MAIL_PROVIDER: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.enum(['resend', 'smtp', 'console']).optional(),
+  ),
+  MAIL_FROM: z.string().trim().min(1).default('StyleHub <no-reply@stylehub.dev>'),
+  RESEND_API_KEY: z.string().trim().optional(),
+  SMTP_HOST: z.string().trim().optional(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: z
+    .string()
+    .optional()
+    .transform((value) => value === 'true'),
+  SMTP_USER: z.string().trim().optional(),
+  SMTP_PASS: z.string().optional(),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;
@@ -60,6 +74,12 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
       errors.push('AI_SERVICE_API_KEY must be explicitly configured in production');
     }
     if (errors.length) throw new Error(`Environment configuration error: ${errors.join('; ')}`);
+  }
+  if (env.MAIL_PROVIDER === 'resend' && !env.RESEND_API_KEY) {
+    throw new Error('Environment configuration error: RESEND_API_KEY is required when MAIL_PROVIDER=resend');
+  }
+  if (env.MAIL_PROVIDER === 'smtp' && !env.SMTP_HOST) {
+    throw new Error('Environment configuration error: SMTP_HOST is required when MAIL_PROVIDER=smtp');
   }
   return {
     ...env,

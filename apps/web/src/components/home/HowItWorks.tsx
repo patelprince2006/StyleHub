@@ -10,33 +10,33 @@ const STEPS = [
     number: '01',
     title: 'Discover your style.',
     description:
-      'Explore sculpted cuts and test visual silhouettes against facial proportions inside the interactive studio.',
+      'Explore trending cuts and try hairstyles on your portrait inside the AI Style Studio.',
     icon: <ScanFace className="h-5 w-5 text-champagne" />,
-    detail: 'Curated lookbook & proportion cues',
+    detail: 'AI lookbook & face-shape guidance',
   },
   {
     number: '02',
     title: 'Find your perfect salon.',
     description:
-      'Browse administrator-verified studios filtered by discipline, hours, distance, and verified craftsmanship.',
+      'Browse verified studios filtered by service, hours, live distance, and transparent INR pricing.',
     icon: <Compass className="h-5 w-5 text-champagne" />,
-    detail: 'Curated & verified studios only',
+    detail: 'Verified local studios',
   },
   {
     number: '03',
     title: 'Book your appointment.',
     description:
-      'Lock in your preferred stylist and chair time seamlessly with zero phone tag as Phase 2 booking goes live.',
+      'Reserve your preferred stylist and time slot online in seconds—with instant updates and zero phone tag.',
     icon: <CalendarCheck className="h-5 w-5 text-champagne" />,
-    detail: 'Instant scheduling architecture',
+    detail: 'Real-time slot booking',
   },
   {
     number: '04',
     title: 'Enjoy your new look.',
     description:
-      'Step into an elevated hospitality experience with tailored rituals, trusted stylists, and signature aftercare.',
+      'Step into a seamless salon visit with trusted stylists, digital memberships, and tailored aftercare.',
     icon: <Sparkles className="h-5 w-5 text-champagne" />,
-    detail: 'Elevated end-to-end grooming',
+    detail: 'Complete grooming experience',
   },
 ];
 
@@ -76,14 +76,14 @@ export function HowItWorks() {
           >
             <motion.div
               style={{ scaleX: lineScale, transformOrigin: 'left' }}
-              className="h-full w-full bg-gradient-to-r from-[#C9A46A] via-[#E8D4B0] to-[#C9A46A]"
+              className="h-full w-full transform-gpu will-change-transform bg-gradient-to-r from-[#C9A46A] via-[#E8D4B0] to-[#C9A46A]"
             />
           </div>
 
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, idx) => (
               <Reveal key={step.number} delay={idx * 0.04}>
-                <div className="group relative flex h-full flex-col justify-between rounded-3xl border border-line bg-elevated p-7 transition-all duration-200 hover:-translate-y-1 hover:border-champagne/45">
+                <div className="group relative flex h-full transform-gpu flex-col justify-between rounded-3xl border border-line bg-elevated p-7 transition-[transform,border-color] duration-200 hover:-translate-y-1 hover:border-champagne/45">
                   <div>
                     <div className="mb-8 flex items-center justify-between">
                       <div className="relative z-10 flex h-12 w-12 items-center justify-center rounded-2xl border border-champagne/35 bg-surface shadow-[0_4px_16px_rgba(201,164,106,0.12)] transition-transform group-hover:scale-105">

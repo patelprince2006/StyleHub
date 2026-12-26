@@ -28,25 +28,34 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => {
-      setScrolled(window.scrollY > 20);
+    let rafId = 0;
+    const update = () => {
+      rafId = 0;
+      const next = window.scrollY > 20;
+      setScrolled((prev) => (prev === next ? prev : next));
     };
-    onScroll();
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   return (
     <>
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-40 transition-all duration-200',
-          scrolled ? 'px-4 py-2.5 sm:px-6' : 'px-4 py-3.5 sm:px-6',
+          'fixed inset-x-0 top-0 z-40 px-4 py-3 transform-gpu transition-transform duration-200 ease-out sm:px-6',
+          scrolled ? '-translate-y-0.5' : 'translate-y-0',
         )}
       >
         <div
           className={cn(
-            'nav-panel mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-all duration-200 sm:px-5',
+            'nav-panel mx-auto flex h-14 max-w-7xl items-center justify-between rounded-2xl px-4 transition-[background-color,border-color,box-shadow] duration-200 sm:px-5',
             scrolled
               ? 'border border-line bg-surface/95 shadow-md backdrop-blur-md'
               : 'border border-line/60 bg-surface/85 backdrop-blur-sm',

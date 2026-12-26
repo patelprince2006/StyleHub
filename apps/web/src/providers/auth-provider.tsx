@@ -11,7 +11,13 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { apiClient, attemptRefreshToken, setAccessToken } from '@/lib/api-client';
+import {
+  apiClient,
+  attemptRefreshToken,
+  hasSessionHint,
+  setAccessToken,
+  setSessionHint,
+} from '@/lib/api-client';
 import { getDashboardPathForRole } from '@/lib/utils';
 
 interface AuthContextValue {
@@ -33,11 +39,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const restoreSession = useCallback(async () => {
     try {
-      if(!await attemptRefreshToken())throw new Error('No active session');
+      // Avoid firing a blind POST /auth/refresh (and logging a 401) for unauthenticated visitors
+      if (!hasSessionHint()) {
+        setAccessToken(null);
+        setUser(null);
+        return;
+      }
+      if (!(await attemptRefreshToken())) {
+        setAccessToken(null);
+        setSessionHint(false);
+        setUser(null);
+        return;
+      }
       const meRes = await apiClient.auth.me();
       setUser(meRes.data);
     } catch {
       setAccessToken(null);
+      setSessionHint(false);
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -52,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (input: LoginInput) => {
       const res = await apiClient.auth.login(input);
       setAccessToken(res.data.accessToken);
+      setSessionHint(true);
       setUser(res.data.user);
       queryClient.clear();
       router.push(getDashboardPathForRole(res.data.user.role));
@@ -64,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (input: PublicRegisterInput) => {
       const res = await apiClient.auth.register(input);
       setAccessToken(res.data.accessToken);
+      setSessionHint(true);
       setUser(res.data.user);
       queryClient.clear();
       router.push(getDashboardPathForRole(res.data.user.role));
@@ -77,6 +97,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiClient.auth.logout();
     } finally {
       setAccessToken(null);
+      setSessionHint(false);
       setUser(null);
       queryClient.clear();
       router.push('/login');

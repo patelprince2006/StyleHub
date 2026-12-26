@@ -1,15 +1,24 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole as PrismaUserRole } from '@prisma/client';
-import { LoginInput, PublicRegisterInput, UserRole } from '@stylehub/shared';
+import {
+  ForgotPasswordInput,
+  LoginInput,
+  PublicRegisterInput,
+  ResetPasswordInput,
+  UserRole,
+} from '@stylehub/shared';
 import * as argon2 from 'argon2';
-import { createHash, randomUUID } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
+import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 
 export const USER_SAFE_SELECT = {
@@ -20,10 +29,14 @@ export const USER_SAFE_SELECT = {
   role: true,
   profileImage: true,
   isActive: true,
+  emailVerifiedAt: true,
   createdAt: true,
   updatedAt: true,
   customerProfile: true,
 } as const;
+
+const PASSWORD_RESET_TTL_MS = 60 * 60 * 1000; // 1 hour
+const EMAIL_VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 interface TokenMetadata {
   userAgent?: string;
@@ -32,14 +45,43 @@ interface TokenMetadata {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
+    private readonly mailService: MailService,
   ) {}
 
   private hashToken(rawToken: string): string {
     return createHash('sha256').update(rawToken).digest('hex');
+  }
+
+  private generateOpaqueToken(): string {
+    return randomBytes(32).toString('base64url');
+  }
+
+  private async issueEmailVerificationToken(user: { id: string; email: string; name: string }) {
+    const rawToken = this.generateOpaqueToken();
+    const tokenHash = this.hashToken(rawToken);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + EMAIL_VERIFICATION_TTL_MS);
+
+    await this.prisma.emailVerificationToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: now },
+    });
+
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      },
+    });
+
+    await this.mailService.sendEmailVerificationEmail(user.email, user.name, rawToken);
   }
 
   private parseExpiryToMs(expiresIn: string): number {
@@ -146,6 +188,17 @@ export class AuthService {
     });
 
     const tokens = await this.issueTokenPair(user, meta);
+
+    // Best-effort verification email delivery; never block account creation on mail failure
+    try {
+      await this.issueEmailVerificationToken(user);
+    } catch (error) {
+      this.logger.warn(
+        `Failed to send verification email during registration for user ${user.id}: ${
+          error instanceof Error ? error.message : 'Unknown error'
+        }`,
+      );
+    }
 
     return {
       user,
@@ -258,6 +311,165 @@ export class AuthService {
       });
     }
     return { loggedOut: true };
+  }
+
+  async forgotPassword(input: ForgotPasswordInput) {
+    const email = input.email.toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, name: true, email: true, isActive: true },
+    });
+
+    if (user && user.isActive) {
+      try {
+        const rawToken = this.generateOpaqueToken();
+        const tokenHash = this.hashToken(rawToken);
+        const now = new Date();
+        const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TTL_MS);
+
+        await this.prisma.passwordResetToken.updateMany({
+          where: { userId: user.id, usedAt: null },
+          data: { usedAt: now },
+        });
+
+        await this.prisma.passwordResetToken.create({
+          data: {
+            userId: user.id,
+            tokenHash,
+            expiresAt,
+          },
+        });
+
+        await this.mailService.sendPasswordResetEmail(user.email, user.name, rawToken);
+      } catch (error) {
+        // Log server-side but never expose existence or delivery failures to callers
+        this.logger.warn(
+          `Failed to process password reset email for user ${user.id}: ${
+            error instanceof Error ? error.message : 'Unknown error'
+          }`,
+        );
+      }
+    }
+
+    return { requested: true };
+  }
+
+  async resetPassword(input: ResetPasswordInput) {
+    const tokenHash = this.hashToken(input.token);
+    const now = new Date();
+
+    const storedToken = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    });
+
+    if (!storedToken || storedToken.usedAt || storedToken.expiresAt <= now) {
+      throw new BadRequestException('This password reset link is invalid or has expired.');
+    }
+
+    const passwordHash = await argon2.hash(input.password);
+
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: {
+          id: storedToken.id,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+
+      if (claimed.count === 0) {
+        throw new BadRequestException('This password reset link is invalid or has expired.');
+      }
+
+      await tx.passwordResetToken.updateMany({
+        where: { userId: storedToken.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      await tx.user.update({
+        where: { id: storedToken.userId },
+        data: { passwordHash },
+      });
+
+      // Revoke every active refresh token so all other sessions must re-authenticate
+      await tx.refreshToken.updateMany({
+        where: { userId: storedToken.userId, revokedAt: null },
+        data: { revokedAt: now },
+      });
+    });
+
+    return { reset: true };
+  }
+
+  async verifyEmail(rawToken: string) {
+    const tokenHash = this.hashToken(rawToken);
+    const now = new Date();
+
+    const storedToken = await this.prisma.emailVerificationToken.findUnique({
+      where: { tokenHash },
+      select: { id: true, userId: true, expiresAt: true, usedAt: true },
+    });
+
+    if (!storedToken || storedToken.usedAt || storedToken.expiresAt <= now) {
+      throw new BadRequestException('This email verification link is invalid or has expired.');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.emailVerificationToken.updateMany({
+        where: {
+          id: storedToken.id,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: { usedAt: now },
+      });
+
+      if (claimed.count === 0) {
+        throw new BadRequestException('This email verification link is invalid or has expired.');
+      }
+
+      await tx.emailVerificationToken.updateMany({
+        where: { userId: storedToken.userId, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      await tx.user.update({
+        where: { id: storedToken.userId },
+        data: { emailVerifiedAt: now },
+      });
+    });
+
+    return { verified: true };
+  }
+
+  async resendVerification(params: { userId?: string; email?: string }) {
+    const user = params.userId
+      ? await this.prisma.user.findUnique({
+          where: { id: params.userId },
+          select: { id: true, name: true, email: true, isActive: true, emailVerifiedAt: true },
+        })
+      : params.email
+        ? await this.prisma.user.findUnique({
+            where: { email: params.email.toLowerCase() },
+            select: { id: true, name: true, email: true, isActive: true, emailVerifiedAt: true },
+          })
+        : null;
+
+    if (user && user.isActive && !user.emailVerifiedAt) {
+      try {
+        await this.issueEmailVerificationToken(user);
+      } catch (error) {
+        this.logger.warn(
+          `Failed to resend verification email for user ${user.id}: ${
+            error instanceof Error ? error.message : 'Unknown error'
+          }`,
+        );
+      }
+    }
+
+    return { requested: true };
   }
 
   async getMe(userId: string) {

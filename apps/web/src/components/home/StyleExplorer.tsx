@@ -122,7 +122,7 @@ export function StyleExplorer({
                     alt={style.name}
                     loading="lazy"
                     className={cn(
-                      'absolute inset-0 h-full w-full object-cover transition-transform duration-500',
+                      'absolute inset-0 h-full w-full transform-gpu object-cover transition-transform duration-500 will-change-transform',
                       isHovered ? 'scale-105' : 'scale-100',
                     )}
                   />

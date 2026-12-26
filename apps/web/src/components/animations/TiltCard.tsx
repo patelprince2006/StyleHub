@@ -14,7 +14,7 @@ export function TiltCard({ children, className }: TiltCardProps) {
   return (
     <div
       className={cn(
-        'relative transition-transform duration-200 ease-out hover:-translate-y-1',
+        'relative transform-gpu transition-transform duration-200 ease-out will-change-transform hover:-translate-y-1',
         className,
       )}
     >

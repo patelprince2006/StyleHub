@@ -118,9 +118,10 @@ model User {
   passwordHash String
   role         UserRole @default(CUSTOMER)
   profileImage String?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  isActive     Boolean   @default(true)
+  emailVerifiedAt DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   // Relations
   customerProfile  CustomerProfile?
@@ -141,6 +142,8 @@ model User {
   workerProfile    WorkerProfile?
   adminActivities  AdminActivity[]  @relation("AdminActor")
   refreshTokens    RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
+  emailVerificationTokens EmailVerificationToken[]
   customerBookings Booking[]        @relation("CustomerBookings")
   reviews          Review[]         @relation("CustomerReviews")
   notifications     Notification[]
@@ -521,6 +524,34 @@ model RefreshToken {
   revokedAt DateTime?
   userAgent String?
   ipAddress String?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model EmailVerificationToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
   createdAt DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

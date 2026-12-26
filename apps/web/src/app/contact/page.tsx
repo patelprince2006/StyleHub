@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ContactFormInput, contactFormSchema } from '@stylehub/shared';
-import { Clock, Loader2, Mail, MapPin, Phone, Send } from 'lucide-react';
+import { Clock, Loader2, Mail, MapPin, Phone, Send, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { PageTransition } from '@/components/animations/PageTransition';
@@ -15,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
 import { apiClient, ApiClientError } from '@/lib/api-client';
+import { siteConfig } from '@/lib/site-config';
 import { useToast } from '@/providers/toast-provider';
 
 export default function ContactPage() {
@@ -39,7 +41,7 @@ export default function ContactPage() {
       const res = await apiClient.contact.submit(values);
       const msg =
         res.message ||
-        'Thank you! Your inquiry has been received by our concierge team.';
+        'Thank you! Your inquiry has been received by our support team.';
       setStatus({ type: 'success', message: msg });
       toast({ variant: 'success', title: 'Inquiry Sent', message: msg });
       reset();
@@ -47,7 +49,7 @@ export default function ContactPage() {
       const msg =
         err instanceof ApiClientError
           ? err.message
-          : 'Unable to send message right now. Please ensure the API server is running.';
+          : 'Unable to send your message right now. Please try again in a moment.';
       setStatus({ type: 'error', message: msg });
       toast({ variant: 'error', title: 'Submission Failed', message: msg });
     }
@@ -61,16 +63,16 @@ export default function ContactPage() {
         <PageTransition>
           <div className="mb-12 max-w-2xl">
             <Badge variant="bronze" className="mb-3">
-              Concierge Support
+              Customer &amp; Partner Support
             </Badge>
             <h1 className="font-heading text-4xl font-bold text-ink sm:text-5xl">
               Get in Touch with{' '}
               <span className="text-accent-ink">
-                StyleHub
+                {siteConfig.brandName}
               </span>
             </h1>
             <p className="mt-3 text-base text-ink-muted">
-              Have questions about salon verification, studio onboarding, or enterprise partnerships? Reach out to our concierge desk.
+              Have questions about bookings, salon verification, studio onboarding, or privacy requests? Reach out to our support team.
             </p>
           </div>
 
@@ -87,8 +89,13 @@ export default function ContactPage() {
                       <Mail className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-ink">Email Concierge</p>
-                      <p className="text-ink-muted">concierge@stylehub.dev</p>
+                      <p className="font-semibold text-ink">Email Support</p>
+                      <a
+                        href={`mailto:${siteConfig.supportEmail}`}
+                        className="text-ink-muted transition-colors hover:text-accent-ink"
+                      >
+                        {siteConfig.supportEmail}
+                      </a>
                     </div>
                   </div>
 
@@ -97,8 +104,16 @@ export default function ContactPage() {
                       <Phone className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-ink">Partner Support Line</p>
-                      <p className="text-ink-muted">+1 (800) 555-0199</p>
+                      <p className="font-semibold text-ink">Support Helpline</p>
+                      <a
+                        href={siteConfig.supportPhoneHref}
+                        className="text-ink-muted transition-colors hover:text-accent-ink"
+                      >
+                        {siteConfig.supportPhone}
+                      </a>
+                      <p className="mt-0.5 text-xs text-ink-muted/80">
+                        India (+91) calls &amp; partner queries
+                      </p>
                     </div>
                   </div>
 
@@ -107,9 +122,9 @@ export default function ContactPage() {
                       <MapPin className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-ink">Headquarters</p>
+                      <p className="font-semibold text-ink">Office Address</p>
                       <p className="text-ink-muted">
-                        142 Mercer Street, Suite 400, New York, NY 10012
+                        {siteConfig.businessAddress}
                       </p>
                     </div>
                   </div>
@@ -119,8 +134,32 @@ export default function ContactPage() {
                       <Clock className="h-4 w-4" />
                     </div>
                     <div>
-                      <p className="font-semibold text-ink">Verification Hours</p>
-                      <p className="text-ink-muted">Mon – Sat · 9:00 AM – 7:00 PM EST</p>
+                      <p className="font-semibold text-ink">Support Hours</p>
+                      <p className="text-ink-muted">{siteConfig.supportHours}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3.5 border-t border-line pt-5">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-champagne/35 bg-elevated text-champagne">
+                      <ShieldAlert className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-ink">Data &amp; Grievance Desk</p>
+                      <p className="text-ink-muted">
+                        {siteConfig.grievanceOfficerName} ·{' '}
+                        <a
+                          href={`mailto:${siteConfig.grievanceEmail}`}
+                          className="text-accent-ink hover:underline"
+                        >
+                          {siteConfig.grievanceEmail}
+                        </a>
+                      </p>
+                      <Link
+                        href="/privacy#grievance"
+                        className="mt-1 inline-block text-xs text-accent-ink hover:underline"
+                      >
+                        View DPDP Act grievance details &rarr;
+                      </Link>
                     </div>
                   </div>
                 </div>
@@ -143,7 +182,7 @@ export default function ContactPage() {
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="name">Full Name</Label>
-                    <Input id="name" placeholder="Aria Vance" {...register('name')} />
+                    <Input id="name" placeholder="Rohan Verma" {...register('name')} />
                     {errors.name && (
                       <p className="text-xs text-rose-500 dark:text-rose-400">
                         {errors.name.message}
@@ -156,7 +195,7 @@ export default function ContactPage() {
                     <Input
                       id="email"
                       type="email"
-                      placeholder="aria@example.com"
+                      placeholder="rohan@example.com"
                       {...register('email')}
                     />
                     {errors.email && (
@@ -171,7 +210,7 @@ export default function ContactPage() {
                   <Label htmlFor="subject">Subject</Label>
                   <Input
                     id="subject"
-                    placeholder="Salon onboarding inquiry"
+                    placeholder="Salon onboarding inquiry (+91 98200 12345)"
                     {...register('subject')}
                   />
                   {errors.subject && (
@@ -185,7 +224,7 @@ export default function ContactPage() {
                   <Label htmlFor="message">Message</Label>
                   <Textarea
                     id="message"
-                    placeholder="Tell us how our team can help..."
+                    placeholder="Share your query and optional +91 callback number..."
                     {...register('message')}
                   />
                   {errors.message && (

@@ -19,7 +19,7 @@ export interface ShowcaseSalon {
   rating: number;
   reviewCount: number;
   distance: string;
-  priceRange: '$$' | '$$$' | '$$$$';
+  priceRange: '₹₹' | '₹₹₹' | '₹₹₹₹';
   isOpen: boolean;
   hoursToday: string;
   image: string;
@@ -176,14 +176,14 @@ export const AI_SAMPLE_MODELS = [
 export const SHOWCASE_SALONS: ShowcaseSalon[] = [
   {
     id: 'atelier-lumiere',
-    name: 'Atelier Lumière SoHo',
+    name: 'Aura Hair & Grooming Studio',
     category: 'Hair & Styling Studio',
-    neighborhood: 'SoHo, Mercer St',
-    city: 'New York, NY',
+    neighborhood: 'Bandra West, Linking Rd',
+    city: 'Mumbai, MH',
     rating: 4.9,
     reviewCount: 248,
-    distance: '0.6 mi',
-    priceRange: '$$$$',
+    distance: '1.2 km',
+    priceRange: '₹₹₹₹',
     isOpen: true,
     hoursToday: '09:30 – 21:00',
     image:
@@ -197,18 +197,18 @@ export const SHOWCASE_SALONS: ShowcaseSalon[] = [
     id: 'maison-noir',
     name: 'Maison Noir Grooming',
     category: 'Barbershop & Grooming',
-    neighborhood: 'Tribeca, Hudson St',
-    city: 'New York, NY',
+    neighborhood: 'Indiranagar, 12th Main',
+    city: 'Bengaluru, KA',
     rating: 4.9,
     reviewCount: 192,
-    distance: '1.1 mi',
-    priceRange: '$$$',
+    distance: '1.8 km',
+    priceRange: '₹₹₹',
     isOpen: true,
     hoursToday: '10:00 – 21:30',
     image:
       'https://images.unsplash.com/photo-1503951914875-452162b0f3f1?auto=format&fit=crop&w=1000&q=85',
     description:
-      'Noir-inspired gentleman’s atelier uniting skin fades, hot-towel straight-razor shaves, and charcoal facial treatments.',
+      'Contemporary gentleman’s atelier uniting skin fades, hot-towel straight-razor shaves, and charcoal facial treatments.',
     specialties: ['Precision Skin Fade', 'Hot Towel Straight Razor', 'Beard Sculpting'],
     verified: true,
   },
@@ -216,12 +216,12 @@ export const SHOWCASE_SALONS: ShowcaseSalon[] = [
     id: 'kuro-studio',
     name: 'Kuro Minimalist Hair',
     category: 'Unisex Luxury Salon',
-    neighborhood: 'West Village',
-    city: 'New York, NY',
+    neighborhood: 'Koregaon Park',
+    city: 'Pune, MH',
     rating: 4.8,
     reviewCount: 164,
-    distance: '1.5 mi',
-    priceRange: '$$$',
+    distance: '2.4 km',
+    priceRange: '₹₹₹',
     isOpen: true,
     hoursToday: '09:00 – 20:00',
     image:
@@ -235,12 +235,12 @@ export const SHOWCASE_SALONS: ShowcaseSalon[] = [
     id: 'sora-aesthetics',
     name: 'Sora Skin & Scalp Lab',
     category: 'Spa, Skin & Aesthetics',
-    neighborhood: 'NoMad, 5th Ave',
-    city: 'New York, NY',
+    neighborhood: 'Greater Kailash I',
+    city: 'New Delhi, DL',
     rating: 5.0,
     reviewCount: 118,
-    distance: '2.2 mi',
-    priceRange: '$$$$',
+    distance: '3.1 km',
+    priceRange: '₹₹₹₹',
     isOpen: false,
     hoursToday: 'Closed · Opens 09:00',
     image:
@@ -255,15 +255,15 @@ export const SHOWCASE_SALONS: ShowcaseSalon[] = [
 export const SHOWCASE_STYLISTS: ShowcaseStylist[] = [
   {
     id: 'julian-moreau',
-    name: 'Julian Moreau',
+    name: 'Aarav Mehta',
     role: 'Creative Director & Master Stylist',
-    salonName: 'Atelier Lumière SoHo',
+    salonName: 'Aura Hair & Grooming Studio',
     specialization: 'Editorial Cuts & Textured Silhouettes',
     experienceYears: 11,
     rating: 4.98,
     avatar:
       'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=700&q=85',
-    bio: 'Trained across Paris and New York fashion weeks, Julian architects natural-growth haircuts designed to hold their shape effortlessly for weeks.',
+    bio: 'Trained across Mumbai and London editorial runways, Aarav crafts natural-growth haircuts designed to hold their shape effortlessly for weeks.',
     portfolio: [
       {
         title: 'Structured Crop',
@@ -348,7 +348,7 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     name: 'Noir Saffron & Argan Hair Oil',
     category: 'Hair Oils',
     volume: '50 ml',
-    price: '$54',
+    price: '₹1,290',
     tagline: 'Weightless cold-pressed radiance for coarse & textured lengths',
     ingredients: ['Cold-Pressed Moroccan Argan', 'Saffron Stamen Extract', 'Abyssinian Seed'],
     ritual: 'Warm 2 drops between palms and glide through damp mid-lengths before styling.',
@@ -360,7 +360,7 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     name: 'Obsidian Matte Sculpting Wax',
     category: 'Hair Wax',
     volume: '75 g',
-    price: '$38',
+    price: '₹890',
     tagline: 'Pliable all-day architectural hold with zero synthetic shine',
     ingredients: ['Volcanic Kaolin Clay', 'Beeswax Cera Alba', 'Cedarwood Resin'],
     ritual: 'Emulsify a pea-sized amount cleanly in fingertips and shape dry hair.',
@@ -372,7 +372,7 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     name: 'Binchotan Botanical Shampoo',
     category: 'Shampoo',
     volume: '250 ml',
-    price: '$42',
+    price: '₹950',
     tagline: 'Sulfate-free purifying cleanser balancing scalp microbiome',
     ingredients: ['Japanese Binchotan Charcoal', 'Rosemary Hydrosol', 'Panthenol B5'],
     ritual: 'Massage into wet scalp for 60 seconds to dissolve buildup and energize follicles.',
@@ -384,7 +384,7 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     name: 'Velvet Cedar Beard Conditioning Serum',
     category: 'Beard Care',
     volume: '50 ml',
-    price: '$46',
+    price: '₹1,050',
     tagline: 'Softens coarse facial hair while calming skin beneath the beard',
     ingredients: ['Jojoba Esters', 'Calabrian Bergamot', 'Squalane Olive'],
     ritual: 'Apply daily after warm towel cleansing along the jawline and cheeks.',
@@ -396,7 +396,7 @@ export const SHOWCASE_PRODUCTS: ShowcaseProduct[] = [
     name: 'Atelier Thermal Sea-Salt Mist',
     category: 'Styling Products',
     volume: '150 ml',
-    price: '$34',
+    price: '₹790',
     tagline: 'Pre-blowout mineral texture spray with 230°C heat protection',
     ingredients: ['Dead Sea Magnesium', 'Hydrolyzed Rice Protein', 'White Tea'],
     ritual: 'Mist evenly onto towel-dried hair and blow-dry upward for natural volume.',
@@ -409,24 +409,24 @@ export const SHOWCASE_TESTIMONIALS = [
   {
     id: 't1',
     quote:
-      'StyleHub transformed how our studio presents itself digitally. From verification to stylist onboarding, every touchpoint feels like a bespoke luxury concierge.',
-    author: 'Elena Rodriguez',
-    role: 'Founder, Atelier Lumière SoHo',
+      'StyleHub transformed how our studio manages bookings and client retention. From verification to stylist schedules, every touchpoint feels seamless.',
+    author: 'Ananya Deshmukh',
+    role: 'Founder, Aura Hair & Grooming Studio · Mumbai',
     tag: 'Verified Studio Owner',
   },
   {
     id: 't2',
     quote:
       'Previewing cut silhouettes against my facial proportions before walking into the chair completely removed the guesswork. Best grooming experience I have had.',
-    author: 'Devon Mercer',
-    role: 'Architectural Designer · Manhattan',
-    tag: 'Platform Member',
+    author: 'Kabir Malhotra',
+    role: 'Product Designer · Bengaluru',
+    tag: 'StyleHub Member',
   },
   {
     id: 't3',
     quote:
       'Having my specialization, years of craft, and portfolio organized under a verified studio lets new clients trust my chair before we even shake hands.',
-    author: 'Julian Moreau',
+    author: 'Aarav Mehta',
     role: 'Creative Director · 11 yrs exp',
     tag: 'Master Stylist',
   },

@@ -78,7 +78,7 @@ export default function AboutPage() {
           <div className="mt-20">
             <Reveal>
               <h2 className="text-center font-heading text-3xl font-semibold text-ink sm:text-4xl">
-                Platform Architecture Across Every Role
+                Built for Every Role in Your Salon Journey
               </h2>
             </Reveal>
             <div className="mt-10 grid gap-6 md:grid-cols-3">
@@ -87,27 +87,27 @@ export default function AboutPage() {
                   icon: <Sparkles className="h-5 w-5" />,
                   title: 'For Customers',
                   points: [
-                    'Verified, trusted salon profiles only',
-                    'Saved addresses & location preferences',
-                    'Prepared for Phase 2 booking & AI styling',
+                    'Verified salon listings with transparent INR pricing',
+                    'Nearby GPS discovery & saved favourite studios',
+                    'Instant slot booking, AI face analysis & virtual try-on',
                   ],
                 },
                 {
                   icon: <ShieldCheck className="h-5 w-5" />,
                   title: 'For Salon Owners',
                   points: [
-                    'Structured verification & studio branding',
-                    'Weekly business hour & contact controls',
-                    'Dedicated staff onboarding & role isolation',
+                    'Structured verification & multi-branch studio management',
+                    'Live schedules, holidays, memberships & Razorpay checkout',
+                    'Dedicated staff onboarding & role-based workspace access',
                   ],
                 },
                 {
                   icon: <HeartHandshake className="h-5 w-5" />,
                   title: 'For Stylists & Teams',
                   points: [
-                    'Showcase years of experience & specialization',
-                    'Clean workspace tied strictly to your studio',
-                    'Ready for Phase 2 personal schedules & queues',
+                    'Showcase years of experience, portfolio & specialization',
+                    'Clean workspace tied strictly to your salon branch',
+                    'Live personal schedules, leave tracking & walk-in queues',
                   ],
                 },
               ].map((benefit, idx) => (

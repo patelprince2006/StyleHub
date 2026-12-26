@@ -1,7 +1,12 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { LoginInput, loginSchema } from '@stylehub/shared';
+import {
+  ForgotPasswordInput,
+  forgotPasswordSchema,
+  LoginInput,
+  loginSchema,
+} from '@stylehub/shared';
 import {
   ArrowRight,
   Eye,
@@ -11,7 +16,6 @@ import {
   Mail,
   Scissors,
   ShieldCheck,
-  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -31,17 +35,20 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { FeedbackBanner } from '@/components/ui/toast-banner';
-import { ApiClientError } from '@/lib/api-client';
+import { apiClient, ApiClientError } from '@/lib/api-client';
 import { useAuth } from '@/providers/auth-provider';
 import { useToast } from '@/providers/toast-provider';
+
+const OAUTH_ENABLED = process.env.NEXT_PUBLIC_OAUTH_ENABLED === 'true';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
 export default function LoginPage() {
   const { login } = useAuth();
   const { toast } = useToast();
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [forgotEmail, setForgotEmail] = useState('');
-  const [forgotSent, setForgotSent] = useState(false);
+  const [forgotSuccessMessage, setForgotSuccessMessage] = useState<string | null>(null);
+  const [forgotErrorMessage, setForgotErrorMessage] = useState<string | null>(null);
 
   const {
     register,
@@ -49,6 +56,15 @@ export default function LoginPage() {
     formState: { errors, isSubmitting },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
+  });
+
+  const {
+    register: registerForgot,
+    handleSubmit: handleForgotSubmit,
+    reset: resetForgotForm,
+    formState: { errors: forgotErrors, isSubmitting: isForgotSubmitting },
+  } = useForm<ForgotPasswordInput>({
+    resolver: zodResolver(forgotPasswordSchema),
   });
 
   const onSubmit = async (values: LoginInput) => {
@@ -67,6 +83,23 @@ export default function LoginPage() {
           : 'Unable to sign in. Please verify your credentials and try again.';
       setErrorMessage(msg);
       toast({ variant: 'error', title: 'Authentication Failed', message: msg });
+    }
+  };
+
+  const onForgotSubmit = async (values: ForgotPasswordInput) => {
+    setForgotErrorMessage(null);
+    try {
+      const res = await apiClient.auth.forgotPassword(values);
+      setForgotSuccessMessage(
+        res.message ||
+          'If an account exists for that email address, we have sent password reset instructions.',
+      );
+    } catch (err) {
+      const msg =
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to submit your request right now. Please try again shortly.';
+      setForgotErrorMessage(msg);
     }
   };
 
@@ -107,10 +140,10 @@ export default function LoginPage() {
               <div className="relative z-10 space-y-3 rounded-2xl border border-white/15 bg-[#11131A]/90 p-5">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#E8D4B0]">
                   <ShieldCheck className="h-4 w-4 text-[#C9A46A]" />
-                  <span>JWT &amp; HttpOnly Session Security</span>
+                  <span>Protected Session Security</span>
                 </div>
                 <p className="text-xs leading-relaxed text-[#A5A5AC]">
-                  Protected by rotating refresh tokens, Argon2 password hashing, and strict role-based isolation.
+                  Safeguarded with encrypted sessions, modern password hashing, and strict role-based workspace isolation.
                 </p>
               </div>
             </div>
@@ -164,8 +197,9 @@ export default function LoginPage() {
                     <Dialog
                       onOpenChange={(open) => {
                         if (!open) {
-                          setForgotSent(false);
-                          setForgotEmail('');
+                          setForgotSuccessMessage(null);
+                          setForgotErrorMessage(null);
+                          resetForgotForm();
                         }
                       }}
                     >
@@ -179,37 +213,59 @@ export default function LoginPage() {
                       </DialogTrigger>
                       <DialogContent>
                         <DialogHeader>
-                          <DialogTitle>Password Recovery</DialogTitle>
+                          <DialogTitle>Reset Your Password</DialogTitle>
                           <DialogDescription>
-                            UI Preview: Automated email password reset delivery activates alongside notification services in Phase 3.
+                            Enter the email address associated with your StyleHub account and we&apos;ll send you a single-use password reset link.
                           </DialogDescription>
                         </DialogHeader>
-                        {forgotSent ? (
-                          <FeedbackBanner
-                            type="info"
-                            message={`Password reset instructions UI preview triggered for ${forgotEmail}. Contact an administrator for manual credential resets in Phase 1.`}
-                          />
-                        ) : (
+                        {forgotSuccessMessage ? (
                           <div className="space-y-4">
+                            <FeedbackBanner type="success" message={forgotSuccessMessage} />
+                            <p className="text-xs text-ink-muted">
+                              The reset link expires in 1 hour. Be sure to check your spam folder if you don&apos;t see it right away.
+                            </p>
+                          </div>
+                        ) : (
+                          <form
+                            onSubmit={(e) => {
+                              e.stopPropagation();
+                              void handleForgotSubmit(onForgotSubmit)(e);
+                            }}
+                            className="space-y-4"
+                          >
+                            {forgotErrorMessage && (
+                              <FeedbackBanner type="error" message={forgotErrorMessage} />
+                            )}
                             <div className="space-y-2">
                               <Label htmlFor="forgot-email">Account Email</Label>
                               <Input
                                 id="forgot-email"
                                 type="email"
-                                value={forgotEmail}
-                                onChange={(e) => setForgotEmail(e.target.value)}
+                                autoComplete="email"
                                 placeholder="you@example.com"
+                                {...registerForgot('email')}
                               />
+                              {forgotErrors.email && (
+                                <p className="text-xs text-rose-500 dark:text-rose-400">
+                                  {forgotErrors.email.message}
+                                </p>
+                              )}
                             </div>
                             <Button
-                              type="button"
+                              type="submit"
                               className="w-full"
-                              disabled={!forgotEmail.includes('@')}
-                              onClick={() => setForgotSent(true)}
+                              disabled={isForgotSubmitting}
                             >
-                              Request Reset Link (UI Preview)
+                              {isForgotSubmitting ? (
+                                <>
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                  Sending Reset Link...
+                                </>
+                              ) : (
+                                'Send Reset Link'
+                              )}
                             </Button>
-                          </div>
+                          </form>
                         )}
                       </DialogContent>
                     </Dialog>
@@ -265,28 +321,25 @@ export default function LoginPage() {
                 </Button>
               </form>
 
-              <div className="mt-7 space-y-3 border-t border-line pt-6">
-                <div className="flex items-center justify-between text-xs text-ink-muted">
-                  <span>Social OAuth Providers</span>
-                  <span className="inline-flex items-center gap-1 text-champagne">
-                    <Sparkles className="h-3 w-3" />
-                    Unconfigured · Coming Phase 2
-                  </span>
+              {OAUTH_ENABLED && (
+                <div className="mt-7 space-y-3 border-t border-line pt-6">
+                  <div className="text-xs text-ink-muted">Or continue with</div>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      { id: 'google', label: 'Continue with Google' },
+                      { id: 'apple', label: 'Continue with Apple' },
+                    ].map((provider) => (
+                      <a
+                        key={provider.id}
+                        href={`${API_BASE_URL}/auth/oauth/${provider.id}`}
+                        className="flex h-10 items-center justify-center rounded-xl border border-line bg-elevated px-3 text-xs font-medium text-ink transition-colors hover:border-champagne/60 hover:bg-surface"
+                      >
+                        {provider.label}
+                      </a>
+                    ))}
+                  </div>
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  {['Continue with Google', 'Continue with Apple'].map((label) => (
-                    <button
-                      key={label}
-                      type="button"
-                      disabled
-                      title="OAuth providers are not configured in this Phase 1 release"
-                      className="flex h-10 cursor-not-allowed items-center justify-center rounded-xl border border-line bg-elevated px-3 text-xs font-medium text-ink-muted/70"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
 
               <p className="mt-7 text-center text-sm text-ink-muted">
                 New to StyleHub?{' '}

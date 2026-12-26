@@ -1,14 +1,21 @@
-import { ConflictException, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole as PrismaUserRole } from '@prisma/client';
 import { UserRole } from '@stylehub/shared';
 import * as argon2 from 'argon2';
+import { createHash } from 'crypto';
 import { AuthService } from './auth.service';
 
 describe('AuthService Unit Tests', () => {
   let authService: AuthService;
   let mockPrisma: any;
+  let mockMailService: any;
   let jwtService: JwtService;
   let configService: ConfigService;
 
@@ -17,6 +24,7 @@ describe('AuthService Unit Tests', () => {
       user: {
         findUnique: jest.fn(),
         create: jest.fn(),
+        update: jest.fn(),
       },
       refreshToken: {
         create: jest.fn(),
@@ -24,6 +32,22 @@ describe('AuthService Unit Tests', () => {
         update: jest.fn(),
         updateMany: jest.fn(),
       },
+      passwordResetToken: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      emailVerificationToken: {
+        create: jest.fn(),
+        findUnique: jest.fn(),
+        updateMany: jest.fn(),
+      },
+      $transaction: jest.fn(async (cb: (tx: any) => Promise<unknown>) => cb(mockPrisma)),
+    };
+
+    mockMailService = {
+      sendPasswordResetEmail: jest.fn().mockResolvedValue({ provider: 'console', delivered: true }),
+      sendEmailVerificationEmail: jest.fn().mockResolvedValue({ provider: 'console', delivered: true }),
     };
 
     jwtService = new JwtService({});
@@ -34,7 +58,7 @@ describe('AuthService Unit Tests', () => {
       JWT_REFRESH_EXPIRES_IN: '7d',
     });
 
-    authService = new AuthService(mockPrisma, jwtService, configService);
+    authService = new AuthService(mockPrisma, jwtService, configService, mockMailService);
   });
 
   it('registers a customer with Argon2 password hash and issues tokens', async () => {
@@ -150,5 +174,154 @@ describe('AuthService Unit Tests', () => {
         where: { userId: 'user-9', revokedAt: null },
       }),
     );
+  });
+
+  it('stores hashed password reset tokens and emails raw token on forgotPassword', async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: 'user-10',
+      name: 'Taylor',
+      email: 'taylor@example.com',
+      isActive: true,
+    });
+    mockPrisma.passwordResetToken.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.passwordResetToken.create.mockResolvedValue({ id: 'prt-1' });
+
+    const result = await authService.forgotPassword({ email: 'taylor@example.com' });
+    expect(result).toEqual({ requested: true });
+    expect(mockMailService.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+
+    const [, , rawToken] = mockMailService.sendPasswordResetEmail.mock.calls[0];
+    const createCall = mockPrisma.passwordResetToken.create.mock.calls[0][0];
+    expect(createCall.data.tokenHash).not.toBe(rawToken);
+    expect(createCall.data.tokenHash).toBe(createHash('sha256').update(rawToken).digest('hex'));
+    expect(createCall.data.expiresAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it('returns generic success on forgotPassword without leaking unknown accounts', async () => {
+    mockPrisma.user.findUnique.mockResolvedValue(null);
+    const result = await authService.forgotPassword({ email: 'nobody@example.com' });
+    expect(result).toEqual({ requested: true });
+    expect(mockPrisma.passwordResetToken.create).not.toHaveBeenCalled();
+    expect(mockMailService.sendPasswordResetEmail).not.toHaveBeenCalled();
+  });
+
+  it('resets password, marks token used, and revokes all active refresh tokens', async () => {
+    const rawToken = 'valid-raw-reset-token';
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+
+    mockPrisma.passwordResetToken.findUnique.mockResolvedValue({
+      id: 'prt-1',
+      userId: 'user-10',
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      usedAt: null,
+    });
+    mockPrisma.passwordResetToken.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.user.update.mockResolvedValue({ id: 'user-10' });
+    mockPrisma.refreshToken.updateMany.mockResolvedValue({ count: 3 });
+
+    const result = await authService.resetPassword({
+      token: rawToken,
+      password: 'NewPassword123',
+      confirmPassword: 'NewPassword123',
+    });
+
+    expect(result).toEqual({ reset: true });
+    expect(mockPrisma.passwordResetToken.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tokenHash } }),
+    );
+    const updateUserCall = mockPrisma.user.update.mock.calls[0][0];
+    expect(await argon2.verify(updateUserCall.data.passwordHash, 'NewPassword123')).toBe(true);
+    expect(mockPrisma.refreshToken.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 'user-10', revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      }),
+    );
+  });
+
+  it('rejects expired or already-used password reset tokens', async () => {
+    mockPrisma.passwordResetToken.findUnique.mockResolvedValue({
+      id: 'prt-used',
+      userId: 'user-10',
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+      usedAt: new Date(),
+    });
+
+    await expect(
+      authService.resetPassword({
+        token: 'used-token',
+        password: 'NewPassword123',
+        confirmPassword: 'NewPassword123',
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    mockPrisma.passwordResetToken.findUnique.mockResolvedValue({
+      id: 'prt-expired',
+      userId: 'user-10',
+      expiresAt: new Date(Date.now() - 1000),
+      usedAt: null,
+    });
+
+    await expect(
+      authService.resetPassword({
+        token: 'expired-token',
+        password: 'NewPassword123',
+        confirmPassword: 'NewPassword123',
+      }),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('verifies email with a single-use token and sets emailVerifiedAt', async () => {
+    const rawToken = 'valid-verify-token';
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+
+    mockPrisma.emailVerificationToken.findUnique.mockResolvedValue({
+      id: 'evt-1',
+      userId: 'user-11',
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      usedAt: null,
+    });
+    mockPrisma.emailVerificationToken.updateMany.mockResolvedValue({ count: 1 });
+    mockPrisma.user.update.mockResolvedValue({ id: 'user-11' });
+
+    const result = await authService.verifyEmail(rawToken);
+    expect(result).toEqual({ verified: true });
+    expect(mockPrisma.emailVerificationToken.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { tokenHash } }),
+    );
+    expect(mockPrisma.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'user-11' },
+        data: { emailVerifiedAt: expect.any(Date) },
+      }),
+    );
+  });
+
+  it('resends verification only for unverified active accounts and always returns requested: true', async () => {
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: 'user-12',
+      name: 'Verified User',
+      email: 'verified@example.com',
+      isActive: true,
+      emailVerifiedAt: new Date(),
+    });
+
+    const verifiedRes = await authService.resendVerification({ email: 'verified@example.com' });
+    expect(verifiedRes).toEqual({ requested: true });
+    expect(mockMailService.sendEmailVerificationEmail).not.toHaveBeenCalled();
+
+    mockPrisma.user.findUnique.mockResolvedValue({
+      id: 'user-13',
+      name: 'Unverified User',
+      email: 'new@example.com',
+      isActive: true,
+      emailVerifiedAt: null,
+    });
+    mockPrisma.emailVerificationToken.updateMany.mockResolvedValue({ count: 0 });
+    mockPrisma.emailVerificationToken.create.mockResolvedValue({ id: 'evt-2' });
+
+    const unverifiedRes = await authService.resendVerification({ email: 'new@example.com' });
+    expect(unverifiedRes).toEqual({ requested: true });
+    expect(mockMailService.sendEmailVerificationEmail).toHaveBeenCalledTimes(1);
   });
 });

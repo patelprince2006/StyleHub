@@ -118,7 +118,7 @@ function RegisterFormContent() {
       toast({
         variant: 'success',
         title: 'Account Created',
-        message: `Welcome to StyleHub, ${user.name}!`,
+        message: `Welcome to StyleHub, ${user.name}! Check your inbox to verify your email address.`,
       });
     } catch (err) {
       const msg =
@@ -163,9 +163,9 @@ function RegisterFormContent() {
           <div className="relative mx-auto flex max-w-md items-center justify-between">
             <div className="absolute left-0 right-0 top-4 h-0.5 bg-line" />
             <motion.div
-              className="absolute left-0 top-4 h-0.5 bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0]"
-              animate={{ width: `${((step - 1) / (STEPS.length - 1)) * 100}%` }}
-              transition={{ duration: 0.25 }}
+              className="absolute left-0 top-4 h-0.5 w-full origin-left transform-gpu bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0] will-change-transform"
+              animate={{ scaleX: (step - 1) / (STEPS.length - 1) }}
+              transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             />
 
             {STEPS.map((item) => {
@@ -247,7 +247,7 @@ function RegisterFormContent() {
                       Customer
                     </h3>
                     <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                      Save your location, explore style blueprints, and prepare for Phase 2 live salon bookings.
+                      Save your location, explore AI style blueprints, and book verified salons near you.
                     </p>
                   </button>
 
@@ -297,7 +297,7 @@ function RegisterFormContent() {
                     <Label htmlFor="name">Full Name</Label>
                     <Input
                       id="name"
-                      placeholder="Elena Rodriguez"
+                      placeholder="Priya Sharma"
                       {...register('name')}
                     />
                     {errors.name && (
@@ -311,7 +311,9 @@ function RegisterFormContent() {
                     <Label htmlFor="phone">Phone Number</Label>
                     <Input
                       id="phone"
-                      placeholder="+1 555 234 5678"
+                      type="tel"
+                      autoComplete="tel"
+                      placeholder="+91 98200 12345"
                       {...register('phone')}
                     />
                     {errors.phone && (
@@ -327,7 +329,8 @@ function RegisterFormContent() {
                   <Input
                     id="email"
                     type="email"
-                    placeholder="elena@atelier.com"
+                    autoComplete="email"
+                    placeholder="priya@example.com"
                     {...register('email')}
                   />
                   {errors.email && (

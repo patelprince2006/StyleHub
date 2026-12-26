@@ -15,6 +15,7 @@ import { validateEnv } from './config/env.config';
 import { ContactController } from './contact/contact.controller';
 import { FavoritesModule } from './favorites/favorites.module';
 import { HealthController } from './health.controller';
+import { MailModule } from './mail/mail.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ProductsModule } from './products/products.module';
@@ -57,6 +58,7 @@ import { WorkersModule } from './workers/workers.module';
     }),
     PrismaModule,
     RedisModule,
+    MailModule,
     NotificationsModule,
     AvailabilityModule,
     AuthModule,

@@ -8,6 +8,13 @@ import {
   Twitter,
 } from 'lucide-react';
 import Link from 'next/link';
+import { siteConfig } from '@/lib/site-config';
+
+const SOCIAL_ICONS = {
+  Instagram: <Instagram className="h-4 w-4" />,
+  X: <Twitter className="h-4 w-4" />,
+  LinkedIn: <Linkedin className="h-4 w-4" />,
+} as const;
 
 export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
   return (
@@ -22,34 +29,32 @@ export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
               </div>
               <div>
                 <p className="font-heading text-xl font-semibold text-ink">
-                  StyleHub
+                  {siteConfig.brandName}
                 </p>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-champagne">
-                  AI Salon &amp; Grooming Platform
+                  {siteConfig.tagline}
                 </p>
               </div>
             </Link>
             <p className="max-w-sm text-sm leading-relaxed text-ink-muted">
-              Uniting discerning clients, verified luxury salons, master stylists, and next-generation grooming intelligence under one architectural platform.
+              {siteConfig.description}
             </p>
-            <div className="flex items-center gap-2.5 pt-1">
-              {[
-                { label: 'Instagram', href: 'https://instagram.com', icon: <Instagram className="h-4 w-4" /> },
-                { label: 'Twitter', href: 'https://x.com', icon: <Twitter className="h-4 w-4" /> },
-                { label: 'LinkedIn', href: 'https://linkedin.com', icon: <Linkedin className="h-4 w-4" /> },
-              ].map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={social.label}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink-muted transition-colors hover:border-champagne/50 hover:text-accent-ink"
-                >
-                  {social.icon}
-                </a>
-              ))}
-            </div>
+            {siteConfig.social.length > 0 && (
+              <div className="flex items-center gap-2.5 pt-1">
+                {siteConfig.social.map((social) => (
+                  <a
+                    key={social.label}
+                    href={social.href}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    aria-label={social.label}
+                    className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-ink-muted transition-colors hover:border-champagne/50 hover:text-accent-ink"
+                  >
+                    {SOCIAL_ICONS[social.label as keyof typeof SOCIAL_ICONS]}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Explore & Services */}
@@ -69,6 +74,11 @@ export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
                 </Link>
               </li>
               <li>
+                <Link href="/ai-studio" className="transition-colors hover:text-ink">
+                  AI Style Studio
+                </Link>
+              </li>
+              <li>
                 <Link href="/book" className="transition-colors hover:text-ink">
                   Book Appointment
                 </Link>
@@ -76,11 +86,6 @@ export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
               <li>
                 <Link href="/#popular-services" className="transition-colors hover:text-ink">
                   Popular Services
-                </Link>
-              </li>
-              <li>
-                <Link href="/#products" className="transition-colors hover:text-ink">
-                  Products
                 </Link>
               </li>
             </ul>
@@ -115,6 +120,11 @@ export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
                   Terms of Service
                 </Link>
               </li>
+              <li>
+                <Link href="/privacy#grievance" className="transition-colors hover:text-ink">
+                  Grievance Redressal
+                </Link>
+              </li>
             </ul>
           </div>
 
@@ -130,31 +140,45 @@ export function Footer({ showWordmark = false }: { showWordmark?: boolean }) {
                   className="inline-flex items-center gap-2 text-accent-ink transition-colors hover:underline"
                 >
                   <Mail className="h-4 w-4 text-champagne" />
-                  <span>Contact Concierge</span>
+                  <span>Contact Support</span>
                 </Link>
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="h-4 w-4 shrink-0 text-champagne" />
-                <span>concierge@stylehub.dev</span>
+                <a
+                  href={`mailto:${siteConfig.supportEmail}`}
+                  className="transition-colors hover:text-ink"
+                >
+                  {siteConfig.supportEmail}
+                </a>
               </li>
               <li className="flex items-center gap-2.5">
                 <Phone className="h-4 w-4 shrink-0 text-champagne" />
-                <span>+1 (800) 555-0199</span>
+                <a
+                  href={siteConfig.supportPhoneHref}
+                  className="transition-colors hover:text-ink"
+                >
+                  {siteConfig.supportPhone}
+                </a>
               </li>
-              <li className="flex items-center gap-2.5">
-                <MapPin className="h-4 w-4 shrink-0 text-champagne" />
-                <span>142 Mercer St, SoHo, New York</span>
+              <li className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-champagne" />
+                <span>{siteConfig.businessAddress}</span>
               </li>
             </ul>
           </div>
         </div>
 
         {showWordmark && (
-          <div aria-hidden="true" className="home-wordmark">StyleHub</div>
+          <div aria-hidden="true" className="home-wordmark">
+            {siteConfig.brandName}
+          </div>
         )}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line pt-8 text-xs text-ink-muted sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} StyleHub Platform. All rights reserved.</p>
-          <p>Precision Grooming Architecture · Next.js, NestJS &amp; Prisma</p>
+          <p>
+            &copy; {new Date().getFullYear()} {siteConfig.legalEntity}. All rights reserved.
+          </p>
+          <p>Built for Indian Salons &amp; Grooming Studios · {siteConfig.supportHours}</p>
         </div>
       </div>
     </footer>

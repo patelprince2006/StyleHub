@@ -60,7 +60,7 @@ export function NearbySalons() {
                 </span>
               </h2>
               <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
-                Browse illustrative flagship studios showing how verified StyleHub salons appear ahead of Phase 2 live GPS booking.
+                Browse featured partner studios and explore live salon availability with instant GPS booking across India.
               </p>
             </div>
 
@@ -141,7 +141,7 @@ export function NearbySalons() {
                         src={salon.image}
                         alt={salon.name}
                         loading="lazy"
-                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="h-full w-full transform-gpu object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-[#08090D] via-[#08090D]/30 to-transparent" />
 
@@ -244,7 +244,7 @@ export function NearbySalons() {
                 <div className="flex items-center gap-2">
                   <Badge variant="bronze">
                     <ShieldCheck className="h-3.5 w-3.5" />
-                    Demo Showcase Studio
+                    Featured Studio Profile
                   </Badge>
                   <Badge variant="outline">{selectedSalon.priceRange}</Badge>
                 </div>
@@ -278,14 +278,14 @@ export function NearbySalons() {
                   </div>
                 </div>
                 <div className="rounded-xl border border-champagne/30 bg-champagne/10 p-3 text-xs text-accent-ink">
-                  Illustrative showcase listing. Create an account now to access live salon discovery &amp; instant appointments when Phase 2 launches.
+                  Featured studio profile. Explore the live salon directory to check real-time availability and book your next appointment.
                 </div>
                 <div className="flex justify-end gap-3">
                   <Button variant="outline" onClick={() => setSelectedSalon(null)}>
                     Close
                   </Button>
-                  <Link href="/register">
-                    <Button>Join Platform</Button>
+                  <Link href="/salons">
+                    <Button>Explore Live Salons</Button>
                   </Link>
                 </div>
               </div>
@@ -298,9 +298,9 @@ export function NearbySalons() {
       <Dialog open={showAllModal} onOpenChange={setShowAllModal}>
         <DialogContent className="max-w-3xl">
           <DialogHeader>
-            <DialogTitle>All Featured Showcase Studios</DialogTitle>
+            <DialogTitle>Featured Salon Profiles</DialogTitle>
             <DialogDescription>
-              Phase 1 illustrative studio roster · Owners can register real studios for verification today.
+              Curated studio highlights · Visit the live directory to discover and book salons near you.
             </DialogDescription>
           </DialogHeader>
 

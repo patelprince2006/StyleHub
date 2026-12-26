@@ -11,10 +11,18 @@ import {
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import {
+  ForgotPasswordInput,
+  forgotPasswordSchema,
   LoginInput,
   loginSchema,
   PublicRegisterInput,
   publicRegisterSchema,
+  ResendVerificationInput,
+  resendVerificationSchema,
+  ResetPasswordInput,
+  resetPasswordSchema,
+  VerifyEmailInput,
+  verifyEmailSchema,
 } from '@stylehub/shared';
 import { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -23,6 +31,8 @@ import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe';
 import { AuthService } from './auth.service';
 
 const REFRESH_COOKIE_NAME = 'stylehub_refresh_token';
+const SESSION_HINT_COOKIE_NAME = 'stylehub_session_hint';
+const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -36,12 +46,27 @@ export class AuthController {
       secure: isProd,
       sameSite: 'lax',
       path: '/api/auth',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
+      maxAge: REFRESH_COOKIE_MAX_AGE_MS,
+    });
+    // Non-sensitive hint so the browser knows whether attempting /auth/refresh is worthwhile
+    res.cookie(SESSION_HINT_COOKIE_NAME, '1', {
+      httpOnly: false,
+      secure: isProd,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: REFRESH_COOKIE_MAX_AGE_MS,
     });
   }
 
   private clearRefreshCookie(res: Response) {
+    const isProd = process.env.NODE_ENV === 'production';
     res.clearCookie(REFRESH_COOKIE_NAME, { path: '/api/auth' });
+    res.clearCookie(SESSION_HINT_COOKIE_NAME, {
+      httpOnly: false,
+      secure: isProd,
+      sameSite: 'lax',
+      path: '/',
+    });
   }
 
   private extractMeta(req: Request) {
@@ -112,6 +137,16 @@ export class AuthController {
   }
 
   @Public()
+  @Get('session')
+  @ApiOperation({ summary: 'Check whether a refresh session cookie is present without triggering 401' })
+  sessionHint(@Req() req: Request) {
+    const hasSession = Boolean(req.cookies?.[REFRESH_COOKIE_NAME]);
+    return {
+      data: { hasSession },
+    };
+  }
+
+  @Public()
   @Post('refresh')
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(HttpStatus.OK)
@@ -123,11 +158,118 @@ export class AuthController {
   ) {
     const cookieToken = req.cookies?.[REFRESH_COOKIE_NAME] as string | undefined;
     const token = cookieToken || body?.refreshToken;
-    const result = await this.authService.refresh(token, this.extractMeta(req));
-    this.setRefreshCookie(res, result.refreshToken);
+    try {
+      const result = await this.authService.refresh(token, this.extractMeta(req));
+      this.setRefreshCookie(res, result.refreshToken);
+      return {
+        message: 'Session refreshed',
+        data: { user: result.user, accessToken: result.accessToken },
+      };
+    } catch (error) {
+      this.clearRefreshCookie(res);
+      throw error;
+    }
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Request a password reset email (always returns a generic success message)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['email'],
+      properties: {
+        email: { type: 'string', example: 'claire.bennett@example.com' },
+      },
+    },
+  })
+  async forgotPassword(
+    @Body(new ZodValidationPipe(forgotPasswordSchema)) body: ForgotPasswordInput,
+  ) {
+    const data = await this.authService.forgotPassword(body);
     return {
-      message: 'Session refreshed',
-      data: { user: result.user, accessToken: result.accessToken },
+      message: 'If an account exists for that email address, we have sent password reset instructions.',
+      data,
+    };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Reset account password using a single-use token and revoke all sessions' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['token', 'password', 'confirmPassword'],
+      properties: {
+        token: { type: 'string' },
+        password: { type: 'string', example: 'NewPassword123' },
+        confirmPassword: { type: 'string', example: 'NewPassword123' },
+      },
+    },
+  })
+  async resetPassword(
+    @Body(new ZodValidationPipe(resetPasswordSchema)) body: ResetPasswordInput,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = await this.authService.resetPassword(body);
+    this.clearRefreshCookie(res);
+    return {
+      message: 'Your password has been reset. Please sign in with your new password.',
+      data,
+    };
+  }
+
+  @Public()
+  @Post('verify-email')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Verify an email address using a single-use verification token' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['token'],
+      properties: {
+        token: { type: 'string' },
+      },
+    },
+  })
+  async verifyEmail(@Body(new ZodValidationPipe(verifyEmailSchema)) body: VerifyEmailInput) {
+    const data = await this.authService.verifyEmail(body.token);
+    return {
+      message: 'Your email address has been verified.',
+      data,
+    };
+  }
+
+  @Public()
+  @Post('resend-verification')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({ summary: 'Resend an email verification link (always returns a generic success message)' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        email: { type: 'string', example: 'claire.bennett@example.com' },
+      },
+    },
+  })
+  async resendVerification(
+    @Body(new ZodValidationPipe(resendVerificationSchema)) body: ResendVerificationInput,
+    @Req() req: Request,
+  ) {
+    const authenticatedUser = req.user as { id?: string } | undefined;
+    const data = await this.authService.resendVerification({
+      userId: authenticatedUser?.id,
+      email: body.email,
+    });
+    return {
+      message: 'If your account exists and requires verification, a verification link has been sent.',
+      data,
     };
   }
 

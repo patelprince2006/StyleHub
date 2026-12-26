@@ -85,7 +85,7 @@ export function AIStudioSection({
             <div className="max-w-2xl space-y-3">
               <Badge variant="bronze" className="px-3.5 py-1">
                 <ScanFace className="h-3.5 w-3.5" />
-                AI Hairstyle Studio · Interactive UI Preview
+                AI Hairstyle Studio
               </Badge>
               <h2 className="font-heading text-3xl font-semibold uppercase tracking-tight text-ink sm:text-5xl">
                 YOUR NEXT LOOK{' '}
@@ -94,7 +94,7 @@ export function AIStudioSection({
                 </span>
               </h2>
               <p className="text-sm leading-relaxed text-ink-muted sm:text-base">
-                Test local portrait uploads, inspect facial proportion telemetry, and slide between original and styled previews.
+                Upload a portrait, review facial proportion guidance, and slide between original and styled looks before booking.
               </p>
             </div>
 
@@ -165,7 +165,7 @@ export function AIStudioSection({
                       className="shrink-0"
                     >
                       <Camera className="h-4 w-4 text-champagne" />
-                      Run Scan Preview
+                      Analyze Look
                     </Button>
                   </div>
 
@@ -230,11 +230,11 @@ export function AIStudioSection({
                   </div>
                 </div>
 
-                {/* 3. Face Shape Analysis Preview */}
+                {/* 3. Face Shape Analysis */}
                 <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold uppercase tracking-[0.15em] text-champagne">
-                      Face Shape Analysis (Preview)
+                      Face Shape Analysis
                     </span>
                     <span className="rounded-full bg-champagne/15 px-2.5 py-0.5 text-[11px] font-semibold text-accent-ink">
                       {uploadedPreview ? 'Custom Upload' : activeModel.faceShape}
@@ -249,10 +249,10 @@ export function AIStudioSection({
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
                         <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0]"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${activeModel.jawRatio}%` }}
-                          transition={{ duration: 0.4 }}
+                          className="h-full w-full origin-left transform-gpu rounded-full bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0] will-change-transform"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: activeModel.jawRatio / 100 }}
+                          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                         />
                       </div>
                     </div>
@@ -263,10 +263,10 @@ export function AIStudioSection({
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-subtle">
                         <motion.div
-                          className="h-full rounded-full bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0]"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${activeModel.symmetry}%` }}
-                          transition={{ duration: 0.4 }}
+                          className="h-full w-full origin-left transform-gpu rounded-full bg-gradient-to-r from-[#C9A46A] to-[#E8D4B0] will-change-transform"
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: activeModel.symmetry / 100 }}
+                          transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                         />
                       </div>
                     </div>
@@ -318,15 +318,15 @@ export function AIStudioSection({
               <div className="relative flex-1 overflow-hidden rounded-2xl border border-line bg-[#11131A]">
                 <img
                   src={afterSrc}
-                  alt={`After preview: ${selectedStyle.name}`}
+                  alt={`After look: ${selectedStyle.name}`}
                   className={cn(
-                    'h-full w-full object-cover transition-all duration-300',
+                    'h-full w-full object-cover transition-opacity duration-300',
                     uploadedPreview && 'contrast-110 saturate-110 brightness-105',
                   )}
                 />
 
                 <div
-                  className="absolute inset-0 overflow-hidden"
+                  className="absolute inset-0 overflow-hidden will-change-[clip-path]"
                   style={{ clipPath: `inset(0 ${100 - sliderPos}% 0 0)` }}
                 >
                   <img
@@ -339,7 +339,7 @@ export function AIStudioSection({
                 {isScanning && (
                   <div
                     aria-hidden="true"
-                    className="animate-scanline pointer-events-none absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-transparent via-[#E8D4B0] to-transparent shadow-[0_0_16px_#C9A46A]"
+                    className="animate-scanline transform-gpu pointer-events-none absolute inset-x-0 top-0 z-10 h-1 bg-gradient-to-r from-transparent via-[#E8D4B0] to-transparent shadow-[0_0_16px_#C9A46A]"
                   />
                 )}
 
@@ -351,11 +351,13 @@ export function AIStudioSection({
 
                 {/* Divider Line & Knob */}
                 <div
-                  className="pointer-events-none absolute inset-y-0 z-20 w-0.5 bg-[#E8D4B0] shadow-[0_0_12px_rgba(201,164,106,0.85)]"
-                  style={{ left: `${sliderPos}%` }}
+                  className="pointer-events-none absolute inset-0 z-20 will-change-transform"
+                  style={{ transform: `translate3d(${sliderPos}%, 0, 0)` }}
                 >
-                  <div className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8D4B0] bg-[#08090D]/90 text-[#E8D4B0] shadow-xl">
-                    <MoveHorizontal className="h-4 w-4" />
+                  <div className="absolute inset-y-0 left-0 w-0.5 bg-[#E8D4B0] shadow-[0_0_12px_rgba(201,164,106,0.85)]">
+                    <div className="absolute left-1/2 top-1/2 flex h-10 w-10 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-[#E8D4B0] bg-[#08090D]/90 text-[#E8D4B0] shadow-xl">
+                      <MoveHorizontal className="h-4 w-4" />
+                    </div>
                   </div>
                 </div>
 
@@ -365,7 +367,7 @@ export function AIStudioSection({
                   max={95}
                   value={sliderPos}
                   onChange={(e) => setSliderPos(Number(e.target.value))}
-                  aria-label="Before and after hairstyle preview slider"
+                  aria-label="Before and after hairstyle comparison slider"
                   className="absolute inset-0 z-30 h-full w-full cursor-ew-resize opacity-0"
                 />
 
@@ -376,7 +378,7 @@ export function AIStudioSection({
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-[#C9A46A]/45 bg-[#08090D]/85 px-3 py-1 text-[#E8D4B0]">
                     <CheckCircle2 className="h-3 w-3 text-[#C9A46A]" />
-                    After · {selectedStyle.name} Preview
+                    After · {selectedStyle.name}
                   </span>
                 </div>
               </div>

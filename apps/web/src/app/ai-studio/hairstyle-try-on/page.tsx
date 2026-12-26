@@ -308,8 +308,8 @@ function HairstyleTryOnContent() {
                     </p>
                     <div className="mx-auto h-2 w-full max-w-xs overflow-hidden rounded-full bg-elevated">
                       <div
-                        className="h-full bg-champagne transition-all duration-300"
-                        style={{ width: `${activeJob.progress}%` }}
+                        className="h-full w-full origin-left transform-gpu bg-champagne transition-transform duration-300 will-change-transform"
+                        style={{ transform: `scaleX(${Math.max(0, Math.min(100, activeJob.progress)) / 100})` }}
                       />
                     </div>
                   </div>

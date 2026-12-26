@@ -199,7 +199,7 @@ export default function FaceAnalysisPage() {
                   <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
                     <div>
                       <Badge variant="bronze" className="mb-1.5">
-                        {analysis.isDemoMode ? 'Fallback Landmark Mode' : 'MediaPipe CV Mesh'}
+                        {analysis.isDemoMode ? 'Estimated Proportions Mode' : 'Facial Landmark Analysis'}
                       </Badge>
                       <CardTitle className="text-2xl">
                         Detected Face Shape: {activeShape}

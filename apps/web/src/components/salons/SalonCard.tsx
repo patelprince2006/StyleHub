@@ -54,7 +54,7 @@ export function SalonCard({ salon, isSelected, onMouseEnter }: SalonCardProps) {
     <article
       onMouseEnter={onMouseEnter}
       className={cn(
-        'group flex h-full flex-col overflow-hidden rounded-2xl border bg-surface shadow-[var(--card-shadow)] transition-all duration-200 hover:-translate-y-0.5 hover:border-champagne/60',
+        'group flex h-full transform-gpu flex-col overflow-hidden rounded-2xl border bg-surface shadow-[var(--card-shadow)] transition-[transform,border-color,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-champagne/60',
         isSelected ? 'border-champagne ring-1 ring-champagne/40' : 'border-line',
       )}
     >
@@ -66,7 +66,7 @@ export function SalonCard({ salon, isSelected, onMouseEnter }: SalonCardProps) {
           }
           alt={salon.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full transform-gpu object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#08090D]/80 via-[#08090D]/20 to-transparent" />
 

@@ -46,7 +46,7 @@ const STUDIO_MODULES = [
     description:
       'Match hair length, texture, and maintenance to personalized styles and real open salons scored by expertise, rating & distance.',
     icon: Compass,
-    tag: 'Live PostgreSQL Matching',
+    tag: 'Real-Time Salon Matching',
   },
   {
     href: '/ai-studio/assistant',
